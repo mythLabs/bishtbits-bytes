@@ -2,82 +2,147 @@ import Link from '@/components/Link'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
 import { formatDate } from 'pliny/utils/formatDate'
-import NewsletterForm from 'pliny/ui/NewsletterForm'
 
-const MAX_DISPLAY = 5
+const TOPIC_LINKS = [
+  { label: 'Kubernetes', href: '/tags/kubernetes' },
+  { label: 'Docker', href: '/tags/docker' },
+  { label: 'Linux', href: '/tags/linux' },
+  { label: 'Terraform', href: '/tags/terraform' },
+  { label: 'Networking', href: '/tags/networking' },
+  { label: 'System design', href: '/tags/system-design' },
+]
 
 export default function Home({ posts }) {
+  const [featuredPost, ...otherPosts] = posts
+  const recentPosts = otherPosts.slice(0, 6)
+
   return (
     <>
-      <div className="divide-y divide-gray-200 dark:divide-gray-700">
-        <div className="space-y-2 pb-8 pt-6 md:space-y-5">
-          <h2 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-6xl md:leading-14">
-            Welcome to a glimpse into my random software musings!
-          </h2>
-          <p className="text-lg leading-7 text-gray-500 dark:text-gray-400">
-            {siteMetadata.description}
-          </p>
+      <div>
+        <div className="border-b border-gray-200 pb-8 pt-6 dark:border-gray-800">
+          <div className="max-w-2xl space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary-600 dark:text-primary-400">
+              Engineering Notes
+            </p>
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
+              Think in systems,{' '}
+              <span className="text-primary-600 dark:text-primary-400">not syntax.</span>
+            </h1>
+            <p className="text-base leading-7 text-gray-600 dark:text-gray-300 sm:text-lg">
+              Deep dives into architecture, networking, Kubernetes, and Linux.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-5">
+            {TOPIC_LINKS.map((topic) => (
+              <Link
+                key={topic.href}
+                href={topic.href}
+                className="rounded-full border border-gray-200 bg-gray-50/70 px-3 py-1 text-sm font-medium text-gray-700 transition hover:border-primary-500 hover:text-primary-600 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-primary-400 dark:hover:text-primary-400"
+              >
+                {topic.label}
+              </Link>
+            ))}
+          </div>
         </div>
-        <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-          {!posts.length && 'No posts found.'}
-          {posts.slice(0, MAX_DISPLAY).map((post) => {
-            const { slug, date, title, summary, tags } = post
-            return (
-              <li key={slug} className="py-12">
-                <article>
-                  <div className="space-y-2 xl:grid xl:grid-cols-4 xl:items-baseline xl:space-y-0">
-                    <dl>
-                      <dt className="sr-only">Published on</dt>
-                      <dd className="text-base font-medium leading-6 text-gray-500 dark:text-gray-400">
-                        <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
-                      </dd>
-                    </dl>
-                    <div className="space-y-5 xl:col-span-3">
-                      <div className="space-y-6">
-                        <div>
-                          <h2 className="text-2xl font-bold leading-8 tracking-tight">
-                            <Link
-                              href={`/blog/${slug}`}
-                              className="text-gray-900 dark:text-gray-100"
-                            >
-                              {title}
-                            </Link>
-                          </h2>
-                          <div className="flex flex-wrap">
-                            {tags.map((tag) => (
-                              <Tag key={tag} text={tag} />
-                            ))}
+
+        {!posts.length && <p className="py-8 text-gray-500 dark:text-gray-400">No posts found.</p>}
+
+        {featuredPost && (
+          <article className="my-8 rounded-xl border border-gray-200 bg-gray-50/70 p-6 transition hover:border-primary-500/40 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/40 sm:p-8">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-gray-500 dark:text-gray-400">
+                <span className="rounded-full bg-primary-500/15 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary-600 dark:text-primary-400">
+                  Latest
+                </span>
+                <time dateTime={featuredPost.date}>
+                  {formatDate(featuredPost.date, siteMetadata.locale)}
+                </time>
+                {featuredPost.readingTime?.text && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{featuredPost.readingTime.text}</span>
+                  </>
+                )}
+              </div>
+              <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                <Link
+                  href={`/blog/${featuredPost.slug}`}
+                  className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
+                >
+                  {featuredPost.title}
+                </Link>
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {featuredPost.tags?.map((tag) => (
+                  <Tag key={tag} text={tag} />
+                ))}
+              </div>
+              <p className="prose max-w-none text-gray-600 dark:text-gray-300">
+                {featuredPost.summary}
+              </p>
+            </div>
+          </article>
+        )}
+
+        {recentPosts.length > 0 && (
+          <section className="pt-2">
+            <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+              Recent posts
+            </h2>
+            <ul className="divide-y divide-gray-200 dark:divide-gray-800">
+              {recentPosts.map((post) => {
+                const { slug, date, title, summary, tags, readingTime } = post
+                return (
+                  <li key={slug} className="py-6">
+                    <article>
+                      <div className="space-y-2 lg:grid lg:grid-cols-4 lg:items-baseline lg:space-y-0">
+                        <dl className="space-y-1">
+                          <dt className="sr-only">Published on</dt>
+                          <dd className="text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">
+                            <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
+                            {readingTime?.text && (
+                              <span className="ml-2 lg:ml-0 lg:block">{readingTime.text}</span>
+                            )}
+                          </dd>
+                        </dl>
+                        <div className="space-y-3 lg:col-span-3">
+                          <div className="space-y-2">
+                            <h3 className="text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
+                              <Link
+                                href={`/blog/${slug}`}
+                                className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
+                              >
+                                {title}
+                              </Link>
+                            </h3>
+                            <div className="flex flex-wrap gap-2">
+                              {tags?.map((tag) => (
+                                <Tag key={tag} text={tag} />
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                        <div className="prose max-w-none text-gray-500 dark:text-gray-400">
-                          {summary}
+                          <p className="prose max-w-none text-gray-600 dark:text-gray-400">
+                            {summary}
+                          </p>
                         </div>
                       </div>
-                      <div className="text-base font-medium leading-6">
-                        <Link
-                          href={`/blog/${slug}`}
-                          className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-                          aria-label={`Read more: "${title}"`}
-                        >
-                          Read more &rarr;
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              </li>
-            )
-          })}
-        </ul>
+                    </article>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
       </div>
-      {posts.length > MAX_DISPLAY && (
-        <div className="flex justify-end text-base font-medium leading-6">
+      {posts.length > 7 && (
+        <div className="flex justify-end pt-4 text-base font-medium leading-6">
           <Link
             href="/blog"
-            className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
+            className="group inline-flex items-center gap-1 text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
             aria-label="All posts"
           >
-            All Posts &rarr;
+            <span>All posts ({posts.length})</span>
+            <span className="transition-transform group-hover:translate-x-1">&rarr;</span>
           </Link>
         </div>
       )}

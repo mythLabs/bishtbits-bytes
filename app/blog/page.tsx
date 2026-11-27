@@ -3,9 +3,14 @@ import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
 import { allBlogs } from 'contentlayer2/generated'
 import { genPageMetadata } from 'app/seo'
 
-const POSTS_PER_PAGE = 5
+const POSTS_PER_PAGE = 10
 
-export const metadata = genPageMetadata({ title: 'Blog' })
+export const metadata = genPageMetadata({
+  title: 'Blog',
+  description:
+    'Engineering articles on architecture, Kubernetes, networking, Linux, Docker, Terraform, and system design.',
+  canonical: '/blog',
+})
 
 export default function BlogPage() {
   const posts = allCoreContent(sortPosts(allBlogs))

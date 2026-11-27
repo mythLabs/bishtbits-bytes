@@ -1,17 +1,17 @@
 /** @type {import("pliny/config").PlinyConfig } */
 const siteMetadata = {
-  title: 'Software Engineering Blog',
+  title: 'Amit.Brews.Code',
   author: 'Amit Bisht',
   headerTitle: 'Amit.Brews.Code',
   description: 'Concepts over code. Ideas over implementations.',
   language: 'en-us',
-  theme: 'system', // system, dark or light
+  theme: 'dark', // system, dark or light
   siteUrl: 'https://amitbrewscode.in',
   siteRepo: 'https://github.com/mythLabs/bishtbits-bytes',
   siteLogo: '/static/images/logo.png',
   socialBanner: '/static/images/logo.png',
-  mastodon: 'https://mastodon.social/@mastodonuser',
   email: 'amitbisht744@gmail.com',
+  github: 'https://github.com/mythLabs',
   linkedin: 'https://linkedin.com/in/amit-bisht744',
   locale: 'en-US',
   analytics: {

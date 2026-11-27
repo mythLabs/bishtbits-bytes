@@ -7,7 +7,7 @@ draft: false
 summary: 'A beginner-friendly walkthrough from keystroke to painted page—what DNS, HTTPS, CDNs, and servers do, in plain language, with optional deep dives.'
 ---
 
-# Introduction
+## Introduction
 
 When you type `https://news.example.com/articles/42` and press Enter, it feels instant. Behind that one action, many programs on your computer and on the internet work together: figure out where the site lives, open a secure connection, ask for the page, run code on a server, send HTML back, and draw it on your screen.
 
@@ -22,29 +22,38 @@ Think of it like ordering a book from a big chain library:
 
 This post walks through those steps in order. You do not need networking or backend experience to follow the main sections. Sections marked **Go deeper** are optional—save them for when you are debugging slow pages or preparing for interviews.
 
-<TOCInline toc={props.toc} exclude="Introduction" />
-
-------------------------------------------------------------------------
+---
 
 ## Quick glossary
 
-| Term | Plain meaning |
-|------|----------------|
-| **URL** | The address you type (scheme, site name, path, etc.). |
-| **DNS** | The internet’s “phone book”: turns `news.example.com` into numeric **IP addresses** computers use. |
-| **IP address** | A number that identifies a machine on the network (like `203.0.113.10`). |
-| **HTTPS** | HTTP plus **TLS**—data is encrypted so others on the network cannot easily read or tamper with it. |
-| **TLS / SSL** | The handshake that proves you reached the real site (via **certificates**) and sets up encryption. |
-| **CDN** | Copies of static files (and sometimes pages) stored in data centers **close to users** for speed. |
-| **Origin** | The company’s real servers (not the CDN copy). |
-| **Load balancer** | Distributes traffic across many server machines so one does not overload. |
-| **Reverse proxy** | A gateway (e.g. nginx) in front of the app that routes requests and adds security. |
-| **Cache** | A stored copy of data so the next request is faster. |
-| **TTFB** | **Time to First Byte**—how long until the first piece of the response arrives. |
+| Term              | Plain meaning                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| **URL**           | The address you type (scheme, site name, path, etc.).                                              |
+| **DNS**           | The internet’s “phone book”: turns `news.example.com` into numeric **IP addresses** computers use. |
+| **IP address**    | A number that identifies a machine on the network (like `203.0.113.10`).                           |
+| **HTTPS**         | HTTP plus **TLS**—data is encrypted so others on the network cannot easily read or tamper with it. |
+| **TLS / SSL**     | The handshake that proves you reached the real site (via **certificates**) and sets up encryption. |
+| **CDN**           | Copies of static files (and sometimes pages) stored in data centers **close to users** for speed.  |
+| **Origin**        | The company’s real servers (not the CDN copy).                                                     |
+| **Load balancer** | Distributes traffic across many server machines so one does not overload.                          |
+| **Reverse proxy** | A gateway (e.g. nginx) in front of the app that routes requests and adds security.                 |
+| **Cache**         | A stored copy of data so the next request is faster.                                               |
+| **TTFB**          | **Time to First Byte**—how long until the first piece of the response arrives.                     |
 
-------------------------------------------------------------------------
+---
 
 ## The 30-Second Mental Model
+
+```mermaid
+flowchart LR
+    B["Browser"] -->|"1. Lookup"| D["DNS"]
+    B -->|"2. TCP/QUIC + TLS"| C["CDN Edge"]
+    C -->|"Cache Miss"| LB["Load Balancer"]
+    LB --> RP["Reverse Proxy"]
+    RP --> App["App Server"]
+    App --> R["Redis Cache"]
+    App -->|"Cache Miss"| DB["Database"]
+```
 
 1. **Browser** — Reads the URL, checks local caches, decides how to connect.
 2. **DNS** — Finds IP address(es) for the site name.
@@ -56,7 +65,7 @@ This post walks through those steps in order. You do not need networking or back
 
 Each step can add delay or fail on its own (wrong DNS, expired certificate, overloaded server, etc.).
 
-------------------------------------------------------------------------
+---
 
 ## Step 1: Parsing and Normalizing the URL
 
@@ -64,14 +73,14 @@ Each step can add delay or fail on its own (wrong DNS, expired certificate, over
 
 Before any network call, the browser breaks the string into pieces ([WHATWG URL spec](https://url.spec.whatwg.org/)):
 
-| Part | Example | What it means |
-|------|---------|------|
-| Scheme | `https` | Use secure web (port 443 by default). |
-| Host | `news.example.com` | Site name (resolved via DNS). |
-| Port | (often omitted) | `443` for HTTPS, `80` for HTTP. |
-| Path | `/articles/42` | Which page on the site. |
-| Query | `?ref=home` | Extra parameters sent to the server. |
-| Fragment | `#comments` | **Not sent to the server**—only used in the browser (jump to section). |
+| Part     | Example            | What it means                                                          |
+| -------- | ------------------ | ---------------------------------------------------------------------- |
+| Scheme   | `https`            | Use secure web (port 443 by default).                                  |
+| Host     | `news.example.com` | Site name (resolved via DNS).                                          |
+| Port     | (often omitted)    | `443` for HTTPS, `80` for HTTP.                                        |
+| Path     | `/articles/42`     | Which page on the site.                                                |
+| Query    | `?ref=home`        | Extra parameters sent to the server.                                   |
+| Fragment | `#comments`        | **Not sent to the server**—only used in the browser (jump to section). |
 
 Useful rules:
 
@@ -89,7 +98,7 @@ Useful rules:
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 2: Cache and Connection Reuse (Before DNS)
 
@@ -123,7 +132,7 @@ Only when nothing reusable exists does the browser do a full DNS lookup and new 
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 3: DNS Lookup
 
@@ -137,8 +146,10 @@ Only when nothing reusable exists does the browser do a full DNS lookup and new 
 
 Many sites use a **CNAME**: the name you type points to another name (often a **CDN**), and the resolver follows that chain until it gets IPs.
 
-```text
-news.example.com  →  (CNAME)  →  d123.cloudfront.net  →  IP addresses
+```mermaid
+flowchart LR
+    Host["news.example.com"] -->|"CNAME"| CDN["d123.cloudfront.net"]
+    CDN -->|"A / AAAA"| IP["203.0.113.10"]
 ```
 
 CDNs often use **anycast**: the same IP is reachable from many locations worldwide, and routing sends you to a nearby **edge** server.
@@ -163,7 +174,7 @@ DNS answers are cached at the browser, OS, and resolver with a **TTL** (time to 
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 4: Establishing Transport — TCP and QUIC
 
@@ -176,6 +187,21 @@ The famous **three-way handshake**:
 1. Client: “I want to connect” (`SYN`)
 2. Server: “OK, I’m ready” (`SYN-ACK`)
 3. Client: “Thanks, let’s go” (`ACK`)
+
+```mermaid
+sequenceDiagram
+    participant Client as Browser
+    participant Server as Server / CDN
+
+    Client->>Server: SYN
+    Server-->>Client: SYN-ACK
+    Client->>Server: ACK
+    Note over Client,Server: TCP connection established (1 RTT)
+    Client->>Server: TLS Handshake
+    Server-->>Client: Certificate + Keys
+    Client->>Server: GET /articles/42 (HTTPS)
+    Server-->>Client: 200 OK (HTML)
+```
 
 Only then does application data (like HTTPS) flow. Distance to the server (**RTT**, round-trip time) matters: farther away usually means more delay before the first byte (**TTFB**).
 
@@ -193,7 +219,7 @@ Only then does application data (like HTTPS) flow. Distance to the server (**RTT
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 5: TLS Handshake and Trust (HTTPS)
 
@@ -209,11 +235,11 @@ If anything fails, you see a certificate warning or error—not a normal page.
 
 **SNI (Server Name Indication)** tells the server which site you want when many sites share one IP—so it can pick the right certificate.
 
-| Where TLS ends | What it means for you |
-|----------------|------------------------|
-| CDN edge | You see the CDN’s certificate; CDN talks to origin separately. |
-| Load balancer | Same idea at the company’s front door. |
-| App server | Encryption all the way to nginx/Node/etc. |
+| Where TLS ends | What it means for you                                          |
+| -------------- | -------------------------------------------------------------- |
+| CDN edge       | You see the CDN’s certificate; CDN talks to origin separately. |
+| Load balancer  | Same idea at the company’s front door.                         |
+| App server     | Encryption all the way to nginx/Node/etc.                      |
 
 <details>
 <summary><strong>Go deeper — TLS</strong></summary>
@@ -225,7 +251,7 @@ If anything fails, you see a certificate warning or error—not a normal page.
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 6: The HTTP Request
 
@@ -255,12 +281,12 @@ With **HTTP/2** (and HTTP/3), many requests (HTML, CSS, images) can share **one 
 
 - **Conditional requests** — `If-None-Match` / `If-Modified-Since` for cache validation.
 - **Redirects** — 301/302 chains add extra round trips.
-- **Sec-Fetch-*** headers — Browser tells the server how the request was initiated (security).
+- **Sec-Fetch-\*** headers — Browser tells the server how the request was initiated (security).
 - **POST body limits** — Large uploads may be rejected with **413** at a proxy.
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 7: CDN — Edge Caching
 
@@ -299,7 +325,7 @@ The edge fetches from **origin** (your servers), may cache the response for next
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 8: Load Balancer
 
@@ -307,9 +333,9 @@ The edge fetches from **origin** (your servers), may cache the response for next
 
 ### Layer 4 vs Layer 7 (simple view)
 
-| Type | Thinks about | Good for |
-|------|----------------|----------|
-| **Layer 4** | IP and port only | Fast, generic TCP traffic |
+| Type        | Thinks about              | Good for                                  |
+| ----------- | ------------------------- | ----------------------------------------- |
+| **Layer 4** | IP and port only          | Fast, generic TCP traffic                 |
 | **Layer 7** | HTTP: host, path, headers | Route `/api` vs `/admin`, canary releases |
 
 Common features: **health checks** (ping `/health`), **sticky sessions** (same user → same server), **SSL offload** (decrypt at LB, plain HTTP inside private network).
@@ -325,7 +351,7 @@ See also: [Layer 4 Vs Layer 7 Load Balancer](/blog/layer-4-vs-layer-7-load-balan
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 9: Reverse Proxy (e.g. nginx)
 
@@ -356,7 +382,7 @@ If the app is too slow, the proxy may return **504 Gateway Timeout** even though
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 10: Application Server
 
@@ -381,16 +407,19 @@ If too many requests arrive at once, you may see **503 Service Unavailable** or 
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 11: Caching Inside the Origin
 
 **Plain English:** Before querying the **database**, the app often checks **Redis** or **Memcached**—“do we already have article 42 in memory?”
 
-```text
-GET article:42 from Redis
-  → found: return quickly
-  → not found: read from database, store in Redis, return
+```mermaid
+flowchart LR
+    App["App Server"] -->|"1. GET article:42"| Redis{"Redis Cache"}
+    Redis -->|"Hit: return immediately"| App
+    Redis -->|"Miss"| DB["Database"]
+    DB -->|"2. Return row"| App
+    App -->|"3. Store in Redis (TTL)"| Redis
 ```
 
 Patterns you will hear about:
@@ -410,7 +439,7 @@ Images and large files usually live in **object storage** (S3, GCS) and are serv
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 12: Database and Persistence
 
@@ -438,7 +467,7 @@ Other systems (search, analytics, queues) often run **asynchronously**—not blo
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 13: Response Travels Back
 
@@ -470,7 +499,7 @@ set-cookie: session_id=...; HttpOnly; Secure
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## Step 14: Browser — Parsing, Subresources, and Render
 
@@ -487,6 +516,16 @@ Tags like `<link rel="stylesheet">`, `<script src="...">`, and `<img src="...">`
 3. **Paint** — Fill in pixels
 4. **Composite** — GPU layers for smooth scrolling/animations
 
+```mermaid
+flowchart LR
+    HTML["HTML"] --> DOM["DOM"]
+    CSS["CSS"] --> CSSOM["CSSOM"]
+    DOM --> Layout["Render Tree & Layout"]
+    CSSOM --> Layout
+    Layout --> Paint["Paint"]
+    Paint --> Comp["Composite (GPU)"]
+```
+
 CSS and blocking scripts can delay the first visible content. **`async`** and **`defer`** on scripts change when JavaScript runs.
 
 JavaScript may call **`fetch('/api/...')`** for more data—that is another trip to the server (with **CORS** rules if the API is on another domain).
@@ -502,22 +541,22 @@ For security basics, see [Browser-Enforced Security](/blog/browser-enforced-secu
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## How Long Does Each Part Take? (Rough Guide)
 
 Not a promise—just typical orders of magnitude for a global site on a **cache miss**:
 
-| Phase | Typical range | Beginner note |
-|-------|----------------|---------------|
-| DNS (cached) | 0–5 ms | “Phone book” already in memory |
-| DNS (uncached) | 20–120 ms | First visit or expired TTL |
-| Connect + TLS | ~1–3 round trips | Depends on distance to server |
-| CDN → origin | Extra RTT | Only on cache miss |
-| App + Redis hit | 1–20 ms | Fast path |
-| App + database | 5–200+ ms | Often the main variable for dynamic pages |
-| Download HTML | Depends on size | Compression helps |
-| Parse + paint | 10–500+ ms | Device and page complexity |
+| Phase           | Typical range    | Beginner note                             |
+| --------------- | ---------------- | ----------------------------------------- |
+| DNS (cached)    | 0–5 ms           | “Phone book” already in memory            |
+| DNS (uncached)  | 20–120 ms        | First visit or expired TTL                |
+| Connect + TLS   | ~1–3 round trips | Depends on distance to server             |
+| CDN → origin    | Extra RTT        | Only on cache miss                        |
+| App + Redis hit | 1–20 ms          | Fast path                                 |
+| App + database  | 5–200+ ms        | Often the main variable for dynamic pages |
+| Download HTML   | Depends on size  | Compression helps                         |
+| Parse + paint   | 10–500+ ms       | Device and page complexity                |
 
 Open **DevTools → Network** in Chrome or Firefox: the waterfall shows which phase dominates. **Server-Timing** headers (when present) split time inside the server (DB vs rendering).
 
@@ -530,37 +569,42 @@ Open **DevTools → Network** in Chrome or Firefox: the waterfall shows which ph
 
 </details>
 
-------------------------------------------------------------------------
+---
 
 ## When Something Goes Wrong
 
-| What you see | Often means |
-|--------------|-------------|
-| DNS error / “server not found” | Wrong name, DNS outage, or offline resolver |
-| Certificate / SSL error | Expired cert, wrong hostname, corporate proxy |
-| **502 / 503** | No healthy server behind load balancer, or app overloaded |
-| Old content after deploy | CDN or browser cache not purged |
-| Slow **repeat** visits | `no-store` caching, or cold connections |
-| CORS error in console | JavaScript calling an API on another domain without permission headers |
-| Mixed content blocked | HTTPS page trying to load HTTP images/scripts |
+| What you see                   | Often means                                                            |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| DNS error / “server not found” | Wrong name, DNS outage, or offline resolver                            |
+| Certificate / SSL error        | Expired cert, wrong hostname, corporate proxy                          |
+| **502 / 503**                  | No healthy server behind load balancer, or app overloaded              |
+| Old content after deploy       | CDN or browser cache not purged                                        |
+| Slow **repeat** visits         | `no-store` caching, or cold connections                                |
+| CORS error in console          | JavaScript calling an API on another domain without permission headers |
+| Mixed content blocked          | HTTPS page trying to load HTTP images/scripts                          |
 
-------------------------------------------------------------------------
+---
 
 ## Summary
 
 One URL triggers a **chain of caches and handoffs**:
 
-```text
-Browser cache → (optional service worker) → DNS cache →
-CDN edge → load balancer → reverse proxy →
-app cache (Redis) → database → back to your screen
+```mermaid
+flowchart LR
+    BC["Browser Cache"] --> SW["Service Worker"]
+    SW --> DNS["DNS Cache"]
+    DNS --> CDN["CDN Edge"]
+    CDN --> LB["Load Balancer"]
+    LB --> RP["Reverse Proxy"]
+    RP --> App["App + Redis"]
+    App --> DB["Database"]
 ```
 
 Each layer trades **freshness** for **speed**. Learning this sequence helps you ask better questions: “Is it DNS, TLS, CDN, or the database?” when a page is slow or broken.
 
 You are not opening one socket to one machine—you are walking through a system designed for speed and scale, from the address bar to the last painted pixel.
 
-------------------------------------------------------------------------
+---
 
 ## Further Reading
 

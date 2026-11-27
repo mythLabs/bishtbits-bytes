@@ -4,17 +4,16 @@ date: '2026-11-19'
 lastmod: '2026-11-19'
 tags: ['aws', 'sso', 'terminal']
 draft: false
-summary: 'One Login, Every Account: A Cleaner AWS SSO, EKS and ECR Setup on macOS'
+summary: 'A step-by-step macOS and zsh setup guide for platform and DevOps engineers to manage multi-account AWS SSO, EKS contexts, and ECR logins cleanly.'
 ---
 
-# Introduction
+## Introduction
 
 At mythLabs, we used to lose a surprising amount of time to AWS logins. 
 > mythLabs is my imaginary company, by the way. I'm the founder, the platform team, and the person who still asks which account they're in. HR has never approved a headcount, mostly because HR is also me. Everyone had a slightly different setup, `aws configure sso` prompted us for a role every time, and "which account am I in?" was a question we asked far too often. So we standardized one terminal setup that anyone can build in about 15 minutes.
 
 This post walks through it. It targets macOS with zsh, and every account ID, URL and name below is a placeholder to swap for your own.
 
-<TOCInline toc={props.toc} exclude="Introduction" />
 
 ---
 

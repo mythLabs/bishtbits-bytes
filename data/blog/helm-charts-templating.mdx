@@ -4,10 +4,10 @@ date: '2025-01-18'
 lastmod: '2025-01-18'
 tags: ['helm']
 draft: false
-summary: 'Master core templating concepts'
+summary: 'A hands-on guide to Helm Go templates, built-in objects, conditionals, functions, and debugging for engineers building reusable Kubernetes charts.'
 ---
 
-# Introduction
+## Introduction
 
 Templating in Helm enables you to dynamically generate Kubernetes manifests using **Go templates**. Instead of hardcoding values (e.g., replicas, image tags), you can use placeholders and inject values from a `values.yaml` file or directly from the command line during deployment. 
 
@@ -21,7 +21,7 @@ Key Features of Helm Templating:
 
 Helm templating bridges the gap between static YAML files and the dynamic nature of application environments, making Kubernetes resource management simpler and more efficient.
 
-# Built in objects
+## Built in objects
 
 built-in objects are pre-defined objects that provide access to various types of data during the rendering process. These objects make it easier to template Kubernetes manifests and manage Helm charts dynamically. 
 
@@ -50,7 +50,7 @@ kubectl get configmap app-config -oyaml # view details of the config map
 ```
 ![basic](/static/images/blog/helm-charts-templating/p1.png)
 
-# Variables, Conditionals And Range
+## Variables, Conditionals And Range
 
 - **Variables:** Define variables with `{{- $var := value -}}` and reuse them in templates, e.g., app_environment: `{{ $env | quote }}`.
 - **Conditionals:** Use `if`, `else if`, and `else` to handle logic, e.g., render resources based on `.Values`.
@@ -97,7 +97,7 @@ redis:
 
 ![basic](/static/images/blog/helm-charts-templating/p2.png)
 
-# Functions 
+## Functions 
    Helm templates provide several built-in functions that can be used to manipulate values, perform logic, and format output. 
    
    Below are some commonly used template functions:
@@ -143,7 +143,7 @@ redis:
       ```
 
 
-# Dependencies 
+## Dependencies 
    they allow one chart to rely on another for shared resources or functionality. This feature makes it easy to reuse and manage related components.
 
    - Definition 
@@ -167,7 +167,7 @@ redis:
       ![basic](/static/images/blog/helm-charts-templating/p4.png)
 
 
-# Debugging  
+## Debugging  
    - **Dry run:** 
       The helm install and helm upgrade commands have a `--dry-run` option to simulate the release without actually applying it to the Kubernetes cluster.
 

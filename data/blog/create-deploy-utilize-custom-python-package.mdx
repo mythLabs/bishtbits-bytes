@@ -7,7 +7,7 @@ draft: false
 summary: 'Empower yourself by learning how to publish your code and share it with the world.'
 ---
 
-# Introduction
+## Introduction
 
 There are many common tasks involved in software development, such as implementing common logic or interacting with third-party APIs. These repetitive tasks can be `standardized and published as a module`, allowing us to assist others and enhance them through a community effort, known as open source software.
 
@@ -15,9 +15,8 @@ So, let's learn how to publish a modularized piece of Python code that can be us
 
 All the source code from this blog is available [here](https://github.com/mythLabs/blog-content/tree/main/python-package).
 
-<TOCInline toc={props.toc} exclude="Introduction" />
 
-# Modules Basics
+## Modules Basics
 
 A [module](https://docs.python.org/3/tutorial/modules.html) is a file containing Python definitions and statements. The filename is the module name with the suffix `.py` appended. Within a module, the module's name (as a string) is available as the value of the global variable `__ name __`.
 
@@ -72,7 +71,7 @@ Using `as` allows us to create an alias for an imported symbol to counter any po
 
 ![modu import](/static/images/blog/python-package/05.png)
 
-# Package Basics
+## Package Basics
 
 > Packages are a way of structuring Python's module namespace by using `dotted module names`.
 
@@ -155,7 +154,7 @@ def printer(arg):
 ![package init](/static/images/blog/python-package/10.png)
 
 
-# Directory structure of a package
+## Directory structure of a package
 
 A package does not only contain modules; it also includes documentation, licenses, unit tests, package metadata, build instructions, and more.
 
@@ -176,7 +175,7 @@ Let's understand what each file in the tree above is used for:
 - <b>setup.py:</b> Contains the build script for your build tools (existence depends on build tool).
 - <b>setup.cfg:</b> Configuration file of your build tools (existence depends on build tool).
 
-# Creating a basic package
+## Creating a basic package
 
 Now that we have some knowledge about packages, let's create one.
 
@@ -291,7 +290,7 @@ Now, to build it, we first install the package [build](https://pypi.org/project/
 
 Now, we can see the distributables are generated in the /dist folder. The `.tar.gz` file is the source archive and the `.whl` file is the built archive. Both will be uploaded to the [Python Package Index](https://pypi.org/) and installed by package installer [pip](https://pypi.org/project/pip/).
 
-# Uploading the package
+## Uploading the package
 
 Python packages are uploaded to the [Python Package Index (PyPI)](https://pypi.org/), but since we have to test our package, we will upload it to the [test version](https://test.pypi.org/) of the Python Package Index.
 
@@ -317,7 +316,7 @@ And now you can see the uploaded package on the test index.
 
 [Link to package](https://test.pypi.org/project/got-spoiler/)
 
-# Using the installed package
+## Using the installed package
 
 I created a file that uses our package.
 
@@ -339,7 +338,7 @@ Now, we just run our 'usage.py'.
 
 ![run build](/static/images/blog/python-package/17.png)
 
-# Uploading to real python package index
+## Uploading to real python package index
 
 After the package testing is successful, we will upload it to the real index.
 

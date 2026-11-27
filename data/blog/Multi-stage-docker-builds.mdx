@@ -4,17 +4,16 @@ date: '2023-12-16'
 lastmod: '2023-12-16'
 tags: ['docker', 'dockerfile', '.Net Core','nodejs','builds']
 draft: false
-summary: 'Its time to make better docker images'
+summary: 'A practical walkthrough of multi-stage and multi-platform Docker builds for developers looking to shrink image sizes and ship across CPU architectures.'
 ---
 
-# Introduction
+## Introduction
 
 The concepts of multi-stage and multi-platform Docker builds, two powerful techniques that have gained prominence in the DevOps community. Multi-stage builds enable developers to streamline the construction of Docker images by breaking down the process into multiple stages, while multi-platform builds facilitate the creation of images that seamlessly run on various architectures and operating systems.
 
 Lets take a look at both
-<TOCInline toc={props.toc} exclude="Introduction" />
 
-# Multi Stage Builds
+## Multi Stage Builds
 
 Generally, when we build a Docker image, we take a base image and iteratively configure it according to our application's needs. However, there are scenarios where we need some files from one base image and some from another, or we need to cache specific heavy layers.
 
@@ -113,7 +112,7 @@ CMD ['node', 'app.js']
 
 Here, we are using a larger `node:18` image to install the npm packages and then copying them into a smaller `alpine` image. The package-install stage will be cached, and the build will be very fast, especially in the case of huge projects.
 
-# Multi Platform Builds 
+## Multi Platform Builds 
 
 A Docker daemon works on multiple CPU architectures like `amd64`, `arm32v5`, `arm32v6`, `arm32v7`, `arm64v8`, `i386`, `ppc64le`, and `s390x`. Thus, we require an image of that specific type to run on it. To truly make our Dockerfile run anywhere, we need to create an image compatible with all these architectures. 
 

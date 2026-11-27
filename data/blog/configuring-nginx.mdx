@@ -4,10 +4,10 @@ date: '2024-12-04'
 lastmod: '2024-12-04'
 tags: ['nginx']
 draft: false
-summary: 'Guide to configuring Nginx'
+summary: 'A practical Nginx configuration guide covering virtual servers, static files, reverse proxying, HTTPS, load balancing, and rate limiting for backend engineers.'
 ---
 
-# Introduction
+## Introduction
 
 [Nginx](https://nginx.org/) is a powerful web server and reverse proxy known for its **speed, scalability, and ease of configuration**. In this guide, we’ll explore various configurations from basic setups to advanced use cases, with detailed explanations of each configuration file.
 
@@ -22,7 +22,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         These consist of a directive name followed by parameters separated by spaces. Each simple directive ends with a semicolon (;). Examples include directives like `listen`, `server_name`, and `return`.
 
         Example:
-        ```
+        ```nginx
         listen 80;
         return 404;
         ```
@@ -32,7 +32,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         Block directives are similar to simple directives but, instead of ending with a semicolon, they use curly braces ({ }) to group additional instructions or nested directives.
 
         Example:
-        ```
+        ```nginx
         server {
             listen 80;
             server_name example.com;
@@ -51,7 +51,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         The events context is used to define global settings related to how NGINX handles incoming client connections.
 
         **Example:**
-        ```
+        ```nginx
         events {
             worker_connections 1024;
         }
@@ -61,7 +61,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         The http context specifies settings for handling HTTP and HTTPS traffic. It acts as the parent for other contexts like server and location.
 
         **Example:**
-        ```
+        ```nginx
         http {
             include mime.types;
             default_type application/octet-stream;
@@ -72,7 +72,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         Nested inside the http context, the server context allows you to define settings for individual virtual servers (e.g., different websites or domains).
 
         **Example:**
-        ```
+        ```nginx
         http {
             server {
                 listen 80;
@@ -88,29 +88,28 @@ When working with NGINX configuration files, you'll encounter two essential conc
 
     **Code for each section can be found [here on github](https://github.com/mythLabs/blog-content/tree/main/configuring-nginx)**
 
-<TOCInline toc={props.toc} exclude="Introduction" />
 
 **Note:**
 
-    Since we don't own the domain being used and are only using it for learning purposes, we will update the hosts file to map the domain (e.g., mothership.io) to localhost.
+Since we don't own the domain being used and are only using it for learning purposes, we will update the hosts file to map the domain (e.g., mothership.io) to localhost.
 
-        - **Steps:**
-            - **Locate the hosts file**
-                On Windows: `C:\Windows\System32\drivers\etc`
-            - **Add the following entry to the file:**
+- **Steps:**
+    - **Locate the hosts file**
+        On Windows: `C:\Windows\System32\drivers\etc`
+    - **Add the following entry to the file:**
 
-                ```plaintext
-                127.0.0.1 mothership.io
-                ```
-            - **Running Examples:**
-                The examples are designed to work with Docker Compose. To get started, simply run the following command:
+        ```plaintext
+        127.0.0.1 mothership.io
+        ```
+    - **Running Examples:**
+        The examples are designed to work with Docker Compose. To get started, simply run the following command:
 
-                ```bash
-                docker compose up
-                ```
-            - **Familiarity with Docker Compose is a prerequisite. For more details, refer to [this blog](https://amitbrewscode.in/blog/docker-compose-makes-life-easier).**
+        ```bash
+        docker compose up
+        ```
+    - **Familiarity with Docker Compose is a prerequisite. For more details, refer to [this blog](https://amitbrewscode.in/blog/docker-compose-makes-life-easier).**
 
-# Basic config
+## Basic config
 
     ```yaml:docker-compose.yaml
     services:
@@ -155,7 +154,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
     **Output:**
         ![basic](/static/images/blog/configuring-nginx/p1.png)
 
-# Multiple virtual servers
+## Multiple virtual servers
 
     ```yaml:docker-compose.yaml
     services:
@@ -212,7 +211,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         ![basic](/static/images/blog/configuring-nginx/p3.png)
 
 
-# Serve static content
+## Serve static content
     ```yaml:docker-compose.yaml 
     services:
         nginx:
@@ -256,7 +255,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
     **Output**:
         ![basic](/static/images/blog/configuring-nginx/p4.png)
 
-# Locations
+## Locations
     ```nginx:nginx.conf 
     events {}
 
@@ -315,7 +314,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         >content not served at customer1 as the regex is not satisfied
 
 
-# Rewrites and Redirects
+## Rewrites and Redirects
 
     ```nginx:nginx.conf 
     events {}
@@ -353,11 +352,11 @@ When working with NGINX configuration files, you'll encounter two essential conc
         ![basic](/static/images/blog/configuring-nginx/p13.png)
         >We can see the url is /help but content is from index
 
-# Setup HTTPS
+## Setup HTTPS
     
-    This configuration, method is elaborately explained in this blog [The SSL/TLS Certificate Lifecycle: A Quick Guide](https://amitbrewscode.in/blog/ssl-lifecycle-components).Please refer it.
+This configuration, method is elaborately explained in this blog [The SSL/TLS Certificate Lifecycle: A Quick Guide](https://amitbrewscode.in/blog/ssl-lifecycle-components).Please refer it.
 
-# Reverse proxy
+## Reverse proxy
     ```yaml:docker-compose.yaml 
     services:
         app1:
@@ -441,7 +440,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
 
     
 
-# Load Balancing
+## Load Balancing
 
     ```nginx:nginx.conf 
     events {}
@@ -483,7 +482,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         ![basic](/static/images/blog/configuring-nginx/p15.png)
 
 
-# Rate Limiting
+## Rate Limiting
 
     ```nginx:nginx.conf 
     events {}
@@ -520,7 +519,7 @@ When working with NGINX configuration files, you'll encounter two essential conc
         - If the rate limit or burst allowance is exceeded, requests are rejected with an HTTP 503 status code.
         - A successful request within the limits responds with "Hello world\n".
 
-# Monitoring
+## Monitoring
 
     ```nginx:nginx.conf 
     events {}
@@ -554,76 +553,76 @@ When working with NGINX configuration files, you'll encounter two essential conc
 
 13. Performance optimization
 
-    - **Worker Processes and Connections**
-        
-        Nginx is designed to handle thousands of connections efficiently. To optimize its performance, configure the number of worker processes and connections based on your server's resources.
+- **Worker Processes and Connections**
+    
+    Nginx is designed to handle thousands of connections efficiently. To optimize its performance, configure the number of worker processes and connections based on your server's resources.
 
-        ```nginx
-        worker_processes auto;               # Ensures Nginx uses all available CPU cores.
-        worker_connections 1024;             # Sets the maximum number of simultaneous connections per worker process.
-        events {
-            use epoll;                       # Use efficient event model (Linux-specific)
-            multi_accept on;                 # Allows workers to accept multiple connections simultaneously.
+    ```nginx
+    worker_processes auto;               # Ensures Nginx uses all available CPU cores.
+    worker_connections 1024;             # Sets the maximum number of simultaneous connections per worker process.
+    events {
+        use epoll;                       # Use efficient event model (Linux-specific)
+        multi_accept on;                 # Allows workers to accept multiple connections simultaneously.
+    }
+    ``` 
+
+- **Gzip Compression**
+    
+    Enabling Gzip reduces bandwidth usage by compressing responses before sending them to clients.
+
+    ```nginx 
+        gzip on;                            # Enables Gzip compression.
+        gzip_types text/plain text/css;     # Specifies MIME types to compress.
+        gzip_min_length 1024;               # Only compress responses larger than 1KB.
+        gzip_vary on;                       # Ensures proxies cache compressed and uncompressed versions separately.
+        gzip_proxied any;                   # Enable compression for proxied requests
+    ```
+
+- **Cache Static Files**
+    
+    Serving static files from cache improves response times and reduces load on the backend.
+    ```nginx 
+    location /static/ {
+        root /var/www/example;
+        expires max;                                    # Caches static files for as long as possible.
+        add_header Cache-Control "public, immutable";   # Enhances caching by marking files as immutable unless they’re updated.
+    }
+    ```
+
+
+- **Limit Request Buffer Size**
+    
+    Reducing buffer sizes prevents excessive memory usage and protects against potential denial-of-service attacks.
+
+    ```nginx
+    client_max_body_size 10M;           # Sets the maximum size of uploaded files.
+    client_body_buffer_size 128k;       # Allocates memory for buffering request bodies.
+    client_header_buffer_size 1k;       # Buffer size for request headers
+    large_client_header_buffers 4 8k;   # Defines buffers for requests with large headers.
+    ```
+
+- **Connection Timeout**
+    
+    Fine-tuning timeouts ensures the server doesn’t waste resources on slow clients.
+
+    ```nginx 
+        keepalive_timeout 15;               # Controls how long a connection remains open after a request.
+        send_timeout 10;                    # Sets the timeout for transmitting responses to clients.
+        client_header_timeout 10;           # Timeout for reading client headers
+        client_body_timeout 10;             # Timeout for reading client request body
+    ```
+- **Enable HTTP/2**
+        
+    HTTP/2 improves performance by multiplexing multiple requests over a single connection.
+
+    ```nginx
+        server {
+            listen 443 ssl http2;   # Enables HTTP/2 for faster connection reuse and lower latency.
+            .
+            .
+            .
         }
-        ``` 
-
-    - **Gzip Compression**
-        
-        Enabling Gzip reduces bandwidth usage by compressing responses before sending them to clients.
-
-        ```nginx 
-            gzip on;                            # Enables Gzip compression.
-            gzip_types text/plain text/css;     # Specifies MIME types to compress.
-            gzip_min_length 1024;               # Only compress responses larger than 1KB.
-            gzip_vary on;                       # Ensures proxies cache compressed and uncompressed versions separately.
-            gzip_proxied any;                   # Enable compression for proxied requests
-        ```
-
-    - **Cache Static Files**
-        
-        Serving static files from cache improves response times and reduces load on the backend.
-        ```nginx 
-        location /static/ {
-            root /var/www/example;
-            expires max;                                    # Caches static files for as long as possible.
-            add_header Cache-Control "public, immutable";   # Enhances caching by marking files as immutable unless they’re updated.
-        }
-        ```
-
-
-    - **Limit Request Buffer Size**
-        
-        Reducing buffer sizes prevents excessive memory usage and protects against potential denial-of-service attacks.
-
-        ```nginx
-        client_max_body_size 10M;           # Sets the maximum size of uploaded files.
-        client_body_buffer_size 128k;       # Allocates memory for buffering request bodies.
-        client_header_buffer_size 1k;       # Buffer size for request headers
-        large_client_header_buffers 4 8k;   # Defines buffers for requests with large headers.
-        ```
-
-    - **Connection Timeout**
-        
-        Fine-tuning timeouts ensures the server doesn’t waste resources on slow clients.
-
-        ```nginx 
-            keepalive_timeout 15;               # Controls how long a connection remains open after a request.
-            send_timeout 10;                    # Sets the timeout for transmitting responses to clients.
-            client_header_timeout 10;           # Timeout for reading client headers
-            client_body_timeout 10;             # Timeout for reading client request body
-        ```
-    - **Enable HTTP/2**
-            
-            HTTP/2 improves performance by multiplexing multiple requests over a single connection.
-
-            ```nginx
-                server {
-                    listen 443 ssl http2;   # Enables HTTP/2 for faster connection reuse and lower latency.
-                    .
-                    .
-                    .
-                }
-            ```
-            http2: Enables HTTP/2 for faster connection reuse and lower latency.
+    ```
+    http2: Enables HTTP/2 for faster connection reuse and lower latency.
 
 <strong>Thanks for reading!</strong>

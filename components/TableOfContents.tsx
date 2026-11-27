@@ -1,0 +1,83 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+
+export interface TocItem {
+  value: string
+  url: string
+  depth: number
+}
+
+interface TableOfContentsProps {
+  items: TocItem[]
+}
+
+export default function TableOfContents({ items }: TableOfContentsProps) {
+  const [activeId, setActiveId] = useState<string>(items[0]?.url.replace(/^#/, '') ?? '')
+  const minDepth = Math.min(...items.map((item) => item.depth))
+  const rafRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const headingEls = items
+      .map((item) => {
+        const id = item.url.replace(/^#/, '')
+        const el = id ? document.getElementById(id) : null
+        return el ? { id, el } : null
+      })
+      .filter((entry): entry is { id: string; el: HTMLElement } => entry !== null)
+
+    if (headingEls.length === 0) return
+
+    const updateActiveHeading = () => {
+      rafRef.current = null
+      const offset = 120
+      let current = headingEls[0].id
+      for (const { id, el } of headingEls) {
+        if (el.getBoundingClientRect().top <= offset) {
+          current = id
+        } else {
+          break
+        }
+      }
+      setActiveId((prev) => (prev === current ? prev : current))
+    }
+
+    const onScroll = () => {
+      if (rafRef.current !== null) return
+      rafRef.current = window.requestAnimationFrame(updateActiveHeading)
+    }
+
+    updateActiveHeading()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [items])
+
+  return (
+    <nav aria-label="Table of contents">
+      <ul className="space-y-1.5 text-sm">
+        {items.map((item) => {
+          const id = item.url.replace(/^#/, '')
+          const isActive = activeId === id
+          const indent = Math.max(0, item.depth - minDepth)
+          return (
+            <li key={`${item.url}-${item.value}`} style={{ paddingLeft: `${indent * 0.75}rem` }}>
+              <a
+                href={item.url}
+                className={`block border-l-2 py-0.5 pl-2.5 transition-colors ${
+                  isActive
+                    ? 'border-primary-500 font-semibold text-primary-600 dark:border-primary-400 dark:text-primary-400'
+                    : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-primary-600 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-primary-400'
+                }`}
+              >
+                {item.value}
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}

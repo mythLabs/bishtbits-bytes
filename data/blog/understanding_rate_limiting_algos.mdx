@@ -7,15 +7,13 @@ draft: false
 summary: 'Token Bucket, Leaky Bucket, Fixed Window, Sliding Window Log, Sliding Window Counter — explained simply with real-world examples.'
 ---
 
-# Introduction
+## Introduction
 
-Every popular API you've ever used — Twitter, GitHub, Stripe — enforces **rate limiting**. It's the traffic cop that says: *"You can make 100 requests per minute. After that, slow down."*
+Every popular API you've ever used — Twitter, GitHub, Stripe — enforces **rate limiting**. It's the traffic cop that says: _"You can make 100 requests per minute. After that, slow down."_
 
 Without it, a single misbehaving client (or an attacker) could flood your servers and bring everything down for everyone else.
 
 But how does the "counting" actually work under the hood? There are five classic algorithms, each with different trade-offs. Let's break them all down — simply.
-
-<TOCInline toc={props.toc} exclude="Introduction" />
 
 ---
 
@@ -35,7 +33,7 @@ Think of it like a **Delhi Metro Smart Card**. Your card gets topped up automati
 
 ### How It Works
 
-```
+```text
 Max tokens (capacity): 10
 Refill rate: 2 tokens/second
 
@@ -52,11 +50,11 @@ Request 12 → ✅ allowed
 
 ### Pros & Cons
 
-| | Token Bucket |
-|---|---|
-| ✅ | Handles burst traffic gracefully |
-| ✅ | Simple and memory-efficient (just store token count + last refill time) |
-| ❌ | Slightly tricky to implement correctly with distributed systems |
+|     | Token Bucket                                                            |
+| --- | ----------------------------------------------------------------------- |
+| ✅  | Handles burst traffic gracefully                                        |
+| ✅  | Simple and memory-efficient (just store token count + last refill time) |
+| ❌  | Slightly tricky to implement correctly with distributed systems         |
 
 ---
 
@@ -74,7 +72,7 @@ Think of a **chai tapri (roadside tea stall) with one bhaiya**. No matter how ma
 
 ### How It Works
 
-```
+```text
 Bucket capacity: 10 requests
 Outflow (processing) rate: 2 requests/second
 
@@ -85,12 +83,12 @@ t=1s → 8 more requests arrive → queue has 11 → ❌ 1 dropped (overflow)
 
 ### Pros & Cons
 
-| | Leaky Bucket |
-|---|---|
-| ✅ | Guarantees a smooth, stable output rate |
-| ✅ | Protects downstream services from sudden spikes |
-| ❌ | Burst requests just get queued/dropped — no friendly burst allowance |
-| ❌ | Requests can experience extra latency waiting in the queue |
+|     | Leaky Bucket                                                         |
+| --- | -------------------------------------------------------------------- |
+| ✅  | Guarantees a smooth, stable output rate                              |
+| ✅  | Protects downstream services from sudden spikes                      |
+| ❌  | Burst requests just get queued/dropped — no friendly burst allowance |
+| ❌  | Requests can experience extra latency waiting in the queue           |
 
 ---
 
@@ -108,7 +106,7 @@ Imagine a **marriage banquet with a fixed thali limit per session**. The caterer
 
 ### How It Works
 
-```
+```text
 Limit: 10 requests per minute
 
 Window 1: 12:00:00 → 12:00:59
@@ -120,7 +118,7 @@ Window 2: 12:01:00 → 12:01:59
 
 **But here's the problem:**
 
-```
+```text
 12:00:55 → 10 requests arrive → ✅ all allowed (end of window 1)
 12:01:05 → 10 requests arrive → ✅ all allowed (start of window 2)
 ```
@@ -129,11 +127,11 @@ In just **10 seconds**, 20 requests slipped through — double the intended limi
 
 ### Pros & Cons
 
-| | Fixed Window Counter |
-|---|---|
-| ✅ | Extremely simple to implement |
-| ✅ | Very low memory usage |
-| ❌ | Boundary burst: 2× the allowed rate can slip through near window edges |
+|     | Fixed Window Counter                                                   |
+| --- | ---------------------------------------------------------------------- |
+| ✅  | Extremely simple to implement                                          |
+| ✅  | Very low memory usage                                                  |
+| ❌  | Boundary burst: 2× the allowed rate can slip through near window edges |
 
 ---
 
@@ -147,11 +145,11 @@ Instead of fixed time buckets, keep a **log (list) of timestamps** for every req
 
 Think of a **IRCTC tatkal booking window at a railway station**. The clerk keeps a written log of every ticket issued with the exact time. When someone new comes to book, he crosses out all entries older than one hour, counts the remaining ones, and only proceeds if the hourly quota isn't exhausted. No estimation — he goes by the exact log, entry by entry.
 
-> **No boundary burst problem.** The window is always anchored to *right now*, not to a fixed clock tick.
+> **No boundary burst problem.** The window is always anchored to _right now_, not to a fixed clock tick.
 
 ### How It Works
 
-```
+```text
 Limit: 3 requests per minute
 
 12:00:10 → request → log: [10]      → count=1 ✅
@@ -168,12 +166,12 @@ Limit: 3 requests per minute
 
 ### Pros & Cons
 
-| | Sliding Window Log |
-|---|---|
-| ✅ | Most accurate — no boundary bursts |
-| ✅ | Enforces the limit precisely at any point in time |
-| ❌ | High memory usage — must store a timestamp for every request |
-| ❌ | Doesn't scale well for high-traffic APIs |
+|     | Sliding Window Log                                           |
+| --- | ------------------------------------------------------------ |
+| ✅  | Most accurate — no boundary bursts                           |
+| ✅  | Enforces the limit precisely at any point in time            |
+| ❌  | High memory usage — must store a timestamp for every request |
+| ❌  | Doesn't scale well for high-traffic APIs                     |
 
 ---
 
@@ -183,19 +181,19 @@ Limit: 3 requests per minute
 
 A clever hybrid of **Fixed Window Counter** and **Sliding Window Log**. Instead of storing every timestamp, use the counts from the **current** and **previous** fixed windows, then estimate the sliding window count using a weighted formula.
 
-```
+```text
 Estimated count = (previous window count × overlap ratio) + current window count
 ```
 
-The *overlap ratio* is how much of the previous window falls inside the current sliding window.
+The _overlap ratio_ is how much of the previous window falls inside the current sliding window.
 
 ### Real-World Analogy
 
-You're a **dhaba owner tracking how many rotis were served**. You don't note the exact time of every roti — that's too much hassle. Instead, you keep a count per shift (morning/evening). When someone asks *"how many rotis in the last two hours?"*, you take the previous shift's total, estimate how much of it falls in the last two hours based on the overlap, and add the current shift's count. It's not perfectly precise, but it's close enough to manage the kitchen load.
+You're a **dhaba owner tracking how many rotis were served**. You don't note the exact time of every roti — that's too much hassle. Instead, you keep a count per shift (morning/evening). When someone asks _"how many rotis in the last two hours?"_, you take the previous shift's total, estimate how much of it falls in the last two hours based on the overlap, and add the current shift's count. It's not perfectly precise, but it's close enough to manage the kitchen load.
 
 ### How It Works
 
-```
+```text
 Limit: 10 requests per minute
 Previous window (12:00 - 12:01): 8 requests
 Current window (12:01 - 12:02): 3 requests so far
@@ -206,24 +204,24 @@ Estimated count = (8 × 0.25) + 3 = 2 + 3 = 5 ✅ allowed
 
 ### Pros & Cons
 
-| | Sliding Window Counter |
-|---|---|
-| ✅ | Low memory — only two counters needed |
-| ✅ | No boundary burst problem (mostly) |
-| ✅ | Good balance of accuracy and efficiency |
-| ❌ | Slightly approximate — assumes requests in the previous window were evenly distributed |
+|     | Sliding Window Counter                                                                 |
+| --- | -------------------------------------------------------------------------------------- |
+| ✅  | Low memory — only two counters needed                                                  |
+| ✅  | No boundary burst problem (mostly)                                                     |
+| ✅  | Good balance of accuracy and efficiency                                                |
+| ❌  | Slightly approximate — assumes requests in the previous window were evenly distributed |
 
 ---
 
 ## Side-by-Side Comparison
 
-| Algorithm | Burst Friendly | Memory Usage | Accuracy | Complexity |
-|---|---|---|---|---|
-| **Token Bucket** | ✅ Yes | Low | High | Medium |
-| **Leaky Bucket** | ❌ No | Low | High (smooth) | Medium |
-| **Fixed Window Counter** | ⚠️ Edge case | Very Low | Medium | Low |
-| **Sliding Window Log** | ❌ No | High | Very High | Medium |
-| **Sliding Window Counter** | ⚠️ Approximate | Low | High | Medium |
+| Algorithm                  | Burst Friendly | Memory Usage | Accuracy      | Complexity |
+| -------------------------- | -------------- | ------------ | ------------- | ---------- |
+| **Token Bucket**           | ✅ Yes         | Low          | High          | Medium     |
+| **Leaky Bucket**           | ❌ No          | Low          | High (smooth) | Medium     |
+| **Fixed Window Counter**   | ⚠️ Edge case   | Very Low     | Medium        | Low        |
+| **Sliding Window Log**     | ❌ No          | High         | Very High     | Medium     |
+| **Sliding Window Counter** | ⚠️ Approximate | Low          | High          | Medium     |
 
 ---
 
@@ -231,7 +229,7 @@ Estimated count = (8 × 0.25) + 3 = 2 + 3 = 5 ✅ allowed
 
 There's no single "best" algorithm — the right choice depends on your traffic patterns, accuracy requirements, and infrastructure constraints. Here's a practical guide:
 
-### Token Bucket — *"Burst is fine, but keep the average honest"*
+### Token Bucket — _"Burst is fine, but keep the average honest"_
 
 Use this when your users naturally have spiky behaviour but you still want a long-term average cap. It's forgiving for legitimate users who batch up a few requests occasionally, without letting anyone hammer your API indefinitely.
 
@@ -241,7 +239,7 @@ Use this when your users naturally have spiky behaviour but you still want a lon
 
 ---
 
-### Leaky Bucket — *"I need clockwork regularity downstream"*
+### Leaky Bucket — _"I need clockwork regularity downstream"_
 
 Use this when the service behind the rate limiter can only handle a fixed, steady throughput — and a sudden spike, even a brief one, would break it. The bucket acts as a buffer and smooths out all irregularities.
 
@@ -251,7 +249,7 @@ Use this when the service behind the rate limiter can only handle a fixed, stead
 
 ---
 
-### Fixed Window Counter — *"Keep it simple, stakes are low"*
+### Fixed Window Counter — _"Keep it simple, stakes are low"_
 
 Use this when you need something up and running quickly and the boundary burst edge case won't cause real harm. It's the easiest to implement and reason about — just a counter in Redis with a TTL.
 
@@ -261,7 +259,7 @@ Use this when you need something up and running quickly and the boundary burst e
 
 ---
 
-### Sliding Window Log — *"Accuracy above all else"*
+### Sliding Window Log — _"Accuracy above all else"_
 
 Use this when correctness is non-negotiable and you can afford the memory cost. Every request is tracked with its exact timestamp, so the limit is enforced precisely at every moment — no approximation, no loopholes.
 
@@ -271,7 +269,7 @@ Use this when correctness is non-negotiable and you can afford the memory cost. 
 
 ---
 
-### Sliding Window Counter — *"Production-grade accuracy without the memory bill"*
+### Sliding Window Counter — _"Production-grade accuracy without the memory bill"_
 
 This is the algorithm most large-scale systems end up with. It fixes the boundary burst flaw of fixed windows using a simple weighted estimate, costs almost nothing in memory, and scales horizontally.
 
@@ -290,7 +288,7 @@ Everything we've discussed so far assumes a single server with a single in-memor
 
 Imagine you have 3 server instances behind a load balancer, and your limit is 10 requests per minute per user.
 
-```
+```text
 User sends 10 requests →
   Instance A handles 4  → counter: 4  ✅
   Instance B handles 3  → counter: 3  ✅
@@ -307,13 +305,13 @@ Each instance only sees its own slice. The user effectively gets **3× the allow
 
 The most common fix is to move the counter out of each instance's memory and into a **shared store like Redis**.
 
-```
+```text
 User request → Any instance → Increment counter in Redis → Allow or Reject
 ```
 
 Redis's atomic operations (`INCR`, `EXPIRE`, Lua scripts) ensure that no two instances double-count the same request.
 
-```
+```lua
 -- Lua script executed atomically in Redis
 local count = redis.call("INCR", key)
 if count == 1 then
@@ -330,7 +328,7 @@ return count
 
 Route each user's requests to the **same server instance** consistently, using consistent hashing on the user ID or IP at the load balancer level.
 
-```
+```text
 User A → always → Instance 1
 User B → always → Instance 2
 User C → always → Instance 3
@@ -346,7 +344,7 @@ Now each instance owns its users exclusively and local in-memory counters are ac
 
 Each instance maintains its own local counter and **periodically syncs** the delta to a central store (e.g., every 100ms). Instances read the global count from the store before making allow/reject decisions.
 
-```
+```text
 t=0ms   → Instance A: local=0, global=0
 t=50ms  → Instance A processes 5 requests → local=5
 t=100ms → Instance A syncs → global=5
@@ -361,7 +359,7 @@ t=110ms → Instance B reads global=5 → allows up to 5 more
 
 In Kubernetes environments, rate limiting is often offloaded to a **sidecar proxy** (like Envoy) or a **service mesh** (like Istio). Each pod has a sidecar that intercepts requests and communicates with a central rate limit service.
 
-```
+```text
 Request → Envoy Sidecar → Rate Limit Service (centralised) → Allow/Deny → App Container
 ```
 
@@ -374,12 +372,12 @@ This keeps rate limiting logic completely out of application code and centralise
 
 ### Choosing the Right Approach
 
-| Approach | Accuracy | Latency Impact | Complexity | Best For |
-|---|---|---|---|---|
-| **Redis centralised** | High | Low–Medium | Low | Most production systems |
-| **Sticky sessions** | High | None | Medium | Stateful, low-churn user bases |
-| **Local + periodic sync** | Approximate | None | Medium | High-throughput, tolerance for brief overruns |
-| **Sidecar / service mesh** | High | Low | High | Kubernetes-native microservices |
+| Approach                   | Accuracy    | Latency Impact | Complexity | Best For                                      |
+| -------------------------- | ----------- | -------------- | ---------- | --------------------------------------------- |
+| **Redis centralised**      | High        | Low–Medium     | Low        | Most production systems                       |
+| **Sticky sessions**        | High        | None           | Medium     | Stateful, low-churn user bases                |
+| **Local + periodic sync**  | Approximate | None           | Medium     | High-throughput, tolerance for brief overruns |
+| **Sidecar / service mesh** | High        | Low            | High       | Kubernetes-native microservices               |
 
 > In most systems, **Redis with atomic Lua scripts** is the pragmatic default. It's battle-tested, simple to reason about, and handles the distributed counter problem cleanly.
 

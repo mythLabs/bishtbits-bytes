@@ -4,10 +4,10 @@ date: '2023-12-29'
 lastmod: '2023-12-29'
 tags: ['python', 'loadtesting']
 draft: false
-summary: 'Locust has became one of my favourite load testing tool'
+summary: 'A hands-on introduction to load testing web APIs and services with Python and Locust for engineers measuring throughput and spotting bottlenecks.'
 ---
 
-# Introduction
+## Introduction
 
 <strong>Load testing</strong> is a type of software testing that evaluates a system's performance under expected and peak load conditions. The goal is to identify the system's capacity limits, potential bottlenecks, and its ability to handle a specific volume of concurrent users or transactions.
 
@@ -15,14 +15,13 @@ There are multiple load testing tools available in the market, but [Locust](http
 
 I have created a small Node server and a Locust repository, which we will use in this article. Both of these can be found [here](https://github.com/mythLabs/blog-content/tree/main/Loadtesting-with-locust/project).
 
-<TOCInline toc={props.toc} exclude="Introduction" />
 
-# Installation
-    Locust gets installed as a `Python pip package`. Just run:
-    - pip3 install locust
-    - locust -V
+## Installation
+Locust gets installed as a `Python pip package`. Just run:
+- pip3 install locust
+- locust -V
 
-# Basics
+## Basics
 
   - Let's start by launching a small Node server on which we will perform tests. Clone this repository and, inside `Loadtesting-with-locust/project`, install packages with `npm install`. Then, run `node app.js` to start the server.
 
@@ -92,10 +91,10 @@ class RootTest(FastHttpUser):
 
         Try `locust -h` to view all available flags.
 
-# Advance
-    Getting it up and running is a pretty simple task, but nothing is simple in real life. Let's look at some advanced features that will definitely get used.
+## Advance
+Getting it up and running is a pretty simple task, but nothing is simple in real life. Let's look at some advanced features that will definitely get used.
 
-    Some common concepts are covered in the file below; we'll go through the code now.
+Some common concepts are covered in the file below; we'll go through the code now.
 
 ```python:02.load-test.py
 from locust import HttpUser, task, between, events

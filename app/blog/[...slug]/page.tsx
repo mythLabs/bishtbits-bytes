@@ -1,8 +1,8 @@
 import 'css/prism.css'
-import 'katex/dist/katex.css'
 
-import PageTitle from '@/components/PageTitle'
+import { slug as slugTag } from 'github-slugger'
 import { components } from '@/components/MDXComponents'
+import KatexStyles from '@/components/KatexStyles'
 import { MDXLayoutRenderer } from 'pliny/mdx-components'
 import { sortPosts, coreContent, allCoreContent } from 'pliny/utils/contentlayer'
 import { allBlogs, allAuthors } from 'contentlayer2/generated'
@@ -41,19 +41,26 @@ export async function generateMetadata({
   const publishedAt = new Date(post.date).toISOString()
   const modifiedAt = new Date(post.lastmod || post.date).toISOString()
   const authors = authorDetails.map((author) => author.name)
-  let imageList = [siteMetadata.socialBanner]
-  if (post.images) {
-    imageList = typeof post.images === 'string' ? [post.images] : post.images
-  }
-  const ogImages = imageList.map((img) => {
-    return {
-      url: img.includes('http') ? img : siteMetadata.siteUrl + img,
-    }
-  })
+  const fallbackOgImage = `/api/og?slug=${encodeURIComponent(post.slug)}`
+  const imageList = post.images
+    ? typeof post.images === 'string'
+      ? [post.images]
+      : post.images
+    : [fallbackOgImage]
+  const ogImages = imageList.map((img) => ({
+    url: /^https?:\/\//.test(img) ? img : siteMetadata.siteUrl + img,
+  }))
+
+  const postUrl = `${siteMetadata.siteUrl}/${post.path}`
+  const canonicalUrl = post.canonicalUrl || `/${post.path}`
 
   return {
     title: post.title,
     description: post.summary,
+    keywords: post.tags,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title: post.title,
       description: post.summary,
@@ -62,7 +69,8 @@ export async function generateMetadata({
       type: 'article',
       publishedTime: publishedAt,
       modifiedTime: modifiedAt,
-      url: './',
+      url: postUrl,
+      tags: post.tags,
       images: ogImages,
       authors: authors.length > 0 ? authors : [siteMetadata.author],
     },
@@ -70,7 +78,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title: post.title,
       description: post.summary,
-      images: imageList,
+      images: ogImages.map((img) => img.url),
     },
   }
 }
@@ -100,25 +108,72 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
     return coreContent(authorResults as Authors)
   })
   const mainContent = coreContent(post)
-  const jsonLd = post.structuredData
-  jsonLd['author'] = authorDetails.map((author) => {
-    return {
+  const currentTags = new Set((mainContent.tags || []).map((t) => slugTag(t)))
+  const related = sortedCoreContents
+    .filter(
+      (p) => p.slug !== mainContent.slug && (p.tags || []).some((t) => currentTags.has(slugTag(t)))
+    )
+    .slice(0, 3)
+    .map((p) => ({ path: p.path, title: p.title, readingTime: p.readingTime }))
+
+  const ogImagePath = post.images
+    ? typeof post.images === 'string'
+      ? post.images
+      : post.images[0]
+    : `/api/og?slug=${encodeURIComponent(post.slug)}`
+  const resolvedOgImage = /^https?:\/\//.test(ogImagePath)
+    ? ogImagePath
+    : `${siteMetadata.siteUrl}${ogImagePath}`
+
+  const jsonLd = {
+    ...post.structuredData,
+    url: `${siteMetadata.siteUrl}/${post.path}`,
+    image: resolvedOgImage,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': `${siteMetadata.siteUrl}/${post.path}`,
+    },
+    keywords: post.tags,
+    wordCount: post.readingTime?.words,
+    author: authorDetails.map((author) => ({
       '@type': 'Person',
       name: author.name,
-    }
-  })
+      url: `${siteMetadata.siteUrl}/about`,
+    })),
+    publisher: {
+      '@type': 'Person',
+      name: siteMetadata.author,
+      url: siteMetadata.siteUrl,
+    },
+  }
 
-  const Layout = layouts[post.layout || defaultLayout]
+  const layoutName = post.layout || defaultLayout
+  const Layout = layouts[layoutName]
+
+  const hasMath = post.body.code.includes('katex')
 
   return (
     <>
+      {hasMath && <KatexStyles />}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Layout content={mainContent} authorDetails={authorDetails} next={next} prev={prev}>
-        <MDXLayoutRenderer code={post.body.code} components={components} toc={post.toc} />
-      </Layout>
+      {layoutName === 'PostLayout' ? (
+        <PostLayout
+          content={mainContent}
+          authorDetails={authorDetails}
+          next={next}
+          prev={prev}
+          related={related}
+        >
+          <MDXLayoutRenderer code={post.body.code} components={components} toc={post.toc} />
+        </PostLayout>
+      ) : (
+        <Layout content={mainContent} authorDetails={authorDetails} next={next} prev={prev}>
+          <MDXLayoutRenderer code={post.body.code} components={components} toc={post.toc} />
+        </Layout>
+      )}
     </>
   )
 }

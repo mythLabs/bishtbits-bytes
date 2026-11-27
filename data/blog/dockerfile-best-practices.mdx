@@ -14,7 +14,6 @@ In the fast-paced realm of modern software development, containerization has eme
 At the heart of Docker's magic is the Dockerfile – a script that defines a blueprint for building Docker containers. While Dockerfiles empower developers to encapsulate their applications and dependencies into portable, reproducible units, mastering the art of crafting them efficiently is essential for realizing the full potential of Docker.
 
 In this article, we will delve into the process of 'How to actually write a good Dockerfile' by initially creating a suboptimal Dockerfile and progressively refining it using different techniques.
-<TOCInline toc={props.toc} exclude="Introduction" />
 
 ## Setup
 
@@ -45,11 +44,11 @@ At this point, if we build our Docker image with the command `docker build -t 01
 
 ![Docker image build output](/static/images/blog/dockerfile-best-practices/00.jpg)
 
-# Improvements
+## Improvements
 
 ## Make it small
 
-```
+```dockerfile
 From node:latest
 ```
 
@@ -65,7 +64,7 @@ The official Node.js registry on [Docker Hub](https://hub.docker.com/_/node/) pr
 
 Let's update our base to `node:18.17.1-alpine`. 
 
-```
+```dockerfile
 From node:18.17.1-alpine
 ```
 

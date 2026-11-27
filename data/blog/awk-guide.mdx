@@ -4,10 +4,10 @@ date: '2024-04-11'
 lastmod: '2024-04-11'
 tags: ['awk', 'linux']
 draft: false
-summary: 'Effortless Text Processing with AWK'
+summary: 'A hands-on introduction to AWK command structure, built-in variables, and text-processing patterns for engineers working with structured logs and columnar data.'
 ---
 
-# Introduction
+## Introduction
 
 [AWK](https://en.wikipedia.org/wiki/AWK) syntax has always been a mystery to me, and I've done everything to avoid it. However, this weekend, I've made the decision to dive in and learn it.
 
@@ -17,9 +17,8 @@ AWK, a specialized language designed for text processing, is frequently utilized
 
 Although it is an established and fully featured programming language, in today's landscape, there exist multiple more advanced alternatives to AWK, making it primarily sought after for processing columnar data. However, if you frequently find yourself navigating through extensive datasets, AWK remains a valuable choice, capable of delivering efficient solutions with just a single line of command.
 
-<TOCInline toc={props.toc} exclude="Introduction" />
 
-# Source data
+## Source data
 
 This is the columnar data on which we will run awk commands.
 
@@ -40,7 +39,7 @@ This is the columnar data on which we will run awk commands.
 
 Write this data to a separate file, which can be named data.txt.
 
-# Command Structure
+## Command Structure
 
 This the basic structure of and awk command:-  
 
@@ -68,7 +67,7 @@ awk '{print $0}' data.txt
 > We can use any of the three sections individually. In this example, we only use the middle one to print everything as is.
 ![1](/static/images/blog/awk-guide/2.png)
 
-# Build-In Variables
+## Build-In Variables
 
 ```awk:awk
 awk '{print NR,$0}' data.txt
@@ -134,7 +133,7 @@ awk 'BEGIN { if (match("One Two Three", "re")) { print RLENGTH } }'
 >Match is a predefined function that searches for a given string in the input string, and RLENGTH stores the length of the search string or pattern.
 ![1](/static/images/blog/awk-guide/11.png)
 
-# Common Usage
+## Common Usage
 
 ```awk:awk
 awk '{print $1}' data.txt

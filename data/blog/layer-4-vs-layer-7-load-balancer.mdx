@@ -7,22 +7,21 @@ draft: false
 summary: 'A comparison between Layer 4 and Layer 7 load balancers, exploring their key differences and optimal use cases.'
 ---
 
-# Introduction
+## Introduction
 
 A load balancer is a crucial component in modern network architecture, acting as an intermediary between clients and servers. It efficiently distributes incoming client requests across multiple servers, ensuring no single server becomes overwhelmed. This not only maintains application uptime but also enhances the overall user experience.
 
 When implementing load balancing, it's essential to choose the appropriate type, which depends on the OSI model layer at which the load balancer operates. In this blog, we'll explore the differences between Layer 4 and Layer 7 load balancing by first revisiting the key functions of these layers in the OSI model.
 
 For a deeper understanding of the `OSI model`, you can refer to [this comprehensive guide by AWS](https://aws.amazon.com/what-is/osi-model/).
-<TOCInline toc={props.toc} exclude="Introduction" />
 
-# OSI Model Overview
+## OSI Model Overview
 
 The OSI model is a seven-layer architecture, with each layer responsible for specific network functions. These layers work together to enable data transmission from one point to another across the globe.
 ![osimodel](/static/images/blog/layer-4-vs-layer-7-load-balancer/osimodel.jpg)
 The OSI model provides a theoretical framework for understanding network communication, serving as the foundation for many networking technologies.
 
-# Layer 4: The Transport Layer
+## Layer 4: The Transport Layer
 The Transport Layer is responsible for ensuring that data is transferred `reliably`, `accurately`, and `efficiently` between two endpoints.
 
 - <strong>Key functions:</strong>
@@ -45,7 +44,7 @@ The Transport Layer is responsible for ensuring that data is transferred `reliab
         > Example: Video streaming services often use UDP to allow faster data transmission, even if some packets are lost, to maintain real-time performance.
         In summary, TCP provides reliability at the cost of speed by establishing a connection before data transfer, while UDP offers greater speed by sending data without a connection, at the expense of reliability.
 
-# Layer 7: The Application Layer
+## Layer 7: The Application Layer
 
 The Application Layer is the topmost layer of the OSI model, responsible for providing network services directly to end-user applications. While it doesn't handle the actual data transfer, it provides the necessary protocols and tools for users to interact with the network.
 
@@ -76,7 +75,7 @@ The Application Layer is the topmost layer of the OSI model, responsible for pro
 
         Protocols used by email clients to retrieve messages from an email server.
 
-# When to Use Layer 4 vs. Layer 7 Load Balancing
+## When to Use Layer 4 vs. Layer 7 Load Balancing
 
 ## Layer 4 Load Balancing
 Layer 4 load balancing operates at the transport layer, `directing traffic based on network details like application ports and protocols without inspecting the content of the messages`. 

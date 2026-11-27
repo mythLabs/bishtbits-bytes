@@ -16,11 +16,12 @@ export async function generateMetadata({
   const tag = decodeURI(rawTag)
   return genPageMetadata({
     title: tag,
-    description: `${siteMetadata.title} ${tag} tagged content`,
+    description: `Articles tagged "${tag}" on ${siteMetadata.title} — engineering concepts, architecture, and practical guides.`,
+    canonical: `/tags/${rawTag}`,
     alternates: {
-      canonical: './',
+      canonical: `/tags/${rawTag}`,
       types: {
-        'application/rss+xml': `${siteMetadata.siteUrl}/tags/${tag}/feed.xml`,
+        'application/rss+xml': `${siteMetadata.siteUrl}/tags/${rawTag}/feed.xml`,
       },
     },
   })

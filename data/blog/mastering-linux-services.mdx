@@ -7,7 +7,7 @@ draft: false
 summary: 'A concise guide to creating, managing, and optimizing systemd services for efficient Linux administration.'
 ---
 
-# Introduction
+## Introduction
 **Linux services**, often referred to as `daemons`, are background processes that run independently to perform essential tasks, such as managing hardware or handling network requests. 
 
 Traditionally managed with **init scripts**, many modern distributions use `systemd`, which provides a flexible framework for service management through unit files.
@@ -17,9 +17,8 @@ Services can operate in various states `(active, inactive, or failed)` and can b
 
 Code Ref: https://github.com/mythLabs/blog-content/tree/main/mastering-linux-services
 
-<TOCInline toc={props.toc} exclude="Introduction" />
 
-# Creating a basic service
+## Creating a basic service
 
   - Create a custom shell script that will be run as a service.
   ```shell:log_message.sh
@@ -56,24 +55,24 @@ Code Ref: https://github.com/mythLabs/blog-content/tree/main/mastering-linux-ser
       ![service file created](/static/images/blog/mastering-linux-services/p1.png)
 
       - [Unit]
-          ```
+          ```ini
           Description=Custom Shell Logger Service
           ```
           >This line provides a brief description of the service, which helps users and system administrators understand its purpose.
 
       -  [Service]
-          ```
+          ```ini
           ExecStart=/home/amit/personal/blog-content/mastering-linux-services/log_message.sh
           ```
           >This line specifies the command that will be executed when the service starts. It points to the script log_message.sh, which contains the logic for the logging functionality.
           
-          ```
+          ```ini
           User=amit
           ```
           >This directive indicates that the service will run with the privileges of the specified user (amit). Running services as a non-root user is a security best practice that minimizes potential damage if the service is compromised.
       
       - [Install]
-          ```
+          ```ini
           WantedBy=multi-user.target
           ```
           >This line defines the target under which the service should be started when enabled. The multi-user.target is a standard runlevel for non-graphical multi-user environments.
@@ -96,7 +95,7 @@ Code Ref: https://github.com/mythLabs/blog-content/tree/main/mastering-linux-ser
     ![log file](/static/images/blog/mastering-linux-services/p3.png)
  
 
-# Source code change management
+## Source code change management
 
 What happens to a running service if you update the executable or configuration?
 
@@ -115,7 +114,7 @@ What happens to a running service if you update the executable or configuration?
     
         For services that stop and start regularly (e.g., triggered by timers or user actions), the updates will be applied the next time the service starts.
 
-# Advance configuration options
+## Advance configuration options
 
 #### [Unit] Section
   - `After=:` Specifies that the service should start only after the specified units have started. This is useful for managing dependencies between services.
@@ -175,7 +174,7 @@ StandardError=journal
 WantedBy=multi-user.target
 ```
 
-# Triggering the service 
+## Triggering the service 
 In **systemd**, services can be triggered to start in various ways, based on different events or conditions. 
 
 Here are some of the most common trigger mechanisms:
@@ -192,12 +191,12 @@ Here are some of the most common trigger mechanisms:
     - `Timers:` Instead of cron jobs, you can use systemd timers to trigger services at scheduled intervals.
               Timer units have a **.timer** extension and specify when to start the associated service.
               
-              `Example:` A timer unit that starts a backup service every hour.
-              
-              ```shell
-              [Timer]
-              OnCalendar=*-*-* 00:00:00
-              ```
+      `Example:` A timer unit that starts a backup service every hour.
+      
+      ```shell
+      [Timer]
+      OnCalendar=*-*-* 00:00:00
+      ```
 - `Path Triggers`
     - `PathUnits:` These can be used to monitor filesystem events. When a specified file or directory is modified, created, or deleted, a service can be triggered.
       
@@ -221,7 +220,7 @@ Here are some of the most common trigger mechanisms:
     - `Manual Start/Stop:` Services can be started or stopped manually using systemctl commands `(e.g., systemctl start myservice)`. This is often used during development or testing.
 
 
-# Managing Service state
+## Managing Service state
  A service's state can be managed using the following commands as needed:
 
 ```shell
@@ -271,7 +270,7 @@ sudo systemctl is-enabled custom_logger
 sudo systemctl list-units --type=service --state=active
 ```
 
-# Logging with journalctl
+## Logging with journalctl
 
 `journalctl` is a command-line tool used to view logs collected by systemd's journal service, allowing you to access system and service logs.
 
@@ -292,7 +291,7 @@ sudo journalctl -u custom_logger -f
 sudo journalctl -u custom_logger --since "2024-11-01 12:00:00"
 ```
 
-# Using Environment Variables
+## Using Environment Variables
 
  ```shell:custom_logger.service
 [Unit]
@@ -318,7 +317,7 @@ chmod 644 /etc/custom_service.env
  sudo systemctl show custom_logger --property=Environment
 ```
 
-# Resource Control
+## Resource Control
 
 Resource control allows you to manage and limit the resources (CPU, memory, I/O, etc.) that a service can use. This is particularly useful when you want to prevent a single service from consuming too many system resources and affecting the overall performance of your server.
 
@@ -359,7 +358,7 @@ WantedBy=multi-user.target
  sudo systemctl show custom_service -p CPUQuota,MemoryLimit,TasksMax
 ```
 
-# Service Types
+## Service Types
 
 The `Type` directive in the `[Service]` section specifies how systemd should start and manage a service. 
 

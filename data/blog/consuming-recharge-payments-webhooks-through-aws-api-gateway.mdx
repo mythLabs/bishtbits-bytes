@@ -7,13 +7,12 @@ draft: false
 summary: 'Recently, I worked on consuming a webhook from Recharge Payments and opted to deploy it using an API Gateway + Lambda combination. Here are the key takeaways.'
 ---
 
-# Problem Statement
+## Problem Statement
 
 On [Recharge Payments](https://rechargepayments.com/), in the event of a card payment failure, we utilize a third-party [dunning service](https://sticky.readme.io/reference/smart-dunning-post). This service suggests a future date with a high probability of successful charging, and we subsequently update Recharge to automatically retry the transaction on that specified date.
 
-<TOCInline toc={props.toc} exclude="Problem Statement" />
 
-# Proposed Infrastructure
+## Proposed Infrastructure
 
 This use case was compelling us to adopt a serverless solution. Consequently, we proceeded with a robust combination of `API Gateway + Lambda`.
 
@@ -28,7 +27,7 @@ Why ????
 - Low Cost.
 - There was basically no measurable computation; only API calls were made, with JSON being the only data sent. (FYI, API Gateway has a [limit](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html#http-api-quotas) on file size if you decide to create a file upload API.)
 
-# Apache Velocity template
+## Apache Velocity template
 
 API Gateway and Lambda are independent, decoupled services that can be used in conjunction with multiple other AWS services. Both have individual ways of sending and receiving data. Thus, some sort of data transformation is required, which can be done in different ways at the gateway.
 
@@ -103,7 +102,7 @@ API Gateway and Lambda are independent, decoupled services that can be used in c
 
 This is a generalized template that can be applied to any lambda function and can be further customized if specific adjustments are needed.
 
-# Get Tokens from recharge
+## Get Tokens from recharge
 
 Go to their console and generate the API token. We will need the API token and the client secret <strong>(auto-generated when you create the token; simply go to the token details page and copy it)</strong>.
 
@@ -114,7 +113,7 @@ We ended up using two additional APIs mentioned below, so choose the scope accor
 - [Update the next date of retry](https://developer.rechargepayments.com/2021-01/charges/charge_change_next_date)
 - [Save data to metafield in order to track retries](https://developer.rechargepayments.com/2021-01/metafields/metafields_create)
 
-# Create AWS Lambda
+## Create AWS Lambda
 
 - Login to the AWS Console and go to the Lambda section to create a new function.
 ![New Lambda](/static/images/blog/consuming-recharge-payments-webhooks-through-aws-api-gateway/01.png)
@@ -188,7 +187,7 @@ def lambda_handler(event, context):
   Go to Lambda's configuration -> Environment variables and add `RECHARGE_API_TOKEN`, `RECHARGE_CLIENT_SECRET`.
 
 
-# Create API Gateway
+## Create API Gateway
 
 - Go to the API Gateway section and create a new REST API.
 ![api gateway type](/static/images/blog/consuming-recharge-payments-webhooks-through-aws-api-gateway/03.png)
@@ -229,7 +228,7 @@ def lambda_handler(event, context):
 ![log](/static/images/blog/consuming-recharge-payments-webhooks-through-aws-api-gateway/15.png)
 
 
-# Register the webhook on the Recharge platform.
+## Register the webhook on the Recharge platform.
 
 So Recharge does not provide a UI for it. They expose public endpoints to create, list, and delete them.
 Find them [here](https://developer.rechargepayments.com/2021-01/webhooks_endpoints)

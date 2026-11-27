@@ -4,40 +4,39 @@ date: '2025-02-03'
 lastmod: '2025-02-03'
 tags: ['kubernetes', 'go']
 draft: false
-summary: 'Learn building a basic custom resource and operator'
+summary: 'A beginner-friendly Go walkthrough for Kubernetes developers explaining custom resources, controllers, and how to build your first basic Kubernetes Operator.'
 ---
 
 ## Introduction
 
-    A **Kubernetes Operator** is a method of packaging, deploying, and managing a Kubernetes application. Operators extend Kubernetes' capabilities by automating the management of complex, stateful applications, such as databases or monitoring systems, using Kubernetes resources.
+A **Kubernetes Operator** is a method of packaging, deploying, and managing a Kubernetes application. Operators extend Kubernetes' capabilities by automating the management of complex, stateful applications, such as databases or monitoring systems, using Kubernetes resources.
 
-    The operator watches for changes in Kubernetes resources (like deployments or services) and acts based on these changes. Operators use **custom resources (CRDs)** to manage the lifecycle of these applications, handling tasks such as installation, upgrades, backups, and scaling automatically.
+The operator watches for changes in Kubernetes resources (like deployments or services) and acts based on these changes. Operators use **custom resources (CRDs)** to manage the lifecycle of these applications, handling tasks such as installation, upgrades, backups, and scaling automatically.
 
-    **BASIC KNOWLEDGE OF GO IS REQUIRED**
-<TOCInline toc={props.toc} exclude="Introduction" />
+**BASIC KNOWLEDGE OF GO IS REQUIRED**
 
 ## Concepts 
 
-    - **Custom Resources (CRs)**
+- **Custom Resources (CRs)**
 
-        Custom Resources define the desired state of the application being managed by the operator. They extend the Kubernetes API by introducing new types of objects that are specific to your application. **For example**, if you're building an operator for a database, you might define a Database custom resource.
+    Custom Resources define the desired state of the application being managed by the operator. They extend the Kubernetes API by introducing new types of objects that are specific to your application. **For example**, if you're building an operator for a database, you might define a Database custom resource.
 
-    - **Custom Resource Definitions (CRDs)**
+- **Custom Resource Definitions (CRDs)**
 
-        CRDs are used to define the schema for the Custom Resources. They describe the structure and validation rules for your custom resource. When you create a CRD, Kubernetes understands the new object type and how to interact with it.
+    CRDs are used to define the schema for the Custom Resources. They describe the structure and validation rules for your custom resource. When you create a CRD, Kubernetes understands the new object type and how to interact with it.
 
-    - **Operator Controller**
+- **Operator Controller**
 
-        The Operator's controller is the core component responsible for managing the lifecycle of your application. It watches for changes in the state of resources (such as the Custom Resources) and reacts by performing specific actions to bring the system back to the desired state. The controller runs as a Kubernetes pod and interacts with the Kubernetes API server.
+    The Operator's controller is the core component responsible for managing the lifecycle of your application. It watches for changes in the state of resources (such as the Custom Resources) and reacts by performing specific actions to bring the system back to the desired state. The controller runs as a Kubernetes pod and interacts with the Kubernetes API server.
 
-    - **Reconciliation Loop**
+- **Reconciliation Loop**
+
+    The operator controller continuously watches for changes to the custom resources and executes the reconciliation process. This process involves comparing the current state of the application (actual state) with the desired state described in the CR, and performing the necessary actions (such as creating/deleting resources, scaling, or backing up data) to make the actual state match the desired state.
     
-        The operator controller continuously watches for changes to the custom resources and executes the reconciliation process. This process involves comparing the current state of the application (actual state) with the desired state described in the CR, and performing the necessary actions (such as creating/deleting resources, scaling, or backing up data) to make the actual state match the desired state.
-        
 ## What are we building. 
-    I have kept the requirements as simple as possible, 
-        
-        > Our custom resource, DeploySyncer, will be designed to accept parameters such as RawFileUrl and intervalSeconds, and will be built using Kubebuilder. Every 60 seconds, it will check a deployments.yaml file in a public GitHub repository and apply the contents of that file to our Minikube Kubernetes cluster.
+I have kept the requirements as simple as possible, 
+    
+    > Our custom resource, DeploySyncer, will be designed to accept parameters such as RawFileUrl and intervalSeconds, and will be built using Kubebuilder. Every 60 seconds, it will check a deployments.yaml file in a public GitHub repository and apply the contents of that file to our Minikube Kubernetes cluster.
 
 ## Lets get our hands dirty 
 

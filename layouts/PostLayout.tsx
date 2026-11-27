@@ -1,7 +1,7 @@
 import { ReactNode } from 'react'
 import { CoreContent } from 'pliny/utils/contentlayer'
+import TOCInline from 'pliny/ui/TOCInline'
 import type { Blog, Authors } from 'contentlayer2/generated'
-import Comments from '@/components/Comments'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
 import SectionContainer from '@/components/SectionContainer'
@@ -9,10 +9,11 @@ import Image from '@/components/Image'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
+import ReadingProgress from '@/components/ReadingProgress'
+import TableOfContents, { TocItem } from '@/components/TableOfContents'
+import CopyLinkButton from '@/components/CopyLinkButton'
 
 const editUrl = (path) => `${siteMetadata.siteRepo}/blob/master/data/${path}`
-const discussUrl = (path) =>
-  `https://mobile.twitter.com/search?q=${encodeURIComponent(`${siteMetadata.siteUrl}/${path}`)}`
 
 const postDateTemplate: Intl.DateTimeFormatOptions = {
   weekday: 'long',
@@ -21,26 +22,44 @@ const postDateTemplate: Intl.DateTimeFormatOptions = {
   day: 'numeric',
 }
 
+interface PostLink {
+  path: string
+  title: string
+  readingTime?: { text?: string }
+}
+
 interface LayoutProps {
   content: CoreContent<Blog>
   authorDetails: CoreContent<Authors>[]
-  next?: { path: string; title: string }
-  prev?: { path: string; title: string }
+  next?: PostLink
+  prev?: PostLink
+  related?: PostLink[]
   children: ReactNode
 }
 
-export default function PostLayout({ content, authorDetails, next, prev, children }: LayoutProps) {
-  const { filePath, path, slug, date, title, tags } = content
+export default function PostLayout({
+  content,
+  authorDetails,
+  next,
+  prev,
+  related,
+  children,
+}: LayoutProps) {
+  const { filePath, path, date, lastmod, title, tags, readingTime, toc } = content
   const basePath = path.split('/')[0]
+  const tocItems: TocItem[] = Array.isArray(toc) ? (toc as unknown as TocItem[]) : []
+  const showLastMod =
+    Boolean(lastmod) && new Date(lastmod as string).toDateString() !== new Date(date).toDateString()
 
   return (
     <SectionContainer>
+      <ReadingProgress />
       <ScrollTopAndComment />
       <article>
         <div className="xl:divide-y xl:divide-gray-200 xl:dark:divide-gray-700">
           <header className="pt-6 xl:pb-6">
             <div className="space-y-1 text-center">
-              <dl className="space-y-10">
+              <dl className="space-y-1">
                 <div>
                   <dt className="sr-only">Published on</dt>
                   <dd className="text-base font-medium leading-6 text-gray-500 dark:text-gray-400">
@@ -49,6 +68,23 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                     </time>
                   </dd>
                 </div>
+                {(readingTime?.text || showLastMod) && (
+                  <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">
+                    {readingTime?.text && <span>{readingTime.text}</span>}
+                    {readingTime?.text && showLastMod && <span aria-hidden="true">·</span>}
+                    {showLastMod && (
+                      <span>
+                        Updated{' '}
+                        <time dateTime={lastmod}>
+                          {new Date(lastmod as string).toLocaleDateString(
+                            siteMetadata.locale,
+                            postDateTemplate
+                          )}
+                        </time>
+                      </span>
+                    )}
+                  </div>
+                )}
               </dl>
               <div>
                 <PageTitle>{title}</PageTitle>
@@ -74,17 +110,19 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                       <dl className="whitespace-nowrap text-sm font-medium leading-5">
                         <dt className="sr-only">Name</dt>
                         <dd className="text-gray-900 dark:text-gray-100">{author.name}</dd>
-                        <dt className="sr-only">Twitter</dt>
-                        <dd>
-                          {author.twitter && (
-                            <Link
-                              href={author.twitter}
-                              className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-                            >
-                              {author.twitter.replace('https://twitter.com/', '@')}
-                            </Link>
-                          )}
-                        </dd>
+                        {author.twitter && (
+                          <>
+                            <dt className="sr-only">Twitter</dt>
+                            <dd>
+                              <Link
+                                href={author.twitter}
+                                className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
+                              >
+                                {author.twitter.replace('https://twitter.com/', '@')}
+                              </Link>
+                            </dd>
+                          </>
+                        )}
                       </dl>
                     </li>
                   ))}
@@ -92,10 +130,73 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               </dd>
             </dl>
             <div className="divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:row-span-2 xl:pb-0">
-              <div className="prose max-w-none pb-8 pt-10 dark:prose-invert">{children}</div>
-              <div className="pb-6 pt-6 text-sm text-gray-700 dark:text-gray-300">
-                <Link href={editUrl(filePath)}>View on GitHub</Link>
+              <div className="prose max-w-none pb-8 pt-10 leading-[1.75] dark:prose-invert [&>blockquote]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
+                {tocItems.length >= 3 && (
+                  <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800 xl:hidden">
+                    <summary className="cursor-pointer select-none text-sm font-semibold text-gray-800 dark:text-gray-200">
+                      Contents
+                    </summary>
+                    <div className="mt-3">
+                      <TOCInline
+                        toc={tocItems}
+                        ulClassName="space-y-1.5 text-sm text-gray-600 dark:text-gray-400 [&_a]:block [&_a:hover]:text-primary-600 dark:[&_a:hover]:text-primary-400 [&_ul]:ml-3 [&_ul]:mt-1.5 [&_ul]:space-y-1"
+                      />
+                    </div>
+                  </details>
+                )}
+                {children}
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-gray-700 dark:text-gray-300">
+                <div className="flex items-center gap-3">
+                  <CopyLinkButton />
+                  <Link
+                    href={editUrl(filePath)}
+                    className="text-gray-600 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-400"
+                  >
+                    View on GitHub
+                  </Link>
+                </div>
+                {readingTime?.text && (
+                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                    End of article · {readingTime.text}
+                  </span>
+                )}
+              </div>
+              {(() => {
+                const suggestions =
+                  related && related.length > 0
+                    ? related.slice(0, 2)
+                    : [next, prev]
+                        .filter((item): item is PostLink => Boolean(item?.path))
+                        .slice(0, 2)
+                if (suggestions.length === 0) return null
+                return (
+                  <section className="py-8">
+                    <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                      Continue reading
+                    </h2>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {suggestions.map((item) => (
+                        <Link
+                          key={item.path}
+                          href={`/${item.path}`}
+                          className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50/70 p-4 transition hover:border-primary-500/50 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/50"
+                        >
+                          <span className="font-semibold leading-snug text-gray-900 group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400">
+                            {item.title}
+                          </span>
+                          <span className="mt-3 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                            <span>{item.readingTime?.text || 'Read article'}</span>
+                            <span className="transition-transform group-hover:translate-x-1">
+                              &rarr;
+                            </span>
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                )
+              })()}
               {/* {siteMetadata.comments && (
                 <div
                   className="pb-6 pt-6 text-center text-gray-700 dark:text-gray-300"
@@ -106,52 +207,81 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               )} */}
             </div>
             <footer>
-              <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:col-start-1 xl:row-start-2 xl:divide-y">
-                {tags && (
-                  <div className="py-4 xl:py-8">
-                    <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                      Tags
-                    </h2>
-                    <div className="flex flex-wrap">
-                      {tags.map((tag) => (
-                        <Tag key={tag} text={tag} />
-                      ))}
+              <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pb-8 xl:pr-2">
+                <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:col-start-1 xl:row-start-2 xl:divide-y">
+                  {tocItems.length >= 3 && (
+                    <div className="hidden py-4 xl:block xl:py-8">
+                      <h2 className="mb-3 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Contents
+                      </h2>
+                      <TableOfContents items={tocItems} />
                     </div>
-                  </div>
-                )}
-                {(next || prev) && (
-                  <div className="flex justify-between py-4 xl:block xl:space-y-8 xl:py-8">
-                    {prev && prev.path && (
-                      <div>
-                        <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                          Previous Article
-                        </h2>
-                        <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
-                          <Link href={`/${prev.path}`}>{prev.title}</Link>
-                        </div>
+                  )}
+                  {tags && (
+                    <div className="py-4 xl:py-8">
+                      <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Tags
+                      </h2>
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        {tags.map((tag) => (
+                          <Tag key={tag} text={tag} />
+                        ))}
                       </div>
-                    )}
-                    {next && next.path && (
-                      <div>
-                        <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                          Next Article
-                        </h2>
-                        <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
-                          <Link href={`/${next.path}`}>{next.title}</Link>
+                    </div>
+                  )}
+                  {(next || prev) && (
+                    <div className="flex justify-between py-4 xl:block xl:space-y-8 xl:py-8">
+                      {prev && prev.path && (
+                        <div>
+                          <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                            Previous Article
+                          </h2>
+                          <div className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
+                            <Link href={`/${prev.path}`}>{prev.title}</Link>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="pt-4 xl:pt-8">
-                <Link
-                  href={`/${basePath}`}
-                  className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-                  aria-label="Back to the blog"
-                >
-                  &larr; Back to the blog
-                </Link>
+                      )}
+                      {next && next.path && (
+                        <div>
+                          <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                            Next Article
+                          </h2>
+                          <div className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
+                            <Link href={`/${next.path}`}>{next.title}</Link>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {related && related.length > 0 && (
+                    <div className="py-4 xl:py-8">
+                      <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        Related
+                      </h2>
+                      <ul className="mt-2 space-y-2">
+                        {related.map((item) => (
+                          <li key={item.path}>
+                            <Link
+                              href={`/${item.path}`}
+                              className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
+                            >
+                              {item.title}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                <div className="pt-4 xl:pt-8">
+                  <Link
+                    href={`/${basePath}`}
+                    className="inline-flex items-center gap-1 text-primary-500 transition-colors hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
+                    aria-label="Back to the blog"
+                  >
+                    &larr; Back to the blog
+                  </Link>
+                </div>
               </div>
             </footer>
           </div>
