@@ -1,5 +1,5 @@
 import siteMetadata from '@/data/siteMetadata'
-import Logo from '@/data/logo.svg'
+import Image from './Image'
 import Link from './Link'
 import HeaderNavLinks from './HeaderNavLinks'
 import MobileNav from './MobileNav'
@@ -16,8 +16,15 @@ const Header = () => {
       <div>
         <Link href="/" aria-label={siteMetadata.headerTitle}>
           <div className="flex items-center justify-between">
-            <div className="mr-3">
-              <Logo />
+            <div className="mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-100/80 p-0.5 ring-1 ring-gray-200/80 dark:bg-gray-100 dark:ring-gray-700/60 sm:h-12 sm:w-12">
+              <Image
+                src={siteMetadata.siteLogo}
+                alt={`${siteMetadata.headerTitle} logo`}
+                width={48}
+                height={48}
+                priority
+                className="h-full w-full object-contain"
+              />
             </div>
             {typeof siteMetadata.headerTitle === 'string' ? (
               <div className="text-lg font-semibold sm:text-2xl">{siteMetadata.headerTitle}</div>
