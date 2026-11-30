@@ -12,6 +12,7 @@ import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 import ReadingProgress from '@/components/ReadingProgress'
 import TableOfContents, { TocItem } from '@/components/TableOfContents'
 import CopyLinkButton from '@/components/CopyLinkButton'
+import ReaderControls from '@/components/ReaderControls'
 
 const editUrl = (path) => `${siteMetadata.siteRepo}/blob/master/data/${path}`
 
@@ -62,14 +63,14 @@ export default function PostLayout({
               <dl className="space-y-1">
                 <div>
                   <dt className="sr-only">Published on</dt>
-                  <dd className="text-base font-medium leading-6 text-gray-500 dark:text-gray-400">
+                  <dd className="text-sm font-medium leading-6 text-gray-600 dark:text-gray-400 sm:text-base">
                     <time dateTime={date}>
                       {new Date(date).toLocaleDateString(siteMetadata.locale, postDateTemplate)}
                     </time>
                   </dd>
                 </div>
                 {(readingTime?.text || showLastMod) && (
-                  <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">
+                  <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
                     {readingTime?.text && <span>{readingTime.text}</span>}
                     {readingTime?.text && showLastMod && <span aria-hidden="true">·</span>}
                     {showLastMod && (
@@ -89,10 +90,11 @@ export default function PostLayout({
               <div>
                 <PageTitle>{title}</PageTitle>
               </div>
+              <ReaderControls />
             </div>
           </header>
-          <div className="grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 dark:divide-gray-700 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0">
-            <dl className="pb-10 pt-6 xl:border-b xl:border-gray-200 xl:pt-11 xl:dark:border-gray-700">
+          <div className="reader-grid grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 dark:divide-gray-700 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0">
+            <dl className="reader-sidebar pb-10 pt-6 xl:border-b xl:border-gray-200 xl:pt-11 xl:dark:border-gray-700">
               <dt className="sr-only">Authors</dt>
               <dd>
                 <ul className="flex flex-wrap justify-center gap-4 sm:space-x-12 xl:block xl:space-x-0 xl:space-y-8">
@@ -129,8 +131,8 @@ export default function PostLayout({
                 </ul>
               </dd>
             </dl>
-            <div className="divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:row-span-2 xl:pb-0">
-              <div className="prose max-w-none pb-8 pt-10 leading-[1.75] dark:prose-invert [&>blockquote]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
+            <div className="reader-main divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:row-span-2 xl:pb-0">
+              <div className="reader-prose prose max-w-none pb-8 pt-6 text-base leading-[1.7] dark:prose-invert md:pt-10 md:text-[1.09375rem] md:leading-[1.75] [&>blockquote]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
                 {tocItems.length >= 3 && (
                   <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800 xl:hidden">
                     <summary className="cursor-pointer select-none text-sm font-semibold text-gray-800 dark:text-gray-200">
@@ -157,7 +159,7 @@ export default function PostLayout({
                   </Link>
                 </div>
                 {readingTime?.text && (
-                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                  <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
                     End of article · {readingTime.text}
                   </span>
                 )}
@@ -172,7 +174,7 @@ export default function PostLayout({
                 if (suggestions.length === 0) return null
                 return (
                   <section className="py-8">
-                    <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                    <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gray-600 dark:text-gray-400">
                       Continue reading
                     </h2>
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -197,9 +199,8 @@ export default function PostLayout({
                   </section>
                 )
               })()}
-              {/* Comment section intentionally disabled until Giscus env vars are configured */}
             </div>
-            <footer>
+            <footer className="reader-sidebar">
               <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pb-8 xl:pr-2">
                 <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:col-start-1 xl:row-start-2 xl:divide-y">
                   {tocItems.length >= 3 && (
@@ -223,7 +224,7 @@ export default function PostLayout({
                     </div>
                   )}
                   {(next || prev) && (
-                    <div className="flex justify-between py-4 xl:block xl:space-y-8 xl:py-8">
+                    <div className="flex flex-col gap-6 py-4 sm:flex-row sm:justify-between xl:block xl:space-y-8 xl:py-8">
                       {prev && prev.path && (
                         <div>
                           <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">

@@ -1,0 +1,87 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+
+type TextSize = 'default' | 'large'
+
+const STORAGE_KEY = 'reader-text-size'
+
+export default function ReaderControls() {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [textSize, setTextSize] = useState<TextSize>('default')
+  const [focusMode, setFocusMode] = useState(false)
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY)
+      if (saved === 'large') {
+        setTextSize('large')
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [])
+
+  useEffect(() => {
+    const article = rootRef.current?.closest('article')
+    if (!article) return
+    if (textSize === 'large') {
+      article.setAttribute('data-text-size', 'large')
+    } else {
+      article.removeAttribute('data-text-size')
+    }
+    try {
+      window.localStorage.setItem(STORAGE_KEY, textSize)
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [textSize])
+
+  useEffect(() => {
+    const article = rootRef.current?.closest('article')
+    if (!article) return
+    if (focusMode) {
+      article.setAttribute('data-focus', 'true')
+    } else {
+      article.removeAttribute('data-focus')
+    }
+  }, [focusMode])
+
+  return (
+    <div
+      ref={rootRef}
+      className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium"
+    >
+      <button
+        type="button"
+        onClick={() => setTextSize((prev) => (prev === 'default' ? 'large' : 'default'))}
+        aria-pressed={textSize === 'large'}
+        title={textSize === 'large' ? 'Switch to standard text size' : 'Increase reading text size'}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition ${
+          textSize === 'large'
+            ? 'border-primary-500/60 bg-primary-500/10 text-primary-600 dark:border-primary-400/60 dark:text-primary-400'
+            : 'border-gray-200 bg-gray-100/70 text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-100'
+        }`}
+      >
+        <span className="font-mono text-[11px]">A{textSize === 'large' ? '−' : '+'}</span>
+        <span>{textSize === 'large' ? 'Larger text' : 'Text size'}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setFocusMode((prev) => !prev)}
+        aria-pressed={focusMode}
+        title={
+          focusMode ? 'Show sidebar and table of contents' : 'Hide sidebar for focused reading'
+        }
+        className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 transition xl:inline-flex ${
+          focusMode
+            ? 'border-primary-500/60 bg-primary-500/10 text-primary-600 dark:border-primary-400/60 dark:text-primary-400'
+            : 'border-gray-200 bg-gray-100/70 text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-100'
+        }`}
+      >
+        <span>{focusMode ? 'Exit focus' : 'Focus mode'}</span>
+      </button>
+    </div>
+  )
+}

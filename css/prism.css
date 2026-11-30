@@ -20,6 +20,11 @@
 }
 
 /* Code block styles */
+pre,
+code {
+  font-variant-ligatures: none;
+}
+
 .code-highlight {
   @apply float-left min-w-full;
 }

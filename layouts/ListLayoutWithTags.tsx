@@ -37,7 +37,7 @@ export default function ListLayoutWithTags({
     <div>
       <div className="pb-6 pt-6">
         <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10">
+          <h1 className="font-display text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10">
             {title}
           </h1>
           <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-xs font-semibold text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
@@ -135,7 +135,7 @@ export default function ListLayoutWithTags({
                   <article className="flex flex-col space-y-2 xl:space-y-0">
                     <dl>
                       <dt className="sr-only">Published on</dt>
-                      <dd className="flex flex-wrap items-center gap-x-2 text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">
+                      <dd className="flex flex-wrap items-center gap-x-2 text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
                         <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
                         {readingTime?.text && (
                           <>
@@ -147,7 +147,7 @@ export default function ListLayoutWithTags({
                     </dl>
                     <div className="space-y-3">
                       <div className="space-y-2">
-                        <h2 className="text-2xl font-bold leading-8 tracking-tight">
+                        <h2 className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
                           <Link
                             href={`/${path}`}
                             className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"

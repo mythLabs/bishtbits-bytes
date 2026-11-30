@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTheme } from 'next-themes'
 import Lightbox from './Lightbox'
 
@@ -18,10 +18,37 @@ export default function Mermaid({ chart }: MermaidProps) {
   const trimmedChart = chart.trim()
   const cacheKey = `${mermaidTheme}:${trimmedChart}`
 
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [shouldRender, setShouldRender] = useState<boolean>(() => Boolean(svgCache.get(cacheKey)))
   const [svg, setSvg] = useState<string>(() => svgCache.get(cacheKey) ?? '')
   const [error, setError] = useState<boolean>(false)
 
   useEffect(() => {
+    if (shouldRender) return
+
+    const el = containerRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldRender(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldRender(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '250px 0px' }
+    )
+
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [shouldRender])
+
+  useEffect(() => {
+    if (!shouldRender) return
+
     const cached = svgCache.get(cacheKey)
     if (cached) {
       setSvg(cached)
@@ -56,7 +83,7 @@ export default function Mermaid({ chart }: MermaidProps) {
     return () => {
       cancelled = true
     }
-  }, [cacheKey, diagramId, mermaidTheme, trimmedChart])
+  }, [cacheKey, diagramId, mermaidTheme, shouldRender, trimmedChart])
 
   if (error) {
     return (
@@ -69,6 +96,7 @@ export default function Mermaid({ chart }: MermaidProps) {
   if (!svg) {
     return (
       <div
+        ref={containerRef}
         role="status"
         aria-label="Rendering diagram"
         className="my-6 flex min-h-[180px] items-center justify-center rounded-lg border border-gray-200 bg-gray-50/70 p-6 text-xs font-medium text-gray-500 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-400"

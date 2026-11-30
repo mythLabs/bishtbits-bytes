@@ -21,7 +21,9 @@ module.exports = {
         14: '3.5rem',
       },
       fontFamily: {
-        sans: ['var(--font-space-grotesk)', ...fontFamily.sans],
+        sans: ['var(--font-inter)', ...fontFamily.sans],
+        display: ['var(--font-space-grotesk)', ...fontFamily.sans],
+        mono: ['var(--font-jetbrains-mono)', ...fontFamily.mono],
       },
       colors: {
         primary: {
@@ -35,22 +37,68 @@ module.exports = {
       typography: ({ theme }) => ({
         DEFAULT: {
           css: {
+            '--tw-prose-body': '#2d333b',
+            '--tw-prose-headings': theme('colors.gray.900'),
+            '--tw-prose-pre-bg': '#161b22',
+            p: {
+              marginTop: '1.35em',
+              marginBottom: '1.35em',
+            },
+            li: {
+              marginTop: '0.45em',
+              marginBottom: '0.45em',
+            },
             a: {
               color: theme('colors.primary.500'),
+              textUnderlineOffset: '3px',
               '&:hover': {
                 color: `${theme('colors.primary.600')}`,
               },
               code: { color: theme('colors.primary.600') },
             },
+            'h1,h2,h3,h4': {
+              fontFamily: theme('fontFamily.display').join(', '),
+              scrollMarginTop: '5.5rem',
+            },
             'h1,h2': {
               fontWeight: '700',
               letterSpacing: theme('letterSpacing.tight'),
             },
-            'h1,h2,h3,h4': {
-              scrollMarginTop: '6rem',
+            h2: {
+              marginTop: '2.25em',
+              marginBottom: '0.85em',
             },
             h3: {
               fontWeight: '600',
+              marginTop: '1.75em',
+              marginBottom: '0.65em',
+            },
+            blockquote: {
+              fontStyle: 'normal',
+              color: '#374151',
+              borderLeftColor: theme('colors.primary.500'),
+              backgroundColor: 'rgb(41 112 160 / 0.05)',
+              padding: '0.75rem 1rem',
+              borderRadius: '0 0.5rem 0.5rem 0',
+            },
+            'blockquote p:first-of-type::before': {
+              content: 'none',
+            },
+            'blockquote p:last-of-type::after': {
+              content: 'none',
+            },
+            hr: {
+              borderColor: theme('colors.gray.200'),
+              marginTop: '2.5em',
+              marginBottom: '2.5em',
+            },
+            pre: {
+              fontSize: '0.84375rem',
+              lineHeight: '1.65',
+              border: '1px solid rgb(255 255 255 / 0.08)',
+              '@screen md': {
+                fontSize: '0.875rem',
+              },
             },
             'code::before': {
               content: 'none',
@@ -64,11 +112,14 @@ module.exports = {
               border: `1px solid ${theme('colors.gray.200')}`,
               padding: '0.125rem 0.375rem',
               borderRadius: '0.25rem',
+              fontSize: '0.85em',
               fontWeight: '500',
+              overflowWrap: 'anywhere',
             },
             table: {
               width: '100%',
               borderCollapse: 'collapse',
+              fontSize: '0.9em',
             },
             'thead th': {
               padding: '0.625rem 0.75rem',
@@ -87,6 +138,8 @@ module.exports = {
         invert: {
           css: {
             '--tw-prose-invert-body': theme('colors.gray.300'),
+            '--tw-prose-invert-headings': theme('colors.gray.100'),
+            '--tw-prose-invert-pre-bg': '#161b22',
             a: {
               color: theme('colors.primary.400'),
               '&:hover': {
@@ -96,6 +149,14 @@ module.exports = {
             },
             'h1,h2,h3,h4,h5,h6': {
               color: theme('colors.gray.100'),
+            },
+            blockquote: {
+              color: theme('colors.gray.300'),
+              borderLeftColor: theme('colors.primary.400'),
+              backgroundColor: 'rgb(74 163 223 / 0.08)',
+            },
+            hr: {
+              borderColor: theme('colors.gray.800'),
             },
             ':not(pre) > code': {
               color: theme('colors.gray.200'),

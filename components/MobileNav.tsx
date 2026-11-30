@@ -93,7 +93,7 @@ const MobileNav = () => {
         aria-label="Site navigation"
         aria-hidden={!navShow}
         inert={!navShow}
-        className={`fixed left-0 top-0 z-50 h-full w-full transform bg-[#fcfcfd] duration-300 ease-in-out dark:bg-[#0d1117] sm:hidden ${
+        className={`fixed left-0 top-0 z-50 h-full w-full transform bg-[#faf9f6] duration-300 ease-in-out dark:bg-[#0d1117] sm:hidden ${
           navShow ? 'translate-x-0' : 'pointer-events-none translate-x-full'
         }`}
       >

@@ -24,7 +24,7 @@ export default function Home({ posts }) {
             <p className="text-xs font-semibold uppercase tracking-widest text-primary-600 dark:text-primary-400">
               Engineering Notes
             </p>
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
+            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
               Think in systems,{' '}
               <span className="text-primary-600 dark:text-primary-400">not syntax.</span>
             </h1>
@@ -50,7 +50,7 @@ export default function Home({ posts }) {
         {featuredPost && (
           <article className="my-8 rounded-xl border border-gray-200 bg-gray-50/70 p-6 transition hover:border-primary-500/40 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/40 sm:p-8">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-gray-500 dark:text-gray-400">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-gray-600 dark:text-gray-400">
                 <span className="rounded-full bg-primary-500/15 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary-600 dark:text-primary-400">
                   Latest
                 </span>
@@ -64,7 +64,7 @@ export default function Home({ posts }) {
                   </>
                 )}
               </div>
-              <h2 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+              <h2 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
                 <Link
                   href={`/blog/${featuredPost.slug}`}
                   className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
@@ -86,7 +86,7 @@ export default function Home({ posts }) {
 
         {recentPosts.length > 0 && (
           <section className="pt-2">
-            <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+            <h2 className="pb-2 text-xs font-semibold uppercase tracking-widest text-gray-600 dark:text-gray-400">
               Recent posts
             </h2>
             <ul className="divide-y divide-gray-200 dark:divide-gray-800">
@@ -98,7 +98,7 @@ export default function Home({ posts }) {
                       <div className="space-y-2 lg:grid lg:grid-cols-4 lg:items-baseline lg:space-y-0">
                         <dl className="space-y-1">
                           <dt className="sr-only">Published on</dt>
-                          <dd className="text-sm font-medium leading-6 text-gray-500 dark:text-gray-400">
+                          <dd className="text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
                             <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
                             {readingTime?.text && (
                               <span className="ml-2 lg:ml-0 lg:block">{readingTime.text}</span>
@@ -107,7 +107,7 @@ export default function Home({ posts }) {
                         </dl>
                         <div className="space-y-3 lg:col-span-3">
                           <div className="space-y-2">
-                            <h3 className="text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
+                            <h3 className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
                               <Link
                                 href={`/blog/${slug}`}
                                 className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"

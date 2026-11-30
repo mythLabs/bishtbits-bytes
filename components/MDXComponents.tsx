@@ -1,5 +1,4 @@
 import type { MDXComponents } from 'mdx/types'
-import BlogNewsletterForm from './BlogNewsletterForm'
 import Callout from './Callout'
 import { H2, H3, H4 } from './Heading'
 import CustomLink from './Link'
@@ -19,7 +18,6 @@ export const components: MDXComponents = {
   h4: H4,
   pre: Pre,
   table: TableWrapper,
-  BlogNewsletterForm,
   Callout,
   Mermaid,
 }

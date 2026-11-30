@@ -10,14 +10,12 @@ Built on the [Tailwind Nextjs Starter Blog](https://github.com/timlrx/tailwind-n
 - **Content:** MDX via [Velite](https://velite.js.org/)
 - **Styling:** Tailwind CSS v3
 - **Search:** kbar (client-side)
-- **Comments:** Giscus
 - **Analytics:** Umami
-- **Newsletter:** Buttondown
 - **Deployment:** Vercel
 
 ## Getting Started
 
-**Prerequisites:** Node.js 20+ and Yarn 3.6.1 (via Corepack)
+**Prerequisites:** Node.js 22+ and Yarn 3.6.1 (via Corepack)
 
 ```bash
 # Install dependencies
@@ -70,7 +68,7 @@ summary: 'A brief description of the post.'
 Your content here...
 ```
 
-**Optional frontmatter fields:** `lastmod`, `images`, `authors`, `layout` (`PostLayout` | `PostSimple` | `PostBanner`), `bibliography`, `canonicalUrl`.
+**Optional frontmatter fields:** `lastmod`, `images`, `authors`, `layout` (`PostLayout` | `PostSimple` | `PostBanner`), `canonicalUrl`.
 
 ## Environment Variables
 
@@ -78,10 +76,6 @@ Create a `.env` file for optional integrations:
 
 ```bash
 NEXT_UMAMI_ID=                          # Umami analytics website ID
-NEXT_PUBLIC_GISCUS_REPO=                # Giscus GitHub repo
-NEXT_PUBLIC_GISCUS_REPOSITORY_ID=       # Giscus repo ID
-NEXT_PUBLIC_GISCUS_CATEGORY=            # Giscus category
-NEXT_PUBLIC_GISCUS_CATEGORY_ID=         # Giscus category ID
 ```
 
 ## License

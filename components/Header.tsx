@@ -8,10 +8,10 @@ import SearchButton from './SearchButton'
 
 const Header = () => {
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between py-4 sm:py-5">
+    <header className="sticky top-0 z-30 flex items-center justify-between py-3 sm:py-4">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 border-b border-gray-200/70 bg-[#fcfcfd]/85 backdrop-blur dark:border-gray-800/70 dark:bg-[#0d1117]/85"
+        className="pointer-events-none absolute inset-0 -z-10 border-b border-gray-200/70 bg-[#faf9f6]/90 backdrop-blur dark:border-gray-800/70 dark:bg-[#0d1117]/90"
       />
       <div>
         <Link href="/" aria-label={siteMetadata.headerTitle}>
@@ -27,7 +27,9 @@ const Header = () => {
               />
             </div>
             {typeof siteMetadata.headerTitle === 'string' ? (
-              <div className="text-lg font-semibold sm:text-2xl">{siteMetadata.headerTitle}</div>
+              <div className="font-display text-lg font-semibold sm:text-2xl">
+                {siteMetadata.headerTitle}
+              </div>
             ) : (
               siteMetadata.headerTitle
             )}

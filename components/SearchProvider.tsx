@@ -10,6 +10,8 @@ import {
   KBarProvider,
   KBarResults,
   KBarSearch,
+  VisualState,
+  useKBar,
   useMatches,
   useRegisterActions,
 } from 'kbar'
@@ -28,6 +30,7 @@ interface SearchPost {
   title: string
   summary?: string
   tags?: string[]
+  headings?: string[]
   date: string
 }
 
@@ -97,8 +100,56 @@ function RenderResults() {
   )
 }
 
-function KBarModal({ actions, isLoading }: { actions: Action[]; isLoading: boolean }) {
+function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
+  const router = useRouter()
+  const { isOpen } = useKBar((state) => ({
+    isOpen: state.visualState !== VisualState.hidden,
+  }))
+  const [actions, setActions] = useState<Action[]>([])
+  const [hasLoaded, setHasLoaded] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+
   useRegisterActions(actions, [actions])
+
+  useEffect(() => {
+    if (!isOpen || hasLoaded || !searchDocumentsPath) return
+
+    let cancelled = false
+    setIsLoading(true)
+
+    async function fetchData() {
+      try {
+        const url =
+          searchDocumentsPath!.includes('://') || searchDocumentsPath!.startsWith('//')
+            ? searchDocumentsPath!
+            : new URL(searchDocumentsPath!, window.location.origin).toString()
+        const res = await fetch(url)
+        if (!res.ok) throw new Error('Failed to fetch search index')
+        const posts: SearchPost[] = await res.json()
+        if (cancelled) return
+
+        const mapped: Action[] = posts.map((post) => ({
+          id: post.path,
+          name: post.title,
+          keywords: [post.summary || '', ...(post.tags || []), ...(post.headings || [])].join(' '),
+          section: 'Content',
+          subtitle: formatDate(post.date, siteMetadata.locale),
+          perform: () => router.push(`/${post.path}`),
+        }))
+        setActions(mapped)
+        setHasLoaded(true)
+      } catch {
+        // Allow retry the next time the user opens search
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+
+    fetchData()
+    return () => {
+      cancelled = true
+    }
+  }, [hasLoaded, isOpen, router, searchDocumentsPath])
 
   return (
     <KBarPortal>
@@ -148,52 +199,11 @@ export function SearchProvider({
   searchConfig: SearchConfig
   children: ReactNode
 }) {
-  const router = useRouter()
   const searchDocumentsPath = searchConfig?.kbarConfig?.searchDocumentsPath
-  const [searchActions, setSearchActions] = useState<Action[]>([])
-  const [dataLoaded, setDataLoaded] = useState(false)
-
-  useEffect(() => {
-    if (dataLoaded || !searchDocumentsPath) {
-      setDataLoaded(true)
-      return
-    }
-
-    let cancelled = false
-
-    async function fetchData() {
-      try {
-        const url =
-          searchDocumentsPath.includes('://') || searchDocumentsPath.startsWith('//')
-            ? searchDocumentsPath
-            : new URL(searchDocumentsPath, window.location.origin).toString()
-        const res = await fetch(url)
-        const posts: SearchPost[] = await res.json()
-        if (cancelled) return
-
-        const actions: Action[] = posts.map((post) => ({
-          id: post.path,
-          name: post.title,
-          keywords: [post.summary || '', ...(post.tags || [])].join(' '),
-          section: 'Content',
-          subtitle: formatDate(post.date, siteMetadata.locale),
-          perform: () => router.push(`/${post.path}`),
-        }))
-        setSearchActions(actions)
-      } finally {
-        if (!cancelled) setDataLoaded(true)
-      }
-    }
-
-    fetchData()
-    return () => {
-      cancelled = true
-    }
-  }, [dataLoaded, router, searchDocumentsPath])
 
   return (
     <KBarProvider actions={[]}>
-      <KBarModal actions={searchActions} isLoading={!dataLoaded} />
+      <KBarModal searchDocumentsPath={searchDocumentsPath} />
       {children}
     </KBarProvider>
   )

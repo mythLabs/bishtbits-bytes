@@ -22,8 +22,8 @@ Package manager is **Yarn 3.6.1** (Berry, node-modules linker).
 
 - **`app/`** — Next.js App Router pages. No `pages/` directory.
 - **`data/blog/*.mdx`** — Blog posts processed by Velite into typed TypeScript objects in `.velite/` at build time.
-- **`data/siteMetadata.js`** — Central site config (URL, analytics via Umami, search via kbar, newsletter via Buttondown).
-- **`velite.config.ts`** — Defines `posts` and `authors` collections, remark/rehype plugin pipeline (GFM, code titles, KaTeX, Prism, citation, multi-image JSX), and generates `app/tag-data.json` + `public/search.json`.
+- **`data/siteMetadata.js`** — Central site config (URL, analytics via Umami, search via kbar).
+- **`velite.config.ts`** — Defines `posts` and `authors` collections, remark/rehype plugin pipeline (GFM, code titles, KaTeX, Prism, multi-image JSX), and generates `app/tag-data.json` + `public/search.json`.
 - **`lib/content.ts`** — Post sorting, `coreContent` / `allCoreContent` (draft filtering in production), and date formatting helpers.
 - **`layouts/`** — Blog post layout templates (`PostLayout`, `PostSimple`, `PostBanner`, `ListLayoutWithTags`, `AuthorLayout`).
 - **`components/`** — Reusable React components (`Header`, `Footer`, `MDXContent`, `MDXComponents`, `SearchProvider`, `Mermaid`, `CodeBlock`, `Lightbox`, etc.).
@@ -45,4 +45,4 @@ Create a new `.mdx` file in `data/blog/`. Frontmatter fields: `title`, `date`, `
 
 ## Content Security Policy
 
-`next.config.js` defines strict CSP headers. When adding new external resources, update the CSP directives there. Currently allows giscus.app and Umami analytics domains.
+`next.config.js` defines strict CSP headers. When adding new external resources, update the CSP directives there. Currently allows Umami analytics domain.

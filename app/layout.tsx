@@ -1,6 +1,6 @@
 import 'css/tailwind.css'
 
-import { Space_Grotesk } from 'next/font/google'
+import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google'
 
 import { SearchProvider, SearchConfig } from '@/components/SearchProvider'
 import Header from '@/components/Header'
@@ -12,15 +12,27 @@ import { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+})
+
 const space_grotesk = Space_Grotesk({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-space-grotesk',
 })
 
+const jetbrains_mono = JetBrains_Mono({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-jetbrains-mono',
+})
+
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fcfcfd' },
+    { media: '(prefers-color-scheme: light)', color: '#faf9f6' },
     { media: '(prefers-color-scheme: dark)', color: '#0d1117' },
   ],
 }
@@ -88,11 +100,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang={siteMetadata.language}
-      className={`${space_grotesk.variable} scroll-smooth`}
+      className={`${inter.variable} ${space_grotesk.variable} ${jetbrains_mono.variable} scroll-smooth`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
-      <body className="bg-[#fcfcfd] text-gray-900 antialiased dark:bg-[#0d1117] dark:text-gray-100">
+      <body className="bg-[#faf9f6] text-gray-900 antialiased dark:bg-[#0d1117] dark:text-gray-100">
         <Analytics />
         <SpeedInsights />
         <ThemeProviders>

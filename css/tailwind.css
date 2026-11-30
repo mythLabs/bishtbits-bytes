@@ -39,3 +39,29 @@ input:-webkit-autofill:focus {
     scroll-behavior: auto !important;
   }
 }
+
+article[data-text-size='large'] .reader-prose {
+  font-size: 1.09375rem;
+  line-height: 1.78;
+}
+
+@media (min-width: 768px) {
+  article[data-text-size='large'] .reader-prose {
+    font-size: 1.1875rem;
+    line-height: 1.82;
+  }
+}
+
+@media (min-width: 1280px) {
+  article[data-focus='true'] .reader-grid {
+    display: block;
+  }
+  article[data-focus='true'] .reader-sidebar {
+    display: none;
+  }
+  article[data-focus='true'] .reader-main {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 72ch;
+  }
+}

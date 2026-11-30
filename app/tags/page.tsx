@@ -22,7 +22,7 @@ export default async function Page() {
   return (
     <div className="divide-y divide-gray-200 dark:divide-gray-700">
       <div className="space-y-2 pb-8 pt-6 md:space-y-5">
-        <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-6xl md:leading-14">
+        <h1 className="font-display text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-[1.15]">
           Tags
         </h1>
       </div>
@@ -32,7 +32,7 @@ export default async function Page() {
 
         {topicTags.length > 0 && (
           <section className="space-y-4">
-            <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
+            <h2 className="font-display text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
               Topics
             </h2>
             <div className="flex flex-wrap gap-3">

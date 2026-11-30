@@ -3,7 +3,6 @@ import GithubSlugger from 'github-slugger'
 import imageSize from 'image-size'
 import path from 'path'
 import readingTime from 'reading-time'
-import rehypeCitation from 'rehype-citation'
 import rehypeKatex from 'rehype-katex'
 import rehypePresetMinify from 'rehype-preset-minify'
 import rehypePrismPlus from 'rehype-prism-plus'
@@ -144,7 +143,6 @@ const posts = defineCollection({
       images: s.union([s.string(), s.array(s.string())]).optional(),
       authors: s.array(s.string()).optional(),
       layout: s.string().optional(),
-      bibliography: s.string().optional(),
       canonicalUrl: s.string().optional(),
       body: s.mdx(),
       tocTree: s.toc(),
@@ -227,7 +225,6 @@ export default defineConfig({
     rehypePlugins: [
       rehypeSlug,
       rehypeKatex,
-      [rehypeCitation, { path: path.join(root, 'data') }],
       [rehypePrismPlus, { defaultLanguage: 'js', ignoreMissing: true }],
       rehypePresetMinify,
     ],
@@ -252,7 +249,10 @@ export default defineConfig({
         .filter((p) => !isProduction || p.draft !== true)
         .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
         .map((post) => {
-          const entry = { ...post } as Record<string, unknown>
+          const entry = {
+            ...post,
+            headings: post.toc.map((t) => t.value),
+          } as Record<string, unknown>
           delete entry.body
           delete entry.structuredData
           delete entry.toc
