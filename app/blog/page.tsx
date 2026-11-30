@@ -1,6 +1,6 @@
 import ListLayout from '@/layouts/ListLayoutWithTags'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
-import { allBlogs } from 'contentlayer2/generated'
+import { allCoreContent, sortPosts } from '@/lib/content'
+import { posts as allPosts } from '#site/content'
 import { genPageMetadata } from 'app/seo'
 
 const POSTS_PER_PAGE = 10
@@ -13,7 +13,7 @@ export const metadata = genPageMetadata({
 })
 
 export default function BlogPage() {
-  const posts = allCoreContent(sortPosts(allBlogs))
+  const posts = allCoreContent(sortPosts(allPosts))
   const pageNumber = 1
   const initialDisplayPosts = posts.slice(
     POSTS_PER_PAGE * (pageNumber - 1),

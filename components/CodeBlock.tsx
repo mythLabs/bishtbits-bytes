@@ -1,48 +1,23 @@
 'use client'
 
-import { ReactElement, ReactNode, isValidElement, useEffect, useRef, useState } from 'react'
-import Mermaid from './Mermaid'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 
 interface CodeBlockProps {
+  language?: string | null
   children?: ReactNode
 }
 
-function getLanguageLabel(children: ReactNode): string | null {
-  if (!isValidElement(children)) return null
-  const el = children as ReactElement<{ className?: string }>
-  const className = el.props?.className || ''
-  const match = className.match(/language-([a-zA-Z0-9_-]+)/)
-  if (!match) return null
-  const lang = match[1].toLowerCase()
-  return lang === 'text' || lang === 'plaintext' ? null : lang
-}
-
-function extractText(node: ReactNode): string {
-  if (typeof node === 'string' || typeof node === 'number') return String(node)
-  if (Array.isArray(node)) return node.map(extractText).join('')
-  if (isValidElement(node)) {
-    const el = node as ReactElement<{ children?: ReactNode }>
-    return extractText(el.props?.children)
-  }
-  return ''
-}
-
-export default function CodeBlock({ children }: CodeBlockProps) {
+export default function CodeBlock({ language = null, children }: CodeBlockProps) {
   const preRef = useRef<HTMLPreElement>(null)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [copied, setCopied] = useState(false)
   const [wrapped, setWrapped] = useState(false)
-  const language = getLanguageLabel(children)
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
   }, [])
-
-  if (language === 'mermaid') {
-    return <Mermaid chart={extractText(children)} />
-  }
 
   const onCopy = () => {
     const text = preRef.current?.textContent ?? ''

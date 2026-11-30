@@ -1,7 +1,7 @@
-import { Authors, allAuthors } from 'contentlayer2/generated'
-import { MDXLayoutRenderer } from 'pliny/mdx-components'
+import { Author, authors } from '#site/content'
+import MDXContent from '@/components/MDXContent'
 import AuthorLayout from '@/layouts/AuthorLayout'
-import { coreContent } from 'pliny/utils/contentlayer'
+import { coreContent } from '@/lib/content'
 import { genPageMetadata } from 'app/seo'
 
 export const metadata = genPageMetadata({
@@ -12,13 +12,13 @@ export const metadata = genPageMetadata({
 })
 
 export default function Page() {
-  const author = allAuthors.find((p) => p.slug === 'default') as Authors
+  const author = authors.find((p) => p.slug === 'default') as Author
   const mainContent = coreContent(author)
 
   return (
     <>
       <AuthorLayout content={mainContent}>
-        <MDXLayoutRenderer code={author.body.code} />
+        <MDXContent code={author.body} />
       </AuthorLayout>
     </>
   )

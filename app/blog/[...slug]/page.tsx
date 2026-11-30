@@ -3,10 +3,10 @@ import 'css/prism.css'
 import { slug as slugTag } from 'github-slugger'
 import { components } from '@/components/MDXComponents'
 import KatexStyles from '@/components/KatexStyles'
-import { MDXLayoutRenderer } from 'pliny/mdx-components'
-import { sortPosts, coreContent, allCoreContent } from 'pliny/utils/contentlayer'
-import { allBlogs, allAuthors } from 'contentlayer2/generated'
-import type { Authors, Blog } from 'contentlayer2/generated'
+import MDXContent from '@/components/MDXContent'
+import { sortPosts, coreContent, allCoreContent } from '@/lib/content'
+import { posts as allPosts, authors as allAuthors } from '#site/content'
+import type { Author, Post } from '#site/content'
 import PostSimple from '@/layouts/PostSimple'
 import PostLayout from '@/layouts/PostLayout'
 import PostBanner from '@/layouts/PostBanner'
@@ -22,7 +22,7 @@ const layouts = {
 }
 
 function getAuthorDetails(authors?: string[]) {
-  const defaultAuthor = allAuthors.find((p) => p.slug === 'default') as Authors
+  const defaultAuthor = allAuthors.find((p) => p.slug === 'default') as Author
   const authorList = authors && authors.length > 0 ? authors : ['default']
   return authorList.map((author) => {
     const authorResult = allAuthors.find((p) => p.slug === author) ?? defaultAuthor
@@ -37,7 +37,7 @@ export async function generateMetadata({
 }): Promise<Metadata | undefined> {
   const { slug: slugParts } = await params
   const slug = decodeURI(slugParts.join('/'))
-  const post = allBlogs.find((p) => p.slug === slug)
+  const post = allPosts.find((p) => p.slug === slug)
   if (!post) {
     return
   }
@@ -89,7 +89,7 @@ export async function generateMetadata({
 }
 
 export const generateStaticParams = async () => {
-  const paths = allBlogs.map((p) => ({ slug: p.slug.split('/') }))
+  const paths = allPosts.map((p) => ({ slug: p.slug.split('/') }))
 
   return paths
 }
@@ -98,7 +98,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
   const { slug: slugParts } = await params
   const slug = decodeURI(slugParts.join('/'))
   // Filter out drafts in production
-  const sortedCoreContents = allCoreContent(sortPosts(allBlogs))
+  const sortedCoreContents = allCoreContent(sortPosts(allPosts))
   const postIndex = sortedCoreContents.findIndex((p) => p.slug === slug)
   if (postIndex === -1) {
     return notFound()
@@ -106,7 +106,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
 
   const prev = sortedCoreContents[postIndex + 1]
   const next = sortedCoreContents[postIndex - 1]
-  const post = allBlogs.find((p) => p.slug === slug) as Blog
+  const post = allPosts.find((p) => p.slug === slug) as Post
   const authorDetails = getAuthorDetails(post?.authors)
   const mainContent = coreContent(post)
   const currentTags = new Set((mainContent.tags || []).map((t) => slugTag(t)))
@@ -151,11 +151,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
   const resolvedLayoutName =
     post.layout && post.layout in layouts ? (post.layout as keyof typeof layouts) : defaultLayout
   const MinimalLayout = resolvedLayoutName === 'PostSimple' ? PostSimple : PostBanner
-  const mdxContent = (
-    <MDXLayoutRenderer code={post.body.code} components={components} toc={post.toc} />
-  )
+  const mdxContent = <MDXContent code={post.body} components={components} toc={post.toc} />
 
-  const hasMath = post.body.code.includes('katex')
+  const hasMath = post.body.includes('katex')
 
   return (
     <>

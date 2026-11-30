@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next'
 import { slug } from 'github-slugger'
-import { allBlogs } from 'contentlayer2/generated'
+import { posts as allPosts } from '#site/content'
 import siteMetadata from '@/data/siteMetadata'
 import tagData from 'app/tag-data.json'
 
@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = siteMetadata.siteUrl
   const today = new Date().toISOString().split('T')[0]
 
-  const blogRoutes: MetadataRoute.Sitemap = allBlogs
+  const blogRoutes: MetadataRoute.Sitemap = allPosts
     .filter((post) => !post.draft)
     .map((post) => ({
       url: `${siteUrl}/${post.path}`,

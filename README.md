@@ -6,8 +6,8 @@ Built on the [Tailwind Nextjs Starter Blog](https://github.com/timlrx/tailwind-n
 
 ## Stack
 
-- **Framework:** Next.js 16 (App Router) with React 19
-- **Content:** MDX via [Contentlayer2](https://github.com/timlrx/contentlayer2)
+- **Framework:** Next.js 16 (App Router, Turbopack) with React 19
+- **Content:** MDX via [Velite](https://velite.js.org/)
 - **Styling:** Tailwind CSS v3
 - **Search:** kbar (client-side)
 - **Comments:** Giscus
@@ -49,8 +49,9 @@ data/
   siteMetadata.js     # Site configuration
 components/           # Reusable React components
 layouts/              # Blog post and list layout templates
+lib/                  # Content and formatting utilities
 scripts/              # Post-build scripts (RSS generation)
-contentlayer.config.ts # Contentlayer document types and MDX plugin pipeline
+velite.config.ts      # Velite collections, schemas, and MDX plugin pipeline
 ```
 
 ## Writing a Blog Post

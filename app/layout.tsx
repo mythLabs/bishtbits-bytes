@@ -2,7 +2,7 @@ import 'css/tailwind.css'
 
 import { Space_Grotesk } from 'next/font/google'
 
-import { SearchProvider, SearchConfig } from 'pliny/search'
+import { SearchProvider, SearchConfig } from '@/components/SearchProvider'
 import Header from '@/components/Header'
 import SectionContainer from '@/components/SectionContainer'
 import Footer from '@/components/Footer'
@@ -89,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang={siteMetadata.language}
       className={`${space_grotesk.variable} scroll-smooth`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="bg-[#fcfcfd] text-gray-900 antialiased dark:bg-[#0d1117] dark:text-gray-100">

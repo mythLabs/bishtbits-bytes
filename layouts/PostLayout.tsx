@@ -1,7 +1,7 @@
 import { ReactNode } from 'react'
-import { CoreContent } from 'pliny/utils/contentlayer'
-import TOCInline from 'pliny/ui/TOCInline'
-import type { Blog, Authors } from 'contentlayer2/generated'
+import { CoreContent } from '@/lib/content'
+import type { Post, Author } from '#site/content'
+import TOCInline from '@/components/TOCInline'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
 import SectionContainer from '@/components/SectionContainer'
@@ -29,8 +29,8 @@ interface PostLink {
 }
 
 interface LayoutProps {
-  content: CoreContent<Blog>
-  authorDetails: CoreContent<Authors>[]
+  content: CoreContent<Post>
+  authorDetails: CoreContent<Author>[]
   next?: PostLink
   prev?: PostLink
   related?: PostLink[]

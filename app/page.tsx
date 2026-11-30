@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
-import { sortPosts, allCoreContent } from 'pliny/utils/contentlayer'
-import { allBlogs } from 'contentlayer2/generated'
+import { sortPosts, allCoreContent } from '@/lib/content'
+import { posts as allPosts } from '#site/content'
 import siteMetadata from '@/data/siteMetadata'
 import Main from './Main'
 
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 }
 
 export default async function Page() {
-  const sortedPosts = sortPosts(allBlogs)
+  const sortedPosts = sortPosts(allPosts)
   const posts = allCoreContent(sortedPosts)
 
   const jsonLd = {

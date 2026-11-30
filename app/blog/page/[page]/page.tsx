@@ -1,6 +1,6 @@
 import ListLayout from '@/layouts/ListLayoutWithTags'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
-import { allBlogs } from 'contentlayer2/generated'
+import { allCoreContent, sortPosts } from '@/lib/content'
+import { posts as allPosts } from '#site/content'
 import { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { genPageMetadata } from 'app/seo'
@@ -21,7 +21,7 @@ export async function generateMetadata({
 }
 
 export const generateStaticParams = async () => {
-  const totalPages = Math.ceil(allCoreContent(allBlogs).length / POSTS_PER_PAGE)
+  const totalPages = Math.ceil(allCoreContent(allPosts).length / POSTS_PER_PAGE)
   return Array.from({ length: Math.max(0, totalPages - 1) }, (_, i) => ({
     page: (i + 2).toString(),
   }))
@@ -29,7 +29,7 @@ export const generateStaticParams = async () => {
 
 export default async function Page({ params }: { params: Promise<{ page: string }> }) {
   const { page } = await params
-  const posts = allCoreContent(sortPosts(allBlogs))
+  const posts = allCoreContent(sortPosts(allPosts))
   const totalPages = Math.ceil(posts.length / POSTS_PER_PAGE)
   const pageNumber = /^\d+$/.test(page) ? parseInt(page, 10) : NaN
 

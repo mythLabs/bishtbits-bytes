@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
-import { allBlogs } from 'contentlayer2/generated'
+import { posts as allPosts } from '#site/content'
 import siteMetadata from '@/data/siteMetadata'
 import { getOgFonts } from '../../og-fonts'
 
@@ -8,7 +8,7 @@ const OG_CACHE_CONTROL = 'public, max-age=86400, s-maxage=31536000, stale-while-
 
 export async function GET(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get('slug')?.trim() || ''
-  const post = slug ? allBlogs.find((p) => p.slug === slug && p.draft !== true) : undefined
+  const post = slug ? allPosts.find((p) => p.slug === slug && p.draft !== true) : undefined
 
   if (!post) {
     return new Response('Post not found', { status: 404 })

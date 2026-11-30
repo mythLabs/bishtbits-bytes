@@ -1,9 +1,9 @@
 import { slug } from 'github-slugger'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
+import { allCoreContent, sortPosts } from '@/lib/content'
 import siteMetadata from '@/data/siteMetadata'
 import ListLayout from '@/layouts/ListLayoutWithTags'
 import { formatTag } from '@/components/Tag'
-import { allBlogs } from 'contentlayer2/generated'
+import { posts as allPosts } from '#site/content'
 import tagData from 'app/tag-data.json'
 import { genPageMetadata } from 'app/seo'
 import { Metadata } from 'next'
@@ -43,7 +43,7 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
   const { tag: rawTag } = await params
   const tag = decodeURI(rawTag)
   const filteredPosts = allCoreContent(
-    sortPosts(allBlogs.filter((post) => post.tags && post.tags.map((t) => slug(t)).includes(tag)))
+    sortPosts(allPosts.filter((post) => post.tags && post.tags.map((t) => slug(t)).includes(tag)))
   )
 
   if (filteredPosts.length === 0) {

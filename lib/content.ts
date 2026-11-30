@@ -1,0 +1,40 @@
+export type CoreContent<T> = Omit<T, 'body'>
+
+/**
+ * Sorts posts in descending order by date (newest first).
+ */
+export function sortPosts<T extends { date: string }>(posts: T[]): T[] {
+  return [...posts].sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
+}
+
+/**
+ * Strips the compiled MDX body string before passing document metadata to Client Components.
+ */
+export function coreContent<T extends { body?: unknown }>(content: T): CoreContent<T> {
+  const clone = { ...content }
+  delete clone.body
+  return clone as CoreContent<T>
+}
+
+/**
+ * Strips compiled MDX bodies and excludes draft posts in production builds.
+ */
+export function allCoreContent<T extends { body?: unknown; draft?: boolean }>(
+  contents: T[]
+): CoreContent<T>[] {
+  const isProduction = process.env.NODE_ENV === 'production'
+  return contents
+    .filter((item) => !isProduction || item.draft !== true)
+    .map((item) => coreContent(item))
+}
+
+/**
+ * Formats an ISO date string into a localized human-readable date.
+ */
+export function formatDate(date: string, locale = 'en-US'): string {
+  return new Date(date).toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}

@@ -2,9 +2,8 @@
 
 import { usePathname } from 'next/navigation'
 import { slug } from 'github-slugger'
-import { formatDate } from 'pliny/utils/formatDate'
-import { CoreContent } from 'pliny/utils/contentlayer'
-import type { Blog } from 'contentlayer2/generated'
+import { CoreContent, formatDate } from '@/lib/content'
+import type { Post } from '#site/content'
 import Link from '@/components/Link'
 import Tag, { formatTag } from '@/components/Tag'
 import Pagination, { PaginationProps } from '@/components/Pagination'
@@ -12,9 +11,9 @@ import siteMetadata from '@/data/siteMetadata'
 import tagData from 'app/tag-data.json'
 
 interface ListLayoutProps {
-  posts: CoreContent<Blog>[]
+  posts: CoreContent<Post>[]
   title: string
-  initialDisplayPosts?: CoreContent<Blog>[]
+  initialDisplayPosts?: CoreContent<Post>[]
   pagination?: PaginationProps
 }
 
