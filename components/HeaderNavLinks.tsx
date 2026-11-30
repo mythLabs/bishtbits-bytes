@@ -7,7 +7,7 @@ import Link from './Link'
 const isCurrentPath = (pathname: string, href: string) => {
   if (href === '/') return pathname === '/'
   if (href === '/about') return pathname === '/about'
-  return pathname.startsWith(href)
+  return pathname === href || pathname.startsWith(`${href}/`)
 }
 
 const HeaderNavLinks = () => {

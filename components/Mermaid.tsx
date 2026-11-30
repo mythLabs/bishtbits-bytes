@@ -20,8 +20,13 @@ export default function Mermaid({ chart }: MermaidProps) {
 
   const containerRef = useRef<HTMLDivElement>(null)
   const [shouldRender, setShouldRender] = useState<boolean>(() => Boolean(svgCache.get(cacheKey)))
-  const [svg, setSvg] = useState<string>(() => svgCache.get(cacheKey) ?? '')
+  const [svgState, setSvgState] = useState<{ key: string; html: string }>(() => {
+    const initial = svgCache.get(cacheKey)
+    return initial ? { key: cacheKey, html: initial } : { key: '', html: '' }
+  })
   const [error, setError] = useState<boolean>(false)
+  const svg = svgState.key === cacheKey ? svgState.html : (svgCache.get(cacheKey) ?? svgState.html)
+  const isStaleTheme = Boolean(svg) && svgState.key !== cacheKey && !svgCache.has(cacheKey)
 
   useEffect(() => {
     if (shouldRender) return
@@ -51,7 +56,7 @@ export default function Mermaid({ chart }: MermaidProps) {
 
     const cached = svgCache.get(cacheKey)
     if (cached) {
-      setSvg(cached)
+      setSvgState({ key: cacheKey, html: cached })
       setError(false)
       return
     }
@@ -69,7 +74,7 @@ export default function Mermaid({ chart }: MermaidProps) {
         const { svg: renderedSvg } = await mermaid.render(diagramId, trimmedChart)
         svgCache.set(cacheKey, renderedSvg)
         if (!cancelled) {
-          setSvg(renderedSvg)
+          setSvgState({ key: cacheKey, html: renderedSvg })
           setError(false)
         }
       } catch {
@@ -101,7 +106,7 @@ export default function Mermaid({ chart }: MermaidProps) {
         aria-label="Rendering diagram"
         className="my-6 flex min-h-[180px] items-center justify-center rounded-lg border border-gray-200 bg-gray-50/70 p-6 text-xs font-medium text-gray-500 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-400"
       >
-        <span className="animate-pulse">Rendering diagram…</span>
+        <span className="motion-safe:animate-pulse">Rendering diagram…</span>
       </div>
     )
   }
@@ -110,17 +115,19 @@ export default function Mermaid({ chart }: MermaidProps) {
     <div className="my-6">
       <Lightbox
         label="Zoom diagram"
-        buttonClassName="flex w-full justify-center border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/60"
-        modalBoxClassName="w-full max-w-5xl bg-white p-6 dark:bg-gray-900"
+        buttonClassName="mermaid-card flex w-full justify-center border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/60"
+        modalBoxClassName="w-full max-w-5xl p-6"
         renderModalContent={() => (
           <div
+            data-mermaid-theme={mermaidTheme}
             className="flex min-h-[240px] w-full items-center justify-center overflow-auto [&_svg]:max-h-[78vh] [&_svg]:w-full"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         )}
       >
         <div
-          className="flex w-full justify-center overflow-x-auto"
+          data-mermaid-theme={mermaidTheme}
+          className={`flex w-full justify-center overflow-x-auto transition-opacity ${isStaleTheme ? 'opacity-50' : ''}`.trim()}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       </Lightbox>

@@ -29,12 +29,60 @@ interface VeliteTocEntry {
   items?: VeliteTocEntry[]
 }
 
-function flattenToc(entries: VeliteTocEntry[], depth = 2): TocItem[] {
+function buildHeadingMap(raw: string): Map<string, string> {
+  const slugger = new GithubSlugger()
+  const lines = raw.split(/\r?\n/)
+  const headingByUrl = new Map<string, string>()
+  let inFence = false
+  let fenceChar = ''
+
+  for (const line of lines) {
+    const fenceMatch = line.match(/^\s*(```+|~~~+)/)
+    if (fenceMatch) {
+      const ch = fenceMatch[1][0]
+      if (!inFence) {
+        inFence = true
+        fenceChar = ch
+      } else if (ch === fenceChar) {
+        inFence = false
+      }
+      continue
+    }
+    if (inFence) continue
+
+    const headingMatch = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/)
+    if (!headingMatch) continue
+
+    const clean = headingMatch[2]
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/(\*\*|__)(.*?)\1/g, '$2')
+      .replace(/(\*|_)(.*?)\1/g, '$2')
+      .replace(/<[^>]+>/g, '')
+      .trim()
+    if (!clean) continue
+
+    headingByUrl.set(`#${slugger.slug(clean)}`, clean)
+  }
+
+  return headingByUrl
+}
+
+function flattenToc(
+  entries: VeliteTocEntry[],
+  headingByUrl: Map<string, string>,
+  depth = 2
+): TocItem[] {
   const result: TocItem[] = []
   for (const entry of entries) {
-    result.push({ value: entry.title, url: entry.url, depth })
+    result.push({
+      value: headingByUrl.get(entry.url) ?? entry.title,
+      url: entry.url,
+      depth,
+    })
     if (entry.items && entry.items.length > 0) {
-      result.push(...flattenToc(entry.items, depth + 1))
+      result.push(...flattenToc(entry.items, headingByUrl, depth + 1))
     }
   }
   return result
@@ -155,7 +203,7 @@ const posts = defineCollection({
       const slug = rawPath.replace(/^blog\//, '')
       const postPath = rawPath
       const filePath = `${rawPath}.mdx`
-      const toc = flattenToc(tocTree)
+      const toc = flattenToc(tocTree, buildHeadingMap(raw))
       const rt = readingTime(raw)
 
       return {

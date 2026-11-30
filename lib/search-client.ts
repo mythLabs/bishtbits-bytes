@@ -4,37 +4,41 @@ export interface SearchIndexEntry extends PostListItem {
   headings?: string[]
 }
 
-let cachedEntries: SearchIndexEntry[] | null = null
-let inFlightPromise: Promise<SearchIndexEntry[]> | null = null
+const entriesCache = new Map<string, SearchIndexEntry[]>()
+const inFlightCache = new Map<string, Promise<SearchIndexEntry[]>>()
 
 /**
- * Fetches and caches the generated search index once across SearchProvider and ListLayoutWithTags.
+ * Fetches and caches the generated search index once per path across SearchProvider and ListLayoutWithTags.
  */
 export function loadSearchIndex(searchDocumentsPath = 'search.json'): Promise<SearchIndexEntry[]> {
-  if (cachedEntries) {
-    return Promise.resolve(cachedEntries)
-  }
-  if (inFlightPromise) {
-    return inFlightPromise
-  }
-
   const url =
     searchDocumentsPath.includes('://') || searchDocumentsPath.startsWith('//')
       ? searchDocumentsPath
       : new URL(searchDocumentsPath, window.location.origin).toString()
 
-  inFlightPromise = fetch(url)
+  const cached = entriesCache.get(url)
+  if (cached) {
+    return Promise.resolve(cached)
+  }
+
+  const inFlight = inFlightCache.get(url)
+  if (inFlight) {
+    return inFlight
+  }
+
+  const request = fetch(url)
     .then((res) => {
       if (!res.ok) throw new Error('Failed to fetch search index')
       return res.json() as Promise<SearchIndexEntry[]>
     })
     .then((data) => {
-      cachedEntries = data
+      entriesCache.set(url, data)
       return data
     })
     .finally(() => {
-      inFlightPromise = null
+      inFlightCache.delete(url)
     })
 
-  return inFlightPromise
+  inFlightCache.set(url, request)
+  return request
 }

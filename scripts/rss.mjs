@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import path from 'path'
 import GithubSlugger from 'github-slugger'
 import siteMetadata from '../data/siteMetadata.js'
@@ -24,22 +24,26 @@ const generateRssItem = (config, post) => `
     <link>${config.siteUrl}/blog/${post.slug}</link>
     ${post.summary ? `<description>${escape(post.summary)}</description>` : ''}
     <pubDate>${new Date(post.date).toUTCString()}</pubDate>
-    <author>${config.email} (${config.author})</author>
+    <author>${escape(config.email)} (${escape(config.author)})</author>
     ${post.tags ? post.tags.map((t) => `<category>${escape(t)}</category>`).join('') : ''}
   </item>
 `
 
-const generateRss = (config, posts, page = 'feed.xml') => `
+const generateRss = (
+  config,
+  posts,
+  { page = 'feed.xml', title = config.title, link = `${config.siteUrl}/blog` } = {}
+) => `
   <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
     <channel>
-      <title>${escape(config.title)}</title>
-      <link>${config.siteUrl}/blog</link>
+      <title>${escape(title)}</title>
+      <link>${escape(link)}</link>
       <description>${escape(config.description)}</description>
-      <language>${config.language}</language>
-      <managingEditor>${config.email} (${config.author})</managingEditor>
-      <webMaster>${config.email} (${config.author})</webMaster>
+      <language>${escape(config.language)}</language>
+      <managingEditor>${escape(config.email)} (${escape(config.author)})</managingEditor>
+      <webMaster>${escape(config.email)} (${escape(config.author)})</webMaster>
       <lastBuildDate>${new Date(posts[0].date).toUTCString()}</lastBuildDate>
-      <atom:link href="${config.siteUrl}/${page}" rel="self" type="application/rss+xml"/>
+      <atom:link href="${escape(`${config.siteUrl}/${page}`)}" rel="self" type="application/rss+xml"/>
       ${posts.map((post) => generateRssItem(config, post)).join('')}
     </channel>
   </rss>
@@ -52,14 +56,21 @@ async function generateRSS(config, allPosts, page = 'feed.xml') {
     writeFileSync(`./public/${page}`, rss)
   }
 
+  const tagsRoot = path.join('public', 'tags')
+  rmSync(tagsRoot, { recursive: true, force: true })
+
   if (publishPosts.length > 0) {
     for (const tag of Object.keys(tagData)) {
       const filteredPosts = sortPosts(
         publishPosts.filter((post) => post.tags.map((t) => GithubSlugger.slug(t)).includes(tag))
       )
       if (filteredPosts.length === 0) continue
-      const rss = generateRss(config, filteredPosts, `tags/${tag}/${page}`)
-      const rssPath = path.join('public', 'tags', tag)
+      const rss = generateRss(config, filteredPosts, {
+        page: `tags/${tag}/${page}`,
+        title: `${tag} | ${config.title}`,
+        link: `${config.siteUrl}/tags/${tag}`,
+      })
+      const rssPath = path.join(tagsRoot, tag)
       mkdirSync(rssPath, { recursive: true })
       writeFileSync(path.join(rssPath, page), rss)
     }

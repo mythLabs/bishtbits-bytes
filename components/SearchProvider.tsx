@@ -31,7 +31,7 @@ function RenderResults() {
 
   if (!results.length) {
     return (
-      <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-400 dark:border-gray-800 dark:text-gray-600">
+      <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400">
         No results for your search...
       </div>
     )
@@ -94,12 +94,13 @@ function RenderResults() {
 
 function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
   const router = useRouter()
-  const { isOpen } = useKBar((state) => ({
+  const { isOpen, query } = useKBar((state) => ({
     isOpen: state.visualState !== VisualState.hidden,
   }))
   const [actions, setActions] = useState<Action[]>([])
   const [hasLoaded, setHasLoaded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
 
   useRegisterActions(actions, [actions])
 
@@ -108,6 +109,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
 
     let cancelled = false
     setIsLoading(true)
+    setLoadError(false)
 
     async function fetchData() {
       try {
@@ -125,7 +127,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         setActions(mapped)
         setHasLoaded(true)
       } catch {
-        // Allow retry the next time the user opens search
+        if (!cancelled) setLoadError(true)
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -137,19 +139,22 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
     }
   }, [hasLoaded, isOpen, router, searchDocumentsPath])
 
+  const showLoading = isLoading || (isOpen && !hasLoaded && !loadError)
+
   return (
     <KBarPortal>
-      <KBarPositioner className="z-50 bg-gray-300/50 p-4 backdrop-blur backdrop-filter dark:bg-black/50">
+      <KBarPositioner className="z-50 overflow-y-auto bg-gray-300/50 !p-4 !pt-[max(2rem,10vh)] backdrop-blur backdrop-filter dark:bg-black/50">
         <KBarAnimator className="w-full max-w-xl">
           <div className="overflow-hidden rounded-2xl border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-900">
-            <div className="flex items-center space-x-4 p-4">
-              <span className="block w-5">
+            <div className="flex items-center space-x-3 p-4">
+              <span className="block w-5 shrink-0">
                 <svg
                   className="text-gray-400 dark:text-gray-300"
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
@@ -159,14 +164,23 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
                   />
                 </svg>
               </span>
-              <KBarSearch className="h-8 w-full bg-transparent text-gray-600 placeholder-gray-400 focus:outline-none dark:text-gray-200 dark:placeholder-gray-500" />
-              <kbd className="inline-block whitespace-nowrap rounded border border-gray-400 px-1.5 align-middle text-xs font-medium leading-4 tracking-wide text-gray-400">
+              <KBarSearch className="h-8 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-500" />
+              <button
+                type="button"
+                aria-label="Close search"
+                onClick={() => query.toggle()}
+                className="inline-flex h-8 shrink-0 items-center justify-center rounded border border-gray-300 px-2 text-xs font-medium tracking-wide text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+              >
                 ESC
-              </kbd>
+              </button>
             </div>
-            {isLoading ? (
-              <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-400 dark:border-gray-800 dark:text-gray-600">
+            {showLoading ? (
+              <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400">
                 Loading...
+              </div>
+            ) : loadError ? (
+              <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                Unable to load search index. Close and reopen to try again.
               </div>
             ) : (
               <RenderResults />

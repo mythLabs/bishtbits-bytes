@@ -52,16 +52,24 @@ export default function Lightbox({
         return
       }
       if (event.key === 'Tab' && dialogRef.current) {
-        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        )
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null)
         if (focusable.length === 0) return
         const first = focusable[0]
         const last = focusable[focusable.length - 1]
-        if (event.shiftKey && document.activeElement === first) {
+        const active = document.activeElement
+        if (!dialogRef.current.contains(active)) {
+          event.preventDefault()
+          first.focus()
+          return
+        }
+        if (event.shiftKey && active === first) {
           event.preventDefault()
           last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && active === last) {
           event.preventDefault()
           first.focus()
         }
@@ -75,6 +83,8 @@ export default function Lightbox({
     }
   }, [isOpen])
 
+  const baseBorder = buttonClassName.includes('border-') ? '' : 'border-transparent'
+
   return (
     <>
       <button
@@ -83,7 +93,7 @@ export default function Lightbox({
         onClick={() => setIsOpen(true)}
         aria-label={label}
         aria-haspopup="dialog"
-        className={`group relative cursor-zoom-in overflow-hidden rounded-lg border border-transparent text-left transition hover:border-primary-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${buttonClassName}`.trim()}
+        className={`group relative cursor-zoom-in overflow-hidden rounded-lg border ${baseBorder} text-left transition hover:border-primary-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${buttonClassName}`.trim()}
       >
         {children}
         <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md bg-gray-950/75 px-2 py-1 text-[11px] font-medium text-gray-100 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 print:hidden">
@@ -100,21 +110,22 @@ export default function Lightbox({
             aria-modal="true"
             aria-label={modalCaption || label}
             onClick={() => setIsOpen(false)}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gray-950/85 p-4 backdrop-blur-sm sm:p-8"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gray-950/85 p-4 backdrop-blur-sm sm:p-8 print:hidden"
           >
             <button
               ref={closeBtnRef}
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Close expanded preview"
-              className="absolute right-4 top-4 rounded-lg border border-white/15 bg-gray-900/90 px-3 py-1.5 text-xs font-semibold text-gray-100 transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+              className="absolute right-4 top-4 rounded-lg border border-white/15 bg-gray-900/90 px-3 py-2 text-xs font-semibold text-gray-100 transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
             >
               Esc / Close
             </button>
             <div
               role="presentation"
+              tabIndex={0}
               onClick={(e) => e.stopPropagation()}
-              className={`relative max-h-[85vh] overflow-auto rounded-xl border border-white/10 bg-gray-900 shadow-2xl ${modalBoxClassName}`.trim()}
+              className={`relative max-h-[85vh] overflow-auto rounded-xl border border-gray-200 bg-white shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:border-white/10 dark:bg-gray-900 ${modalBoxClassName}`.trim()}
             >
               {renderModalContent()}
             </div>

@@ -1,11 +1,10 @@
 import { ReactNode } from 'react'
-import { CoreContent } from '@/lib/content'
+import { CoreContent, formatDate } from '@/lib/content'
 import type { RelatedPostSummary } from '@/lib/related'
 import type { Post, Author } from '#site/content'
 import TOCInline from '@/components/TOCInline'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
-import SectionContainer from '@/components/SectionContainer'
 import Image from '@/components/Image'
 import Tag, { formatTag } from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
@@ -17,12 +16,7 @@ import ReaderControls from '@/components/ReaderControls'
 
 const editUrl = (path) => `${siteMetadata.siteRepo}/blob/master/data/${path}`
 
-const postDateTemplate: Intl.DateTimeFormatOptions = {
-  weekday: 'long',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-}
+const POST_DATE_OPTIONS: Intl.DateTimeFormatOptions = { weekday: 'long' }
 
 interface PostLink {
   path: string
@@ -52,11 +46,10 @@ export default function PostLayout({
   const { filePath, path, date, lastmod, title, tags, readingTime, toc } = content
   const basePath = path.split('/')[0]
   const tocItems: TocItem[] = Array.isArray(toc) ? (toc as unknown as TocItem[]) : []
-  const showLastMod =
-    Boolean(lastmod) && new Date(lastmod as string).toDateString() !== new Date(date).toDateString()
+  const showLastMod = Boolean(lastmod) && (lastmod as string).split('T')[0] !== date.split('T')[0]
 
   return (
-    <SectionContainer>
+    <>
       <ReadingProgress />
       <ScrollTopAndComment />
       <article>
@@ -68,7 +61,7 @@ export default function PostLayout({
                   <dt className="sr-only">Published on</dt>
                   <dd className="text-sm font-medium leading-6 text-gray-600 dark:text-gray-400 sm:text-base">
                     <time dateTime={date}>
-                      {new Date(date).toLocaleDateString(siteMetadata.locale, postDateTemplate)}
+                      {formatDate(date, siteMetadata.locale, POST_DATE_OPTIONS)}
                     </time>
                   </dd>
                 </div>
@@ -80,10 +73,7 @@ export default function PostLayout({
                       <span>
                         Updated{' '}
                         <time dateTime={lastmod}>
-                          {new Date(lastmod as string).toLocaleDateString(
-                            siteMetadata.locale,
-                            postDateTemplate
-                          )}
+                          {formatDate(lastmod as string, siteMetadata.locale, POST_DATE_OPTIONS)}
                         </time>
                       </span>
                     )}
@@ -102,13 +92,13 @@ export default function PostLayout({
               <dd>
                 <ul className="flex flex-wrap justify-center gap-4 sm:space-x-12 xl:block xl:space-x-0 xl:space-y-8">
                   {authorDetails.map((author) => (
-                    <li className="flex items-center space-x-2" key={author.name}>
+                    <li className="flex items-center space-x-2" key={author.slug}>
                       {author.avatar && (
                         <Image
                           src={author.avatar}
                           width={38}
                           height={38}
-                          alt="avatar"
+                          alt={author.name}
                           className="h-10 w-10 rounded-full"
                         />
                       )}
@@ -134,7 +124,7 @@ export default function PostLayout({
                 </ul>
               </dd>
             </dl>
-            <div className="reader-main divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:row-span-2 xl:pb-0">
+            <div className="reader-main min-w-0 divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:row-span-2 xl:pb-0">
               <div className="reader-prose prose max-w-none pb-8 pt-6 text-base leading-[1.7] dark:prose-invert md:pt-10 md:text-[1.09375rem] md:leading-[1.75] [&>blockquote]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
                 {tocItems.length >= 3 && (
                   <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800 xl:hidden print:hidden">
@@ -249,7 +239,7 @@ export default function PostLayout({
                       <TableOfContents items={tocItems} />
                     </div>
                   )}
-                  {tags && (
+                  {tags && tags.length > 0 && (
                     <div className="py-4 xl:py-8">
                       <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                         Tags
@@ -319,6 +309,6 @@ export default function PostLayout({
           </div>
         </div>
       </article>
-    </SectionContainer>
+    </>
   )
 }

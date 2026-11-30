@@ -61,12 +61,18 @@ export function toPostListItems(
 }
 
 /**
- * Formats an ISO date string into a localized human-readable date.
+ * Formats an ISO date string into a localized human-readable date (pinned to UTC to avoid off-by-one shifts).
  */
-export function formatDate(date: string, locale = 'en-US'): string {
+export function formatDate(
+  date: string,
+  locale = 'en-US',
+  options: Intl.DateTimeFormatOptions = {}
+): string {
   return new Date(date).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'UTC',
+    ...options,
   })
 }

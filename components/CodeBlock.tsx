@@ -42,7 +42,7 @@ export default function CodeBlock({ language = null, children }: CodeBlockProps)
           aria-pressed={wrapped}
           title={wrapped ? 'Disable line wrapping' : 'Wrap long lines'}
           onClick={() => setWrapped((prev) => !prev)}
-          className={`flex h-7 items-center justify-center gap-1 rounded border bg-gray-800/90 px-1.5 text-xs transition focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
+          className={`flex h-7 items-center justify-center gap-1 rounded border bg-gray-800/90 px-1.5 text-xs transition focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100 ${
             wrapped
               ? 'border-primary-400 text-primary-300 opacity-100'
               : 'border-gray-600 text-gray-300 hover:border-gray-400 hover:text-white'
@@ -53,6 +53,7 @@ export default function CodeBlock({ language = null, children }: CodeBlockProps)
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
+            aria-hidden="true"
             className="h-3.5 w-3.5"
           >
             <path
@@ -68,9 +69,9 @@ export default function CodeBlock({ language = null, children }: CodeBlockProps)
         </button>
         <button
           type="button"
-          aria-label="Copy code"
+          aria-label={copied ? 'Copied code' : 'Copy code'}
           onClick={onCopy}
-          className={`flex h-7 items-center justify-center gap-1 rounded border bg-gray-800/90 px-1.5 text-xs transition focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
+          className={`flex h-7 items-center justify-center gap-1 rounded border bg-gray-800/90 px-1.5 text-xs transition focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100 ${
             copied
               ? 'border-green-400 text-green-400 opacity-100'
               : 'border-gray-600 text-gray-300 hover:border-gray-400 hover:text-white'
@@ -81,6 +82,7 @@ export default function CodeBlock({ language = null, children }: CodeBlockProps)
             viewBox="0 0 24 24"
             stroke="currentColor"
             fill="none"
+            aria-hidden="true"
             className="h-4 w-4"
           >
             {copied ? (
@@ -101,6 +103,9 @@ export default function CodeBlock({ language = null, children }: CodeBlockProps)
           </svg>
           {copied && <span className="font-sans font-medium">Copied</span>}
         </button>
+        <span className="sr-only" aria-live="polite">
+          {copied ? 'Code copied to clipboard' : ''}
+        </span>
       </div>
       <pre
         ref={preRef}

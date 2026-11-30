@@ -9,7 +9,7 @@ export interface PaginationProps {
 }
 
 const buttonClasses =
-  'inline-flex rounded-md border border-gray-300 px-3 py-1 text-sm dark:border-gray-700'
+  'inline-flex rounded-md border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700'
 
 export default function Pagination({ totalPages, currentPage }: PaginationProps) {
   const pathname = usePathname()

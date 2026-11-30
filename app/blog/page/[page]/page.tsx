@@ -13,6 +13,12 @@ export async function generateMetadata({
   params: Promise<{ page: string }>
 }): Promise<Metadata> {
   const { page } = await params
+  const totalPages = Math.ceil(allCoreContent(allPosts).length / POSTS_PER_PAGE)
+  const pageNumber = /^\d+$/.test(page) ? parseInt(page, 10) : NaN
+  if (Number.isNaN(pageNumber) || pageNumber < 2 || pageNumber > totalPages) {
+    return {}
+  }
+
   return genPageMetadata({
     title: `Blog - Page ${page}`,
     description: `Page ${page} of engineering articles on architecture, Kubernetes, networking, Linux, and system design.`,

@@ -68,7 +68,9 @@ export default function ListLayoutWithTags({
     : posts
 
   const displayPosts = trimmedQuery ? filteredPosts : posts
-  const isBlogIndex = pathname.startsWith('/blog')
+  const searchedTotal = indexedPosts ? listTotal : posts.length
+  const isBlogIndex = pathname === '/blog'
+  const isAnyBlogRoute = pathname.startsWith('/blog')
   const currentTagSlug = decodeURI((pathname.split('/tags/')[1] || '').replace(/\/$/, ''))
 
   return (
@@ -125,7 +127,8 @@ export default function ListLayoutWithTags({
             </div>
             {trimmedQuery && (
               <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-                Showing {filteredPosts.length} of {listTotal} {listTotal === 1 ? 'post' : 'posts'}
+                Showing {filteredPosts.length} of {searchedTotal}{' '}
+                {searchedTotal === 1 ? 'post' : 'posts'}
               </p>
             )}
           </div>
@@ -135,7 +138,7 @@ export default function ListLayoutWithTags({
           <Link
             href="/blog"
             className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
-              isBlogIndex
+              isAnyBlogRoute
                 ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                 : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'
             }`}

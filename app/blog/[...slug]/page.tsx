@@ -14,6 +14,7 @@ import PostBanner from '@/layouts/PostBanner'
 import { Metadata } from 'next'
 import siteMetadata from '@/data/siteMetadata'
 import { notFound } from 'next/navigation'
+import { DEFAULT_RSS_ALTERNATES, serializeJsonLd } from 'app/seo'
 
 const defaultLayout = 'PostLayout'
 const layouts = {
@@ -37,6 +38,10 @@ function getAuthorDetails(authors?: string[]) {
   })
 }
 
+const normalizePath = (p: string) => (p.startsWith('/') ? p : `/${p}`)
+const resolveImageUrl = (img: string) =>
+  /^https?:\/\//.test(img) ? img : `${siteMetadata.siteUrl}${normalizePath(img)}`
+
 export async function generateMetadata({
   params,
 }: {
@@ -44,7 +49,7 @@ export async function generateMetadata({
 }): Promise<Metadata | undefined> {
   const { slug: slugParts } = await params
   const slug = decodeURI(slugParts.join('/'))
-  const post = fullPostBySlug.get(slug)
+  const post = corePostBySlug.get(slug)
   if (!post) {
     return
   }
@@ -53,15 +58,23 @@ export async function generateMetadata({
   const publishedAt = new Date(post.date).toISOString()
   const modifiedAt = new Date(post.lastmod || post.date).toISOString()
   const authors = authorDetails.map((author) => author.name)
-  const fallbackOgImage = `/api/og?slug=${encodeURIComponent(post.slug)}`
-  const imageList = post.images
-    ? typeof post.images === 'string'
-      ? [post.images]
-      : post.images
-    : [fallbackOgImage]
-  const ogImages = imageList.map((img) => ({
-    url: /^https?:\/\//.test(img) ? img : siteMetadata.siteUrl + img,
-  }))
+  const explicitImages = (
+    typeof post.images === 'string' ? [post.images] : (post.images ?? [])
+  ).filter(Boolean)
+  const ogImages =
+    explicitImages.length > 0
+      ? explicitImages.map((img) => ({
+          url: resolveImageUrl(img),
+          alt: post.title,
+        }))
+      : [
+          {
+            url: resolveImageUrl(`/api/og?slug=${encodeURIComponent(post.slug)}`),
+            width: 1200,
+            height: 630,
+            alt: post.title,
+          },
+        ]
 
   const postUrl = `${siteMetadata.siteUrl}/${post.path}`
   const canonicalUrl = post.canonicalUrl || `/${post.path}`
@@ -72,6 +85,7 @@ export async function generateMetadata({
     keywords: post.tags,
     alternates: {
       canonical: canonicalUrl,
+      types: DEFAULT_RSS_ALTERNATES,
     },
     openGraph: {
       title: post.title,
@@ -96,9 +110,7 @@ export async function generateMetadata({
 }
 
 export const generateStaticParams = async () => {
-  const paths = allPosts.map((p) => ({ slug: p.slug.split('/') }))
-
-  return paths
+  return sortedCoreContents.map((p) => ({ slug: p.slug.split('/') }))
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string[] }> }) {
@@ -129,22 +141,21 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
     ]
   })
 
-  const ogImagePath = post.images
-    ? typeof post.images === 'string'
-      ? post.images
-      : post.images[0]
-    : `/api/og?slug=${encodeURIComponent(post.slug)}`
-  const resolvedOgImage = /^https?:\/\//.test(ogImagePath)
-    ? ogImagePath
-    : `${siteMetadata.siteUrl}${ogImagePath}`
+  const explicitImages = (
+    typeof post.images === 'string' ? [post.images] : (post.images ?? [])
+  ).filter(Boolean)
+  const ogImagePath = explicitImages[0] ?? `/api/og?slug=${encodeURIComponent(post.slug)}`
+  const resolvedOgImage = resolveImageUrl(ogImagePath)
 
+  const postUrl = `${siteMetadata.siteUrl}/${post.path}`
   const jsonLd = {
     ...post.structuredData,
-    url: `${siteMetadata.siteUrl}/${post.path}`,
+    url: postUrl,
     image: resolvedOgImage,
+    isAccessibleForFree: true,
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `${siteMetadata.siteUrl}/${post.path}`,
+      '@id': postUrl,
     },
     keywords: post.tags,
     wordCount: post.readingTime?.words,
@@ -160,6 +171,31 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
     },
   }
 
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: siteMetadata.siteUrl,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Blog',
+        item: `${siteMetadata.siteUrl}/blog`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: post.title,
+        item: postUrl,
+      },
+    ],
+  }
+
   const resolvedLayoutName =
     post.layout && post.layout in layouts ? (post.layout as keyof typeof layouts) : defaultLayout
   const MinimalLayout = resolvedLayoutName === 'PostSimple' ? PostSimple : PostBanner
@@ -172,7 +208,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
       {hasMath && <KatexStyles />}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd([jsonLd, breadcrumbJsonLd]) }}
       />
       {resolvedLayoutName === 'PostLayout' ? (
         <PostLayout

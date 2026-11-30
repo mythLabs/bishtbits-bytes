@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { posts as allPosts } from '#site/content'
 import siteMetadata from '@/data/siteMetadata'
+import { formatTag } from '@/components/Tag'
 import { getBrandLogoDataUri, getOgFonts } from '../../og-fonts'
 
 const OG_CACHE_CONTROL = 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400'
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest) {
       >
         <div
           style={{
-            fontSize: title.length > 55 ? 48 : 58,
+            fontSize: title.length > 75 ? 42 : title.length > 55 ? 48 : 58,
             fontWeight: 700,
             lineHeight: 1.15,
             letterSpacing: '-0.02em',
@@ -99,9 +100,10 @@ export async function GET(req: NextRequest) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: '16px',
         }}
       >
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', overflow: 'hidden' }}>
           {tags.map((tag) => (
             <span
               key={tag}
@@ -112,13 +114,16 @@ export async function GET(req: NextRequest) {
                 borderRadius: 9999,
                 fontSize: 20,
                 fontWeight: 700,
+                whiteSpace: 'nowrap',
               }}
             >
-              {tag}
+              {formatTag(tag)}
             </span>
           ))}
         </div>
-        <span style={{ fontSize: 22, color: '#6b7280', fontWeight: 500 }}>amitbrewscode.in</span>
+        <span style={{ fontSize: 22, color: '#6b7280', fontWeight: 500, flexShrink: 0 }}>
+          amitbrewscode.in
+        </span>
       </div>
     </div>,
     {

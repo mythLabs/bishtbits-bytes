@@ -116,6 +116,9 @@ module.exports = {
               fontWeight: '500',
               overflowWrap: 'anywhere',
             },
+            'a code': {
+              color: theme('colors.primary.600'),
+            },
             table: {
               width: '100%',
               borderCollapse: 'collapse',
@@ -162,6 +165,9 @@ module.exports = {
               color: theme('colors.gray.200'),
               backgroundColor: theme('colors.gray.800'),
               border: `1px solid ${theme('colors.gray.700')}`,
+            },
+            'a code': {
+              color: theme('colors.primary.300'),
             },
             'thead th': {
               backgroundColor: 'rgb(22 27 34 / 0.9)',

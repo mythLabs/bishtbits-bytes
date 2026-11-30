@@ -61,7 +61,7 @@ code {
 .token.comment,
 .token.prolog,
 .token.cdata {
-  color: rgb(99, 119, 119);
+  color: #8ba1a1;
   font-style: italic;
 }
 
@@ -74,7 +74,7 @@ code {
 }
 
 .token.deleted {
-  color: rgba(239, 83, 80, 0.56);
+  color: #fca5a5;
   font-style: italic;
 }
 

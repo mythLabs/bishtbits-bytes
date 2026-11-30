@@ -5,7 +5,7 @@
   "scripts": {
     "start": "next dev",
     "dev": "velite && concurrently --kill-others-on-fail \"velite --watch\" \"INIT_CWD=$PWD next dev\"",
-    "build": "velite && next build && node ./scripts/postbuild.mjs",
+    "build": "NODE_ENV=production velite && next build && node ./scripts/postbuild.mjs",
     "serve": "next start",
     "analyze": "velite && ANALYZE=true next build",
     "generate:brand": "node ./scripts/generate-brand-assets.mjs",

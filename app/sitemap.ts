@@ -2,50 +2,70 @@ import { MetadataRoute } from 'next'
 import { slug } from 'github-slugger'
 import { posts as allPosts } from '#site/content'
 import siteMetadata from '@/data/siteMetadata'
-import tagData from 'app/tag-data.json'
+
+const MIN_POSTS_FOR_INDEXED_TAG = 2
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = siteMetadata.siteUrl
-  const today = new Date().toISOString().split('T')[0]
+  const publishedPosts = allPosts.filter((post) => !post.draft)
+  let latestSiteDate = ''
+  const tagStats = new Map<string, { count: number; lastModified: string }>()
 
-  const blogRoutes: MetadataRoute.Sitemap = allPosts
-    .filter((post) => !post.draft)
-    .map((post) => ({
+  const blogRoutes: MetadataRoute.Sitemap = publishedPosts.map((post) => {
+    const postDate = (post.lastmod || post.date).split('T')[0]
+    if (postDate > latestSiteDate) latestSiteDate = postDate
+
+    for (const tag of post.tags || []) {
+      const tagSlug = slug(tag)
+      const prev = tagStats.get(tagSlug)
+      if (!prev) {
+        tagStats.set(tagSlug, { count: 1, lastModified: postDate })
+      } else {
+        prev.count += 1
+        if (postDate > prev.lastModified) prev.lastModified = postDate
+      }
+    }
+
+    return {
       url: `${siteUrl}/${post.path}`,
-      lastModified: (post.lastmod || post.date).split('T')[0],
+      lastModified: postDate,
       changeFrequency: 'monthly',
       priority: 0.8,
-    }))
+    }
+  })
 
-  const tagRoutes: MetadataRoute.Sitemap = Object.keys(tagData).map((tag) => ({
-    url: `${siteUrl}/tags/${slug(tag)}`,
-    lastModified: today,
-    changeFrequency: 'weekly',
-    priority: 0.5,
-  }))
+  const fallbackDate = latestSiteDate || new Date().toISOString().split('T')[0]
+
+  const tagRoutes: MetadataRoute.Sitemap = Array.from(tagStats.entries())
+    .filter(([, stat]) => stat.count >= MIN_POSTS_FOR_INDEXED_TAG)
+    .map(([tagSlug, stat]) => ({
+      url: `${siteUrl}/tags/${tagSlug}`,
+      lastModified: stat.lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.5,
+    }))
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: `${siteUrl}/`,
-      lastModified: today,
+      url: siteUrl,
+      lastModified: fallbackDate,
       changeFrequency: 'weekly',
       priority: 1,
     },
     {
       url: `${siteUrl}/blog`,
-      lastModified: today,
+      lastModified: fallbackDate,
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
       url: `${siteUrl}/tags`,
-      lastModified: today,
+      lastModified: fallbackDate,
       changeFrequency: 'weekly',
       priority: 0.6,
     },
     {
       url: `${siteUrl}/about`,
-      lastModified: today,
       changeFrequency: 'monthly',
       priority: 0.6,
     },

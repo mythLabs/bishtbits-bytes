@@ -35,7 +35,7 @@ export function ZoomableMarkdownImage({
   )
 }
 
-const ZoomableImage = ({ alt = '', className = '', src, ...rest }: ImageProps) => {
+const ZoomableImage = ({ alt = '', className = '', src, fill, ...rest }: ImageProps) => {
   const imageSrc = typeof src === 'string' ? src : ''
 
   return (
@@ -57,7 +57,7 @@ const ZoomableImage = ({ alt = '', className = '', src, ...rest }: ImageProps) =
         )
       }
     >
-      <Image src={src} alt={alt} className={className} {...rest} />
+      <Image src={src} alt={alt} fill={fill} className={className} {...rest} />
     </Lightbox>
   )
 }

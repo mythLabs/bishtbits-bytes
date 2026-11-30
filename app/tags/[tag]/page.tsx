@@ -5,7 +5,7 @@ import ListLayout from '@/layouts/ListLayoutWithTags'
 import { formatTag } from '@/components/Tag'
 import { posts as allPosts } from '#site/content'
 import tagData from 'app/tag-data.json'
-import { genPageMetadata } from 'app/seo'
+import { genPageMetadata, DEFAULT_RSS_ALTERNATES } from 'app/seo'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -16,15 +16,28 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { tag: rawTag } = await params
   const tag = decodeURI(rawTag)
+  const postCount = (tagData as Record<string, number>)[tag] || 0
+  if (postCount === 0) {
+    return {}
+  }
+
   const displayTag = formatTag(tag)
+  const encodedTag = encodeURI(tag)
   return genPageMetadata({
     title: displayTag,
     description: `Articles tagged "${displayTag}" on ${siteMetadata.title} — engineering concepts, architecture, and practical guides.`,
-    canonical: `/tags/${rawTag}`,
+    canonical: `/tags/${encodedTag}`,
+    ...(postCount < 2 ? { robots: { index: false, follow: true } } : {}),
     alternates: {
-      canonical: `/tags/${rawTag}`,
+      canonical: `/tags/${encodedTag}`,
       types: {
-        'application/rss+xml': `${siteMetadata.siteUrl}/tags/${rawTag}/feed.xml`,
+        'application/rss+xml': [
+          ...DEFAULT_RSS_ALTERNATES['application/rss+xml'],
+          {
+            url: `${siteMetadata.siteUrl}/tags/${encodedTag}/feed.xml`,
+            title: `${displayTag} | ${siteMetadata.title}`,
+          },
+        ],
       },
     },
   })

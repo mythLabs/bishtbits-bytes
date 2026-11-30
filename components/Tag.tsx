@@ -18,6 +18,7 @@ const ACRONYM_WORDS: Record<string, string> = {
   api: 'API',
   avtl: 'AVTL',
   aws: 'AWS',
+  awk: 'AWK',
   cli: 'CLI',
   cors: 'CORS',
   dns: 'DNS',

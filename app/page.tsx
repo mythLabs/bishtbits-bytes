@@ -2,6 +2,7 @@ import { Metadata } from 'next'
 import { sortPosts, allCoreContent } from '@/lib/content'
 import { posts as allPosts } from '#site/content'
 import siteMetadata from '@/data/siteMetadata'
+import { DEFAULT_RSS_ALTERNATES, serializeJsonLd } from 'app/seo'
 import Main from './Main'
 
 const homeDescription =
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   description: homeDescription,
   alternates: {
     canonical: '/',
+    types: DEFAULT_RSS_ALTERNATES,
   },
   openGraph: {
     title: siteMetadata.title,
@@ -51,7 +53,7 @@ export default async function Page() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <Main posts={posts} />
     </>

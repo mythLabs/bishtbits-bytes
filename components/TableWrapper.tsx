@@ -1,7 +1,9 @@
-const TableWrapper = ({ children }) => {
+import { TableHTMLAttributes } from 'react'
+
+const TableWrapper = ({ children, ...rest }: TableHTMLAttributes<HTMLTableElement>) => {
   return (
     <div className="w-full overflow-x-auto">
-      <table>{children}</table>
+      <table {...rest}>{children}</table>
     </div>
   )
 }

@@ -30,6 +30,13 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
 
     const updateActiveHeading = () => {
       rafRef.current = null
+      const nearBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24
+      if (nearBottom) {
+        const lastId = headingEls[headingEls.length - 1].id
+        setActiveId((prev) => (prev === lastId ? prev : lastId))
+        return
+      }
       const offset = 120
       let current = headingEls[0].id
       for (const { id, el } of headingEls) {
@@ -42,16 +49,18 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
       setActiveId((prev) => (prev === current ? prev : current))
     }
 
-    const onScroll = () => {
+    const onScrollOrResize = () => {
       if (rafRef.current !== null) return
       rafRef.current = window.requestAnimationFrame(updateActiveHeading)
     }
 
     updateActiveHeading()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scroll', onScrollOrResize, { passive: true })
+    window.addEventListener('resize', onScrollOrResize, { passive: true })
     return () => {
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
-      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scroll', onScrollOrResize)
+      window.removeEventListener('resize', onScrollOrResize)
     }
   }, [items])
 
@@ -66,6 +75,7 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
             <li key={`${item.url}-${item.value}`} style={{ paddingLeft: `${indent * 0.75}rem` }}>
               <a
                 href={item.url}
+                aria-current={isActive ? 'location' : undefined}
                 className={`block border-l-2 py-0.5 pl-2.5 transition-colors ${
                   isActive
                     ? 'border-primary-500 font-semibold text-primary-600 dark:border-primary-400 dark:text-primary-400'

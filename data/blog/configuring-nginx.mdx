@@ -428,10 +428,10 @@ This configuration, method is elaborately explained in this blog [The SSL/TLS Ce
                 - **proxy_set_header:**
                     - **Host $host:** Passes the original Host header to the backend.
                     - **X-Real-IP $remote_addr:** Adds the client’s IP address in the  `X-Real-IP` header for the backend.
-                - **rewrite ^/app1/(.*)$ /$1 break:** Strips `/app1` from the request path before passing it to the backend.
+                - **`rewrite ^/app1/(.*)$ /$1 break`:** Strips `/app1` from the request path before passing it to the backend.
             - **location /app2 {}:**
-                - **proxy_pass http://app2;: Forwards requests starting with /app2 to the backend server app2.
-                - **rewrite ^/app2/(.*)$ /$1 break:** Strips `/app2` from the request path before passing it to the backend.
+                - **proxy_pass http://app2:** Forwards requests starting with /app2 to the backend server app2.
+                - **`rewrite ^/app2/(.*)$ /$1 break`:** Strips `/app2` from the request path before passing it to the backend.
 
     **Output:**
         ![basic](/static/images/blog/configuring-nginx/p16.png)
