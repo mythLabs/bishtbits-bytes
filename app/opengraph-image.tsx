@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 import siteMetadata from '@/data/siteMetadata'
-import { getOgFonts } from './og-fonts'
+import { getBrandLogoDataUri, getOgFonts } from './og-fonts'
 
 export const size = {
   width: 1200,
@@ -12,7 +12,7 @@ export const contentType = 'image/png'
 const TOPICS = ['Distributed Systems', 'Architecture', 'Developer Craft']
 
 export default async function Image() {
-  const fonts = await getOgFonts()
+  const [fonts, logoSrc] = await Promise.all([getOgFonts(), getBrandLogoDataUri()])
 
   return new ImageResponse(
     <div
@@ -27,13 +27,15 @@ export default async function Image() {
         fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <div
+      <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+        <img
+          src={logoSrc}
+          width={48}
+          height={48}
+          alt=""
           style={{
-            width: '14px',
-            height: '14px',
-            borderRadius: '9999px',
-            backgroundColor: '#4aa3df',
+            borderRadius: '12px',
+            border: '1px solid rgba(124, 196, 240, 0.5)',
           }}
         />
         <span

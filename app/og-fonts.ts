@@ -9,6 +9,7 @@ type OgFontOption = {
 }
 
 let cachedFontsPromise: Promise<OgFontOption[]> | null = null
+let cachedLogoPromise: Promise<string> | null = null
 
 async function loadOgFonts(): Promise<OgFontOption[]> {
   const fontsDir = path.join(process.cwd(), 'app', 'fonts')
@@ -44,4 +45,17 @@ export function getOgFonts(): Promise<OgFontOption[]> {
     cachedFontsPromise = loadOgFonts()
   }
   return cachedFontsPromise
+}
+
+/**
+ * Loads the brand logo PNG as a cached base64 data URI for Open Graph cards.
+ */
+export function getBrandLogoDataUri(): Promise<string> {
+  if (!cachedLogoPromise) {
+    const logoPath = path.join(process.cwd(), 'public', 'static', 'images', 'logo.png')
+    cachedLogoPromise = readFile(logoPath).then(
+      (buf) => `data:image/png;base64,${buf.toString('base64')}`
+    )
+  }
+  return cachedLogoPromise
 }

@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { posts as allPosts } from '#site/content'
 import siteMetadata from '@/data/siteMetadata'
-import { getOgFonts } from '../../og-fonts'
+import { getBrandLogoDataUri, getOgFonts } from '../../og-fonts'
 
 const OG_CACHE_CONTROL = 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400'
 
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     return new Response('Post not found', { status: 404 })
   }
 
-  const fonts = await getOgFonts()
+  const [fonts, logoSrc] = await Promise.all([getOgFonts(), getBrandLogoDataUri()])
   const title = post.title
   const tags = (post.tags ?? []).slice(0, 4)
   const readingTime = post.readingTime?.text
@@ -39,11 +39,24 @@ export async function GET(req: NextRequest) {
           alignItems: 'center',
           justifyContent: 'space-between',
           fontSize: 28,
-          color: '#4aa3df',
+          color: '#7cc4f0',
           fontWeight: 700,
         }}
       >
-        <span>{siteMetadata.headerTitle}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={logoSrc}
+            width={44}
+            height={44}
+            alt=""
+            style={{
+              borderRadius: '11px',
+              border: '1px solid rgba(124, 196, 240, 0.5)',
+            }}
+          />
+          <span>{siteMetadata.headerTitle}</span>
+        </div>
         {readingTime && (
           <span style={{ fontSize: 22, color: '#9ca3af', fontWeight: 500 }}>{readingTime}</span>
         )}

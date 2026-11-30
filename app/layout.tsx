@@ -47,14 +47,17 @@ export const metadata: Metadata = {
   manifest: '/static/favicons/site.webmanifest',
   icons: {
     icon: [
+      { url: '/static/favicons/icon.svg', type: 'image/svg+xml' },
       { url: '/static/favicons/favicon.ico', sizes: 'any' },
       { url: '/static/favicons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/static/favicons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
     ],
     apple: [{ url: '/static/favicons/apple-touch-icon.png', sizes: '180x180' }],
+    other: [{ rel: 'mask-icon', url: '/static/favicons/safari-pinned-tab.svg', color: '#4aa3df' }],
   },
   other: {
     'msapplication-TileColor': '#0d1117',
+    'msapplication-config': '/static/favicons/browserconfig.xml',
   },
   openGraph: {
     title: siteMetadata.title,

@@ -1,5 +1,5 @@
 import siteMetadata from '@/data/siteMetadata'
-import Image from './Image'
+import BrandLogo from './BrandLogo'
 import Link from './Link'
 import HeaderNavLinks from './HeaderNavLinks'
 import MobileNav from './MobileNav'
@@ -14,17 +14,10 @@ const Header = () => {
         className="pointer-events-none absolute inset-0 -z-10 border-b border-gray-200/70 bg-[#faf9f6]/90 backdrop-blur dark:border-gray-800/70 dark:bg-[#0d1117]/90"
       />
       <div>
-        <Link href="/" aria-label={siteMetadata.headerTitle}>
+        <Link href="/" aria-label={siteMetadata.headerTitle} className="group">
           <div className="flex items-center justify-between">
-            <div className="mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-100/80 p-0.5 ring-1 ring-gray-200/80 dark:bg-gray-100 dark:ring-gray-700/60 sm:h-12 sm:w-12">
-              <Image
-                src={siteMetadata.siteLogo}
-                alt={`${siteMetadata.headerTitle} logo`}
-                width={48}
-                height={48}
-                priority
-                className="h-full w-full object-contain"
-              />
+            <div className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-md shadow-primary-500/20 ring-1 ring-primary-500/40 transition-transform duration-200 group-hover:scale-105 dark:shadow-lg dark:shadow-primary-400/25 dark:ring-primary-300/60 sm:h-11 sm:w-11">
+              <BrandLogo />
             </div>
             {typeof siteMetadata.headerTitle === 'string' ? (
               <div className="font-display text-lg font-semibold sm:text-2xl">
