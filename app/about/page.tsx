@@ -7,7 +7,7 @@ import { genPageMetadata } from 'app/seo'
 export const metadata = genPageMetadata({
   title: 'About',
   description:
-    'About Amit Bisht — software engineer writing about Kubernetes, networking, Linux, Terraform, and system architecture since 2016.',
+    'About Amit Bisht — software engineer since 2016, writing about Kubernetes, networking, Linux, Terraform, and system architecture.',
   canonical: '/about',
 })
 

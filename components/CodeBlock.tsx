@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactElement, ReactNode, isValidElement, useRef, useState } from 'react'
+import { ReactElement, ReactNode, isValidElement, useEffect, useRef, useState } from 'react'
 import Mermaid from './Mermaid'
 
 interface CodeBlockProps {
@@ -29,8 +29,16 @@ function extractText(node: ReactNode): string {
 
 export default function CodeBlock({ children }: CodeBlockProps) {
   const preRef = useRef<HTMLPreElement>(null)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [copied, setCopied] = useState(false)
+  const [wrapped, setWrapped] = useState(false)
   const language = getLanguageLabel(children)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   if (language === 'mermaid') {
     return <Mermaid chart={extractText(children)} />
@@ -39,9 +47,10 @@ export default function CodeBlock({ children }: CodeBlockProps) {
   const onCopy = () => {
     const text = preRef.current?.textContent ?? ''
     if (!text) return
-    navigator.clipboard.writeText(text)
+    navigator.clipboard?.writeText(text).catch(() => {})
     setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000)
   }
 
   return (
@@ -52,6 +61,36 @@ export default function CodeBlock({ children }: CodeBlockProps) {
             {language}
           </span>
         )}
+        <button
+          type="button"
+          aria-label={wrapped ? 'Disable line wrapping' : 'Wrap long lines'}
+          aria-pressed={wrapped}
+          title={wrapped ? 'Disable line wrapping' : 'Wrap long lines'}
+          onClick={() => setWrapped((prev) => !prev)}
+          className={`flex h-7 items-center justify-center gap-1 rounded border bg-gray-800/90 px-1.5 text-xs transition focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${
+            wrapped
+              ? 'border-primary-400 text-primary-300 opacity-100'
+              : 'border-gray-600 text-gray-300 hover:border-gray-400 hover:text-white'
+          }`}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            className="h-3.5 w-3.5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 6h16M4 12h13a3 3 0 010 6h-4m0 0l2-2m-2 2l2 2M4 18h5"
+            />
+          </svg>
+          <span className="hidden font-sans font-medium md:inline">
+            {wrapped ? 'Wrapped' : 'Wrap'}
+          </span>
+        </button>
         <button
           type="button"
           aria-label="Copy code"
@@ -88,7 +127,14 @@ export default function CodeBlock({ children }: CodeBlockProps) {
           {copied && <span className="font-sans font-medium">Copied</span>}
         </button>
       </div>
-      <pre ref={preRef} className={language ? '!pr-28' : '!pr-20'}>
+      <pre
+        ref={preRef}
+        className={`${language ? '!pr-36' : '!pr-24'} ${
+          wrapped
+            ? '!whitespace-pre-wrap !break-words [&_.code-highlight]:!float-none [&_code]:!whitespace-pre-wrap [&_code]:!break-words'
+            : ''
+        }`.trim()}
+      >
         {children}
       </pre>
     </div>

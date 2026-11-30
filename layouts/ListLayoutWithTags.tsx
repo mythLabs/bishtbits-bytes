@@ -32,13 +32,19 @@ export default function ListLayoutWithTags({
 
   const displayPosts = initialDisplayPosts.length > 0 ? initialDisplayPosts : posts
   const isBlogIndex = pathname.startsWith('/blog')
+  const currentTagSlug = decodeURI((pathname.split('/tags/')[1] || '').replace(/\/$/, ''))
 
   return (
     <div>
       <div className="pb-6 pt-6">
-        <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10">
-          {title}
-        </h1>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10">
+            {title}
+          </h1>
+          <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-xs font-semibold text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+            {posts.length} {posts.length === 1 ? 'post' : 'posts'}
+          </span>
+        </div>
         <div className="mt-4 flex gap-2 overflow-x-auto pb-2 sm:hidden">
           <Link
             href="/blog"
@@ -51,7 +57,7 @@ export default function ListLayoutWithTags({
             All posts
           </Link>
           {sortedTopicTags.map((t) => {
-            const isSelected = pathname.split('/tags/')[1] === slug(t)
+            const isSelected = currentTagSlug === slug(t)
             return (
               <Link
                 key={t}
@@ -91,7 +97,7 @@ export default function ListLayoutWithTags({
             )}
             <ul className="mt-3 space-y-1">
               {sortedTopicTags.map((t) => {
-                const isSelected = pathname.split('/tags/')[1] === slug(t)
+                const isSelected = currentTagSlug === slug(t)
                 return (
                   <li key={t}>
                     {isSelected ? (
@@ -121,8 +127,8 @@ export default function ListLayoutWithTags({
             </div>
           </div>
         </div>
-        <div>
-          <ul>
+        <div className="min-w-0 flex-1">
+          <ul className="divide-y divide-gray-200 dark:divide-gray-800">
             {displayPosts.map((post) => {
               const { path, date, title, summary, tags, readingTime } = post
               return (

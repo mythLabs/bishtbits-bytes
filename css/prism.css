@@ -7,11 +7,16 @@
 
 /* Code title styles */
 .remark-code-title {
-  @apply rounded-t bg-gray-700 px-5 py-3 font-mono text-sm font-bold text-gray-200 dark:bg-gray-800;
+  @apply mt-6 flex items-center gap-2 rounded-t-lg border border-b-0 border-gray-800 bg-gray-900 px-4 py-2 font-mono text-xs font-semibold tracking-wide text-gray-300;
+}
+
+.remark-code-title::before {
+  content: '';
+  @apply inline-block h-2 w-2 rounded-full bg-primary-400;
 }
 
 .remark-code-title + div > pre {
-  @apply mt-0 rounded-t-none;
+  @apply !mt-0 !rounded-t-none border-t border-gray-800;
 }
 
 /* Code block styles */
@@ -133,10 +138,6 @@
 
 .token.italic {
   font-style: italic;
-}
-
-.token.table {
-  display: inline;
 }
 
 .token.table {

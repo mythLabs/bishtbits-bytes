@@ -5,14 +5,56 @@ interface Props {
   text: string
 }
 
+const EXACT_TAG_LABELS: Record<string, string> = {
+  'net-core': '.NET Core',
+  nodejs: 'Node.js',
+  pypi: 'PyPI',
+  bestpractices: 'Best practices',
+  loadtesting: 'Load testing',
+  nginx: 'NGINX',
+}
+
+const ACRONYM_WORDS: Record<string, string> = {
+  api: 'API',
+  avtl: 'AVTL',
+  aws: 'AWS',
+  cli: 'CLI',
+  cors: 'CORS',
+  dns: 'DNS',
+  ecr: 'ECR',
+  eks: 'EKS',
+  http: 'HTTP',
+  https: 'HTTPS',
+  pip: 'pip',
+  ssl: 'SSL',
+  sso: 'SSO',
+  tcp: 'TCP',
+  tls: 'TLS',
+}
+
 export function formatTag(text: string): string {
+  const normalized = slug(text)
+  if (EXACT_TAG_LABELS[normalized]) {
+    return EXACT_TAG_LABELS[normalized]
+  }
+
   const words = text.split(/[-\s]+/).filter(Boolean)
   if (words.length === 0) return text
-  const joined = words.map((word) => word.toLowerCase()).join(' ')
-  return joined.replace(
-    /^([^a-zA-Z]*)([a-zA-Z])/,
-    (_, prefix, letter) => prefix + letter.toUpperCase()
-  )
+
+  const formatted = words.map((word, index) => {
+    const lower = word.toLowerCase()
+    if (ACRONYM_WORDS[lower]) {
+      return ACRONYM_WORDS[lower]
+    }
+    if (index === 0) {
+      return lower.replace(/^([^a-zA-Z]*)([a-zA-Z])/, (_, prefix, letter) => {
+        return prefix + letter.toUpperCase()
+      })
+    }
+    return lower
+  })
+
+  return formatted.join(' ')
 }
 
 const Tag = ({ text }: Props) => {

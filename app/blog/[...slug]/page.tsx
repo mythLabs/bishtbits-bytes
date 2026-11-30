@@ -21,6 +21,15 @@ const layouts = {
   PostBanner,
 }
 
+function getAuthorDetails(authors?: string[]) {
+  const defaultAuthor = allAuthors.find((p) => p.slug === 'default') as Authors
+  const authorList = authors && authors.length > 0 ? authors : ['default']
+  return authorList.map((author) => {
+    const authorResult = allAuthors.find((p) => p.slug === author) ?? defaultAuthor
+    return coreContent(authorResult)
+  })
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -29,14 +38,10 @@ export async function generateMetadata({
   const { slug: slugParts } = await params
   const slug = decodeURI(slugParts.join('/'))
   const post = allBlogs.find((p) => p.slug === slug)
-  const authorList = post?.authors || ['default']
-  const authorDetails = authorList.map((author) => {
-    const authorResults = allAuthors.find((p) => p.slug === author)
-    return coreContent(authorResults as Authors)
-  })
   if (!post) {
     return
   }
+  const authorDetails = getAuthorDetails(post.authors)
 
   const publishedAt = new Date(post.date).toISOString()
   const modifiedAt = new Date(post.lastmod || post.date).toISOString()
@@ -102,11 +107,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
   const prev = sortedCoreContents[postIndex + 1]
   const next = sortedCoreContents[postIndex - 1]
   const post = allBlogs.find((p) => p.slug === slug) as Blog
-  const authorList = post?.authors || ['default']
-  const authorDetails = authorList.map((author) => {
-    const authorResults = allAuthors.find((p) => p.slug === author)
-    return coreContent(authorResults as Authors)
-  })
+  const authorDetails = getAuthorDetails(post?.authors)
   const mainContent = coreContent(post)
   const currentTags = new Set((mainContent.tags || []).map((t) => slugTag(t)))
   const related = sortedCoreContents
@@ -147,8 +148,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
     },
   }
 
-  const layoutName = post.layout || defaultLayout
-  const Layout = layouts[layoutName]
+  const resolvedLayoutName =
+    post.layout && post.layout in layouts ? (post.layout as keyof typeof layouts) : defaultLayout
+  const MinimalLayout = resolvedLayoutName === 'PostSimple' ? PostSimple : PostBanner
+  const mdxContent = (
+    <MDXLayoutRenderer code={post.body.code} components={components} toc={post.toc} />
+  )
 
   const hasMath = post.body.code.includes('katex')
 
@@ -159,7 +164,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {layoutName === 'PostLayout' ? (
+      {resolvedLayoutName === 'PostLayout' ? (
         <PostLayout
           content={mainContent}
           authorDetails={authorDetails}
@@ -167,12 +172,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
           prev={prev}
           related={related}
         >
-          <MDXLayoutRenderer code={post.body.code} components={components} toc={post.toc} />
+          {mdxContent}
         </PostLayout>
       ) : (
-        <Layout content={mainContent} authorDetails={authorDetails} next={next} prev={prev}>
-          <MDXLayoutRenderer code={post.body.code} components={components} toc={post.toc} />
-        </Layout>
+        <MinimalLayout content={mainContent} next={next} prev={prev}>
+          {mdxContent}
+        </MinimalLayout>
       )}
     </>
   )

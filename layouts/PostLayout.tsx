@@ -197,14 +197,7 @@ export default function PostLayout({
                   </section>
                 )
               })()}
-              {/* {siteMetadata.comments && (
-                <div
-                  className="pb-6 pt-6 text-center text-gray-700 dark:text-gray-300"
-                  id="comment"
-                >
-                  <Comments slug={slug} />
-                </div>
-              )} */}
+              {/* Comment section intentionally disabled until Giscus env vars are configured */}
             </div>
             <footer>
               <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pb-8 xl:pr-2">

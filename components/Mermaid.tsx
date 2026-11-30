@@ -2,19 +2,33 @@
 
 import { useEffect, useId, useState } from 'react'
 import { useTheme } from 'next-themes'
+import Lightbox from './Lightbox'
 
 interface MermaidProps {
   chart: string
 }
 
+const svgCache = new Map<string, string>()
+
 export default function Mermaid({ chart }: MermaidProps) {
   const rawId = useId()
   const diagramId = `mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const { resolvedTheme } = useTheme()
-  const [svg, setSvg] = useState<string>('')
+  const mermaidTheme = resolvedTheme === 'dark' ? 'dark' : 'default'
+  const trimmedChart = chart.trim()
+  const cacheKey = `${mermaidTheme}:${trimmedChart}`
+
+  const [svg, setSvg] = useState<string>(() => svgCache.get(cacheKey) ?? '')
   const [error, setError] = useState<boolean>(false)
 
   useEffect(() => {
+    const cached = svgCache.get(cacheKey)
+    if (cached) {
+      setSvg(cached)
+      setError(false)
+      return
+    }
+
     let cancelled = false
 
     async function renderDiagram() {
@@ -22,10 +36,11 @@ export default function Mermaid({ chart }: MermaidProps) {
         const mermaid = (await import('mermaid')).default
         mermaid.initialize({
           startOnLoad: false,
-          theme: resolvedTheme === 'dark' ? 'dark' : 'default',
+          theme: mermaidTheme,
           securityLevel: 'strict',
         })
-        const { svg: renderedSvg } = await mermaid.render(diagramId, chart.trim())
+        const { svg: renderedSvg } = await mermaid.render(diagramId, trimmedChart)
+        svgCache.set(cacheKey, renderedSvg)
         if (!cancelled) {
           setSvg(renderedSvg)
           setError(false)
@@ -41,20 +56,46 @@ export default function Mermaid({ chart }: MermaidProps) {
     return () => {
       cancelled = true
     }
-  }, [chart, diagramId, resolvedTheme])
+  }, [cacheKey, diagramId, mermaidTheme, trimmedChart])
 
-  if (error || !svg) {
+  if (error) {
     return (
       <pre className="my-6 overflow-x-auto rounded-lg border border-gray-200 p-4 text-sm dark:border-gray-800">
-        <code>{chart.trim()}</code>
+        <code>{trimmedChart}</code>
       </pre>
     )
   }
 
+  if (!svg) {
+    return (
+      <div
+        role="status"
+        aria-label="Rendering diagram"
+        className="my-6 flex min-h-[180px] items-center justify-center rounded-lg border border-gray-200 bg-gray-50/70 p-6 text-xs font-medium text-gray-500 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-400"
+      >
+        <span className="animate-pulse">Rendering diagram…</span>
+      </div>
+    )
+  }
+
   return (
-    <div
-      className="my-6 flex justify-center overflow-x-auto rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/60"
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    <div className="my-6">
+      <Lightbox
+        label="Zoom diagram"
+        buttonClassName="flex w-full justify-center border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/60"
+        modalBoxClassName="w-full max-w-5xl bg-white p-6 dark:bg-gray-900"
+        renderModalContent={() => (
+          <div
+            className="flex min-h-[240px] w-full items-center justify-center overflow-auto [&_svg]:max-h-[78vh] [&_svg]:w-full"
+            dangerouslySetInnerHTML={{ __html: svg }}
+          />
+        )}
+      >
+        <div
+          className="flex w-full justify-center overflow-x-auto"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      </Lightbox>
+    </div>
   )
 }

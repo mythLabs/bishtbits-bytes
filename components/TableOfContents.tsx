@@ -14,7 +14,7 @@ interface TableOfContentsProps {
 
 export default function TableOfContents({ items }: TableOfContentsProps) {
   const [activeId, setActiveId] = useState<string>(items[0]?.url.replace(/^#/, '') ?? '')
-  const minDepth = Math.min(...items.map((item) => item.depth))
+  const minDepth = items.length > 0 ? Math.min(...items.map((item) => item.depth)) : 2
   const rafRef = useRef<number | null>(null)
 
   useEffect(() => {

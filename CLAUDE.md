@@ -6,14 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Personal blog ("Amit.Brews.Code") built on the Tailwind Nextjs Starter Blog template (v2.1.0). Static site covering Docker, Kubernetes, Terraform, Linux, Python, networking, and system design topics.
 
-**Stack:** Next.js 14 (App Router), TypeScript, MDX via Contentlayer, Tailwind CSS v3, deployed on Vercel.
+**Stack:** Next.js 16 (App Router, `--webpack` for Contentlayer2), React 19, TypeScript, MDX via Contentlayer2, Tailwind CSS v3, deployed on Vercel.
 
 ## Commands
 
 - **Dev server:** `yarn dev`
-- **Build:** `yarn build` (runs `next build` + `scripts/postbuild.mjs` for RSS generation)
+- **Build:** `yarn build` (runs `next build --webpack` + `scripts/postbuild.mjs` for RSS generation)
 - **Serve production:** `yarn serve`
-- **Lint:** `yarn lint` (ESLint with `--fix` across app/components/lib/layouts/scripts)
+- **Lint:** `yarn lint` (ESLint with `--fix` across `app/`, `components/`, `layouts/`, and `scripts/`)
 - **Bundle analysis:** `yarn analyze`
 
 Package manager is **Yarn 3.6.1** (Berry, node-modules linker).

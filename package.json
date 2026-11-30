@@ -3,12 +3,12 @@
   "version": "2.1.0",
   "private": true,
   "scripts": {
-    "start": "next dev",
+    "start": "next dev --webpack",
     "dev": "INIT_CWD=$PWD next dev --webpack",
     "build": "next build --webpack && node ./scripts/postbuild.mjs",
     "serve": "next start",
-    "analyze": "ANALYZE=true next build",
-    "lint": "eslint --fix app components layouts"
+    "analyze": "ANALYZE=true next build --webpack",
+    "lint": "eslint --fix app components layouts scripts"
   },
   "dependencies": {
     "@next/bundle-analyzer": "^16",

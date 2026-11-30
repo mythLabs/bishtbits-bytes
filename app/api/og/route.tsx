@@ -2,14 +2,22 @@ import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { allBlogs } from 'contentlayer2/generated'
 import siteMetadata from '@/data/siteMetadata'
+import { getOgFonts } from '../../og-fonts'
+
+const OG_CACHE_CONTROL = 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400'
 
 export async function GET(req: NextRequest) {
-  const slug = req.nextUrl.searchParams.get('slug') || ''
-  const post = allBlogs.find((p) => p.slug === slug)
+  const slug = req.nextUrl.searchParams.get('slug')?.trim() || ''
+  const post = slug ? allBlogs.find((p) => p.slug === slug && p.draft !== true) : undefined
 
-  const title = post?.title ?? siteMetadata.title
-  const tags = (post?.tags ?? []).slice(0, 4)
-  const readingTime = post?.readingTime?.text
+  if (!post) {
+    return new Response('Post not found', { status: 404 })
+  }
+
+  const fonts = await getOgFonts()
+  const title = post.title
+  const tags = (post.tags ?? []).slice(0, 4)
+  const readingTime = post.readingTime?.text
 
   return new ImageResponse(
     <div
@@ -22,6 +30,7 @@ export async function GET(req: NextRequest) {
         backgroundColor: '#030712',
         color: '#f3f4f6',
         padding: '64px 72px',
+        fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
       }}
     >
       <div
@@ -50,7 +59,7 @@ export async function GET(req: NextRequest) {
         <div
           style={{
             fontSize: title.length > 55 ? 48 : 58,
-            fontWeight: 800,
+            fontWeight: 700,
             lineHeight: 1.15,
             letterSpacing: '-0.02em',
             color: '#ffffff',
@@ -58,12 +67,13 @@ export async function GET(req: NextRequest) {
         >
           {title}
         </div>
-        {post?.summary && (
+        {post.summary && (
           <div
             style={{
               fontSize: 24,
               lineHeight: 1.4,
               color: '#9ca3af',
+              fontWeight: 500,
             }}
           >
             {post.summary.length > 140 ? `${post.summary.slice(0, 137)}...` : post.summary}
@@ -88,19 +98,23 @@ export async function GET(req: NextRequest) {
                 padding: '8px 18px',
                 borderRadius: 9999,
                 fontSize: 20,
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
               {tag}
             </span>
           ))}
         </div>
-        <span style={{ fontSize: 22, color: '#6b7280' }}>amitbrewscode.in</span>
+        <span style={{ fontSize: 22, color: '#6b7280', fontWeight: 500 }}>amitbrewscode.in</span>
       </div>
     </div>,
     {
       width: 1200,
       height: 630,
+      fonts,
+      headers: {
+        'Cache-Control': OG_CACHE_CONTROL,
+      },
     }
   )
 }

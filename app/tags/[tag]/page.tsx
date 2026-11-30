@@ -2,10 +2,12 @@ import { slug } from 'github-slugger'
 import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
 import siteMetadata from '@/data/siteMetadata'
 import ListLayout from '@/layouts/ListLayoutWithTags'
+import { formatTag } from '@/components/Tag'
 import { allBlogs } from 'contentlayer2/generated'
 import tagData from 'app/tag-data.json'
 import { genPageMetadata } from 'app/seo'
 import { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 
 export async function generateMetadata({
   params,
@@ -14,9 +16,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { tag: rawTag } = await params
   const tag = decodeURI(rawTag)
+  const displayTag = formatTag(tag)
   return genPageMetadata({
-    title: tag,
-    description: `Articles tagged "${tag}" on ${siteMetadata.title} — engineering concepts, architecture, and practical guides.`,
+    title: displayTag,
+    description: `Articles tagged "${displayTag}" on ${siteMetadata.title} — engineering concepts, architecture, and practical guides.`,
     canonical: `/tags/${rawTag}`,
     alternates: {
       canonical: `/tags/${rawTag}`,
@@ -39,10 +42,13 @@ export const generateStaticParams = async () => {
 export default async function TagPage({ params }: { params: Promise<{ tag: string }> }) {
   const { tag: rawTag } = await params
   const tag = decodeURI(rawTag)
-  // Capitalize first letter and convert space to dash
-  const title = tag[0].toUpperCase() + tag.split(' ').join('-').slice(1)
   const filteredPosts = allCoreContent(
     sortPosts(allBlogs.filter((post) => post.tags && post.tags.map((t) => slug(t)).includes(tag)))
   )
-  return <ListLayout posts={filteredPosts} title={title} />
+
+  if (filteredPosts.length === 0) {
+    notFound()
+  }
+
+  return <ListLayout posts={filteredPosts} title={formatTag(tag)} />
 }

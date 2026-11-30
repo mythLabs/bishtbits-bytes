@@ -8,7 +8,7 @@ import SectionContainer from '@/components/SectionContainer'
 import Footer from '@/components/Footer'
 import siteMetadata from '@/data/siteMetadata'
 import { ThemeProviders } from './theme-providers'
-import { Metadata } from 'next'
+import { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 
@@ -18,6 +18,13 @@ const space_grotesk = Space_Grotesk({
   variable: '--font-space-grotesk',
 })
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fcfcfd' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d1117' },
+  ],
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteMetadata.siteUrl),
   title: {
@@ -25,6 +32,18 @@ export const metadata: Metadata = {
     template: `%s | ${siteMetadata.title}`,
   },
   description: siteMetadata.description,
+  manifest: '/static/favicons/site.webmanifest',
+  icons: {
+    icon: [
+      { url: '/static/favicons/favicon.ico', sizes: 'any' },
+      { url: '/static/favicons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/static/favicons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+    ],
+    apple: [{ url: '/static/favicons/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  other: {
+    'msapplication-TileColor': '#0d1117',
+  },
   openGraph: {
     title: siteMetadata.title,
     description: siteMetadata.description,
@@ -72,15 +91,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${space_grotesk.variable} scroll-smooth`}
       suppressHydrationWarning
     >
-      <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png" />
-      <link rel="icon" href="/static/favicons/favicon.ico" sizes="any" />
-      <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png" />
-      <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png" />
-      <link rel="manifest" href="/static/favicons/site.webmanifest" />
-      <meta name="msapplication-TileColor" content="#0d1117" />
-      <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfd" />
-      <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1117" />
-      <link rel="alternate" type="application/rss+xml" href="/feed.xml" />
       <body className="bg-[#fcfcfd] text-gray-900 antialiased dark:bg-[#0d1117] dark:text-gray-100">
         <Analytics />
         <SpeedInsights />

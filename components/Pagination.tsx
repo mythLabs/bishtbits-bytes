@@ -26,7 +26,7 @@ export default function Pagination({ totalPages, currentPage }: PaginationProps)
           </button>
         ) : (
           <Link
-            href={currentPage - 1 === 1 ? `/${basePath}/` : `/${basePath}/page/${currentPage - 1}`}
+            href={currentPage - 1 === 1 ? `/${basePath}` : `/${basePath}/page/${currentPage - 1}`}
             rel="prev"
             className={`${buttonClasses} text-gray-900 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800`}
           >

@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import siteMetadata from '@/data/siteMetadata'
+import { getOgFonts } from './og-fonts'
 
 export const size = {
   width: 1200,
@@ -10,7 +11,9 @@ export const contentType = 'image/png'
 
 const TOPICS = ['Distributed Systems', 'Architecture', 'Developer Craft']
 
-export default function Image() {
+export default async function Image() {
+  const fonts = await getOgFonts()
+
   return new ImageResponse(
     <div
       style={{
@@ -21,7 +24,7 @@ export default function Image() {
         justifyContent: 'space-between',
         background: 'linear-gradient(135deg, #030712 0%, #0d1117 55%, #111b27 100%)',
         padding: '64px 72px',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -50,7 +53,7 @@ export default function Image() {
           style={{
             color: '#ffffff',
             fontSize: '64px',
-            fontWeight: 800,
+            fontWeight: 700,
             lineHeight: 1.12,
             letterSpacing: '-0.03em',
           }}
@@ -80,7 +83,7 @@ export default function Image() {
                 borderRadius: '9999px',
                 padding: '8px 18px',
                 fontSize: '20px',
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
               {topic}
@@ -94,6 +97,7 @@ export default function Image() {
     </div>,
     {
       ...size,
+      fonts,
     }
   )
 }

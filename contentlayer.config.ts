@@ -1,15 +1,16 @@
 import { defineDocumentType, ComputedFields, makeSource } from 'contentlayer2/source-files'
-import { writeFileSync } from 'fs'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
 import readingTime from 'reading-time'
 import GithubSlugger from 'github-slugger'
+import imageSize from 'image-size'
 import path from 'path'
+import { visit } from 'unist-util-visit'
 // Remark packages
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import {
   remarkExtractFrontmatter,
   remarkCodeTitles,
-  remarkImgToJsx,
   extractTocHeadings,
 } from 'pliny/mdx-plugins/index.js'
 // Rehype packages
@@ -128,6 +129,58 @@ export const Authors = defineDocumentType(() => ({
   computedFields,
 }))
 
+interface MdastChild {
+  type: string
+  url?: string
+  alt?: string
+  [key: string]: unknown
+}
+
+interface MdastParagraph {
+  type: string
+  children?: MdastChild[]
+}
+
+function remarkAllImagesToJsx() {
+  return (tree: Parameters<typeof visit>[0]) => {
+    visit(
+      tree,
+      (node) => {
+        const para = node as MdastParagraph
+        return para.type === 'paragraph' && Boolean(para.children?.some((n) => n.type === 'image'))
+      },
+      (node) => {
+        const para = node as MdastParagraph
+        if (!para.children) return
+        let converted = false
+        para.children = para.children.map((child) => {
+          if (child.type !== 'image' || typeof child.url !== 'string') return child
+          const relativeUrl = child.url.startsWith('/') ? child.url.slice(1) : child.url
+          const imagePath = path.join(root, 'public', relativeUrl)
+          if (!child.url.startsWith('/') || !existsSync(imagePath)) return child
+
+          const dimensions = imageSize(readFileSync(imagePath))
+          if (!dimensions.width || !dimensions.height) return child
+          converted = true
+          return {
+            type: 'mdxJsxFlowElement',
+            name: 'Image',
+            attributes: [
+              { type: 'mdxJsxAttribute', name: 'alt', value: child.alt ?? '' },
+              { type: 'mdxJsxAttribute', name: 'src', value: child.url },
+              { type: 'mdxJsxAttribute', name: 'width', value: dimensions.width },
+              { type: 'mdxJsxAttribute', name: 'height', value: dimensions.height },
+            ],
+          }
+        })
+        if (converted) {
+          para.type = 'div'
+        }
+      }
+    )
+  }
+}
+
 export default makeSource({
   contentDirPath: 'data',
   documentTypes: [Blog, Authors],
@@ -138,7 +191,7 @@ export default makeSource({
       remarkGfm,
       remarkCodeTitles,
       remarkMath,
-      remarkImgToJsx,
+      remarkAllImagesToJsx,
     ],
     rehypePlugins: [
       rehypeSlug,
