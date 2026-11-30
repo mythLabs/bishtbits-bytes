@@ -35,7 +35,7 @@ export default function ReadingProgress() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-40 h-0.5 w-full bg-transparent"
+      className="pointer-events-none fixed left-0 top-0 z-40 h-0.5 w-full bg-transparent print:hidden"
     >
       <div
         className="h-full w-full origin-left bg-primary-500 will-change-transform dark:bg-primary-400"

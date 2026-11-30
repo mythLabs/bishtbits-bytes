@@ -16,6 +16,7 @@ import {
   useRegisterActions,
 } from 'kbar'
 import { formatDate } from '@/lib/content'
+import { loadSearchIndex } from '@/lib/search-client'
 import siteMetadata from '@/data/siteMetadata'
 
 export interface SearchConfig {
@@ -23,15 +24,6 @@ export interface SearchConfig {
   kbarConfig: {
     searchDocumentsPath: string
   }
-}
-
-interface SearchPost {
-  path: string
-  title: string
-  summary?: string
-  tags?: string[]
-  headings?: string[]
-  date: string
 }
 
 function RenderResults() {
@@ -119,13 +111,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
 
     async function fetchData() {
       try {
-        const url =
-          searchDocumentsPath!.includes('://') || searchDocumentsPath!.startsWith('//')
-            ? searchDocumentsPath!
-            : new URL(searchDocumentsPath!, window.location.origin).toString()
-        const res = await fetch(url)
-        if (!res.ok) throw new Error('Failed to fetch search index')
-        const posts: SearchPost[] = await res.json()
+        const posts = await loadSearchIndex(searchDocumentsPath)
         if (cancelled) return
 
         const mapped: Action[] = posts.map((post) => ({

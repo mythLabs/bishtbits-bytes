@@ -23,8 +23,8 @@ Package manager is **Yarn 3.6.1** (Berry, node-modules linker).
 - **`app/`** — Next.js App Router pages. No `pages/` directory.
 - **`data/blog/*.mdx`** — Blog posts processed by Velite into typed TypeScript objects in `.velite/` at build time.
 - **`data/siteMetadata.js`** — Central site config (URL, analytics via Umami, search via kbar).
-- **`velite.config.ts`** — Defines `posts` and `authors` collections, remark/rehype plugin pipeline (GFM, code titles, KaTeX, Prism, multi-image JSX), and generates `app/tag-data.json` + `public/search.json`.
-- **`lib/content.ts`** — Post sorting, `coreContent` / `allCoreContent` (draft filtering in production), and date formatting helpers.
+- **`velite.config.ts`** — Defines `posts` and `authors` collections, remark/rehype plugin pipeline (GFM, code titles, KaTeX, Prism, multi-image JSX), and generates `app/tag-data.json`, `app/related-data.json`, and `public/search.json`.
+- **`lib/content.ts` & `lib/related.ts`** — Post sorting, `coreContent` / `allCoreContent`, date formatting, and the inverted-index article relation graph builder.
 - **`layouts/`** — Blog post layout templates (`PostLayout`, `PostSimple`, `PostBanner`, `ListLayoutWithTags`, `AuthorLayout`).
 - **`components/`** — Reusable React components (`Header`, `Footer`, `MDXContent`, `MDXComponents`, `SearchProvider`, `Mermaid`, `CodeBlock`, `Lightbox`, etc.).
 - **`scripts/rss.mjs`** — Generates RSS feeds (main + per-tag) during post-build from `.velite/posts.json`.

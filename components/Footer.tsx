@@ -4,7 +4,7 @@ import SocialIcon from '@/components/social-icons'
 
 export default function Footer() {
   return (
-    <footer>
+    <footer className="print:hidden">
       <div className="mb-8 mt-16 flex flex-col items-center">
         <div className="mb-3 flex items-center space-x-4">
           <SocialIcon kind="mail" href={`mailto:${siteMetadata.email}`} size={6} />

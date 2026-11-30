@@ -1,10 +1,11 @@
 import 'css/prism.css'
 
-import { slug as slugTag } from 'github-slugger'
 import { components } from '@/components/MDXComponents'
 import KatexStyles from '@/components/KatexStyles'
 import MDXContent from '@/components/MDXContent'
 import { sortPosts, coreContent, allCoreContent } from '@/lib/content'
+import type { RelatedGraph, RelatedPostSummary } from '@/lib/related'
+import relatedData from 'app/related-data.json'
 import { posts as allPosts, authors as allAuthors } from '#site/content'
 import type { Author, Post } from '#site/content'
 import PostSimple from '@/layouts/PostSimple'
@@ -20,6 +21,12 @@ const layouts = {
   PostLayout,
   PostBanner,
 }
+
+const sortedCoreContents = allCoreContent(sortPosts(allPosts))
+const postIndexBySlug = new Map(sortedCoreContents.map((item, idx) => [item.slug, idx]))
+const corePostBySlug = new Map(sortedCoreContents.map((item) => [item.slug, item]))
+const fullPostBySlug = new Map(allPosts.map((item) => [item.slug, item]))
+const relatedGraph = relatedData as RelatedGraph
 
 function getAuthorDetails(authors?: string[]) {
   const defaultAuthor = allAuthors.find((p) => p.slug === 'default') as Author
@@ -37,7 +44,7 @@ export async function generateMetadata({
 }): Promise<Metadata | undefined> {
   const { slug: slugParts } = await params
   const slug = decodeURI(slugParts.join('/'))
-  const post = allPosts.find((p) => p.slug === slug)
+  const post = fullPostBySlug.get(slug)
   if (!post) {
     return
   }
@@ -97,25 +104,30 @@ export const generateStaticParams = async () => {
 export default async function Page({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug: slugParts } = await params
   const slug = decodeURI(slugParts.join('/'))
-  // Filter out drafts in production
-  const sortedCoreContents = allCoreContent(sortPosts(allPosts))
-  const postIndex = sortedCoreContents.findIndex((p) => p.slug === slug)
-  if (postIndex === -1) {
+  const postIndex = postIndexBySlug.get(slug)
+  if (postIndex === undefined) {
     return notFound()
   }
 
   const prev = sortedCoreContents[postIndex + 1]
   const next = sortedCoreContents[postIndex - 1]
-  const post = allPosts.find((p) => p.slug === slug) as Post
+  const post = fullPostBySlug.get(slug) as Post
   const authorDetails = getAuthorDetails(post?.authors)
-  const mainContent = coreContent(post)
-  const currentTags = new Set((mainContent.tags || []).map((t) => slugTag(t)))
-  const related = sortedCoreContents
-    .filter(
-      (p) => p.slug !== mainContent.slug && (p.tags || []).some((t) => currentTags.has(slugTag(t)))
-    )
-    .slice(0, 3)
-    .map((p) => ({ path: p.path, title: p.title, readingTime: p.readingTime }))
+  const mainContent = corePostBySlug.get(slug) ?? coreContent(post)
+  const related: RelatedPostSummary[] = (relatedGraph[mainContent.slug] || []).flatMap((edge) => {
+    const target = corePostBySlug.get(edge.slug)
+    if (!target) return []
+    return [
+      {
+        path: target.path,
+        title: target.title,
+        summary: target.summary,
+        tags: target.tags || [],
+        sharedTags: edge.sharedTags,
+        readingTime: target.readingTime,
+      },
+    ]
+  })
 
   const ogImagePath = post.images
     ? typeof post.images === 'string'

@@ -30,7 +30,7 @@ export default function CodeBlock({ language = null, children }: CodeBlockProps)
 
   return (
     <div className="group relative">
-      <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
+      <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5 print:hidden">
         {language && (
           <span className="rounded bg-gray-800/90 px-2 py-0.5 font-mono text-xs text-gray-300">
             {language}

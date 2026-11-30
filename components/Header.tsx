@@ -8,7 +8,7 @@ import SearchButton from './SearchButton'
 
 const Header = () => {
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between py-3 sm:py-4">
+    <header className="sticky top-0 z-30 flex items-center justify-between py-3 sm:py-4 print:hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 border-b border-gray-200/70 bg-[#faf9f6]/90 backdrop-blur dark:border-gray-800/70 dark:bg-[#0d1117]/90"

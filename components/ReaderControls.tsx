@@ -50,7 +50,7 @@ export default function ReaderControls() {
   return (
     <div
       ref={rootRef}
-      className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium"
+      className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium print:hidden"
     >
       <button
         type="button"

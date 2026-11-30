@@ -1,0 +1,578 @@
+{
+  "http-caching-headers-explained": [
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "networking",
+        "web"
+      ]
+    },
+    {
+      "slug": "layer-4-vs-layer-7-load-balancer",
+      "sharedTags": [
+        "networking"
+      ]
+    },
+    {
+      "slug": "networking-tools-unpacked-linux-edition",
+      "sharedTags": [
+        "networking"
+      ]
+    }
+  ],
+  "aws-sso-eks-terminal-setup-guide": [
+    {
+      "slug": "consuming-recharge-payments-webhooks-through-aws-api-gateway",
+      "sharedTags": []
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": []
+    },
+    {
+      "slug": "Multi-stage-docker-builds",
+      "sharedTags": []
+    }
+  ],
+  "what-happens-when-you-type-a-url-in-the-browser": [
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": [
+        "networking",
+        "web"
+      ]
+    },
+    {
+      "slug": "understanding_rate_limiting_algos",
+      "sharedTags": [
+        "system design"
+      ]
+    },
+    {
+      "slug": "layer-4-vs-layer-7-load-balancer",
+      "sharedTags": [
+        "networking"
+      ]
+    }
+  ],
+  "understanding_rate_limiting_algos": [
+    {
+      "slug": "distributed-systems-explained",
+      "sharedTags": [
+        "distributed system",
+        "concepts"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "system-design"
+      ]
+    },
+    {
+      "slug": "cors",
+      "sharedTags": []
+    }
+  ],
+  "browser-enforced-security": [
+    {
+      "slug": "cors",
+      "sharedTags": [
+        "security"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": []
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": []
+    }
+  ],
+  "distributed-systems-explained": [
+    {
+      "slug": "understanding_rate_limiting_algos",
+      "sharedTags": [
+        "distributed system",
+        "concepts"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": []
+    },
+    {
+      "slug": "configuring-nginx",
+      "sharedTags": []
+    }
+  ],
+  "cors": [
+    {
+      "slug": "browser-enforced-security",
+      "sharedTags": [
+        "security"
+      ]
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": []
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": []
+    }
+  ],
+  "building-kubernetes-operator": [
+    {
+      "slug": "understanding-kubernetes-statefulsets",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    },
+    {
+      "slug": "kubernetes-networking-concepts",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    },
+    {
+      "slug": "helm-charts-basics",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    }
+  ],
+  "helm-charts-templating": [
+    {
+      "slug": "helm-charts-basics",
+      "sharedTags": [
+        "helm"
+      ]
+    },
+    {
+      "slug": "awk-guide",
+      "sharedTags": []
+    },
+    {
+      "slug": "building-kubernetes-operator",
+      "sharedTags": []
+    }
+  ],
+  "helm-charts-basics": [
+    {
+      "slug": "helm-charts-templating",
+      "sharedTags": [
+        "helm"
+      ]
+    },
+    {
+      "slug": "kubernetes-networking-concepts",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    },
+    {
+      "slug": "building-kubernetes-operator",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    }
+  ],
+  "understanding-kubernetes-statefulsets": [
+    {
+      "slug": "building-kubernetes-operator",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    },
+    {
+      "slug": "kubernetes-networking-concepts",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    },
+    {
+      "slug": "helm-charts-basics",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    }
+  ],
+  "configuring-nginx": [
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": []
+    },
+    {
+      "slug": "distributed-systems-explained",
+      "sharedTags": []
+    },
+    {
+      "slug": "understanding_rate_limiting_algos",
+      "sharedTags": []
+    }
+  ],
+  "linux-process-management": [
+    {
+      "slug": "networking-tools-unpacked-linux-edition",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "mastering-linux-services",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "awk-guide",
+      "sharedTags": [
+        "linux"
+      ]
+    }
+  ],
+  "mastering-linux-services": [
+    {
+      "slug": "linux-process-management",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "awk-guide",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "networking-tools-unpacked-linux-edition",
+      "sharedTags": [
+        "linux"
+      ]
+    }
+  ],
+  "managing-terraform-drift": [
+    {
+      "slug": "understanding-terraform-resource-blocks",
+      "sharedTags": [
+        "terraform"
+      ]
+    },
+    {
+      "slug": "mastering-linux-services",
+      "sharedTags": []
+    },
+    {
+      "slug": "dockerfile-best-practices",
+      "sharedTags": []
+    }
+  ],
+  "networking-tools-unpacked-linux-edition": [
+    {
+      "slug": "linux-process-management",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "mastering-linux-services",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": [
+        "networking"
+      ]
+    }
+  ],
+  "understanding-terraform-resource-blocks": [
+    {
+      "slug": "managing-terraform-drift",
+      "sharedTags": [
+        "terraform"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": []
+    },
+    {
+      "slug": "mastering-linux-services",
+      "sharedTags": []
+    }
+  ],
+  "ssl-lifecycle-components": [
+    {
+      "slug": "Multi-stage-docker-builds",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "quality-docker-starters-with-docker-init",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "dockerfile-best-practices",
+      "sharedTags": [
+        "docker"
+      ]
+    }
+  ],
+  "kubernetes-networking-concepts": [
+    {
+      "slug": "understanding-kubernetes-statefulsets",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    },
+    {
+      "slug": "building-kubernetes-operator",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    },
+    {
+      "slug": "helm-charts-basics",
+      "sharedTags": [
+        "kubernetes"
+      ]
+    }
+  ],
+  "layer-4-vs-layer-7-load-balancer": [
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "networking"
+      ]
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": [
+        "networking"
+      ]
+    },
+    {
+      "slug": "networking-tools-unpacked-linux-edition",
+      "sharedTags": [
+        "networking"
+      ]
+    }
+  ],
+  "git-rebase-and-merge": [
+    {
+      "slug": "understanding_rate_limiting_algos",
+      "sharedTags": []
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": []
+    },
+    {
+      "slug": "docker-compose-makes-life-easier",
+      "sharedTags": []
+    }
+  ],
+  "awk-guide": [
+    {
+      "slug": "mastering-linux-services",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "linux-process-management",
+      "sharedTags": [
+        "linux"
+      ]
+    },
+    {
+      "slug": "networking-tools-unpacked-linux-edition",
+      "sharedTags": [
+        "linux"
+      ]
+    }
+  ],
+  "create-deploy-utilize-custom-python-package": [
+    {
+      "slug": "diagram-as-code",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "subprocesses-in-python",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "load-testing-with-locust",
+      "sharedTags": [
+        "python"
+      ]
+    }
+  ],
+  "diagram-as-code": [
+    {
+      "slug": "create-deploy-utilize-custom-python-package",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "subprocesses-in-python",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "load-testing-with-locust",
+      "sharedTags": [
+        "python"
+      ]
+    }
+  ],
+  "quality-docker-starters-with-docker-init": [
+    {
+      "slug": "docker-compose-makes-life-easier",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "dockerfile-best-practices",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "Multi-stage-docker-builds",
+      "sharedTags": [
+        "docker"
+      ]
+    }
+  ],
+  "docker-compose-makes-life-easier": [
+    {
+      "slug": "dockerfile-best-practices",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "quality-docker-starters-with-docker-init",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "Multi-stage-docker-builds",
+      "sharedTags": [
+        "docker"
+      ]
+    }
+  ],
+  "subprocesses-in-python": [
+    {
+      "slug": "create-deploy-utilize-custom-python-package",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "diagram-as-code",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "load-testing-with-locust",
+      "sharedTags": [
+        "python"
+      ]
+    }
+  ],
+  "load-testing-with-locust": [
+    {
+      "slug": "diagram-as-code",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "subprocesses-in-python",
+      "sharedTags": [
+        "python"
+      ]
+    },
+    {
+      "slug": "create-deploy-utilize-custom-python-package",
+      "sharedTags": [
+        "python"
+      ]
+    }
+  ],
+  "consuming-recharge-payments-webhooks-through-aws-api-gateway": [
+    {
+      "slug": "aws-sso-eks-terminal-setup-guide",
+      "sharedTags": []
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": []
+    },
+    {
+      "slug": "understanding-kubernetes-statefulsets",
+      "sharedTags": []
+    }
+  ],
+  "Multi-stage-docker-builds": [
+    {
+      "slug": "dockerfile-best-practices",
+      "sharedTags": [
+        "docker",
+        "dockerfile"
+      ]
+    },
+    {
+      "slug": "quality-docker-starters-with-docker-init",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "ssl-lifecycle-components",
+      "sharedTags": [
+        "docker"
+      ]
+    }
+  ],
+  "dockerfile-best-practices": [
+    {
+      "slug": "Multi-stage-docker-builds",
+      "sharedTags": [
+        "docker",
+        "dockerfile"
+      ]
+    },
+    {
+      "slug": "docker-compose-makes-life-easier",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "quality-docker-starters-with-docker-init",
+      "sharedTags": [
+        "docker"
+      ]
+    }
+  ]
+}

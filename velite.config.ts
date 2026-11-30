@@ -12,6 +12,7 @@ import remarkMath from 'remark-math'
 import { visit } from 'unist-util-visit'
 import { defineCollection, defineConfig, s } from 'velite'
 import siteMetadata from './data/siteMetadata'
+import { buildRelatedGraph } from './lib/related'
 
 const root = process.cwd()
 const isProduction = process.env.NODE_ENV === 'production'
@@ -230,9 +231,11 @@ export default defineConfig({
     ],
   },
   prepare: ({ posts: allPosts }) => {
+    const publishedPosts = allPosts.filter((file) => !isProduction || file.draft !== true)
+
     const tagCount: Record<string, number> = {}
-    for (const file of allPosts) {
-      if (file.tags && (!isProduction || file.draft !== true)) {
+    for (const file of publishedPosts) {
+      if (file.tags) {
         for (const tag of file.tags) {
           const formattedTag = GithubSlugger.slug(tag)
           tagCount[formattedTag] = (tagCount[formattedTag] || 0) + 1
@@ -241,23 +244,24 @@ export default defineConfig({
     }
     writeFileSync('./app/tag-data.json', JSON.stringify(tagCount))
 
+    const relatedGraph = buildRelatedGraph(publishedPosts, 3)
+    writeFileSync('./app/related-data.json', JSON.stringify(relatedGraph, null, 2))
+
     if (
       siteMetadata?.search?.provider === 'kbar' &&
       siteMetadata.search.kbarConfig.searchDocumentsPath
     ) {
-      const sorted = [...allPosts]
-        .filter((p) => !isProduction || p.draft !== true)
+      const sorted = [...publishedPosts]
         .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
-        .map((post) => {
-          const entry = {
-            ...post,
-            headings: post.toc.map((t) => t.value),
-          } as Record<string, unknown>
-          delete entry.body
-          delete entry.structuredData
-          delete entry.toc
-          return entry
-        })
+        .map((post) => ({
+          path: post.path,
+          date: post.date,
+          title: post.title,
+          summary: post.summary,
+          tags: post.tags,
+          headings: post.toc.map((t) => t.value),
+          readingTime: post.readingTime?.text ? { text: post.readingTime.text } : undefined,
+        }))
 
       writeFileSync(
         `public/${siteMetadata.search.kbarConfig.searchDocumentsPath}`,

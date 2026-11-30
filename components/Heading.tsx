@@ -61,7 +61,7 @@ function createHeading(Tag: HeadingTag) {
             onClick={onAnchorClick}
             aria-label="Copy link to this section"
             title="Copy section link"
-            className="not-prose inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 font-mono text-sm font-medium text-gray-400 no-underline opacity-60 transition hover:text-primary-500 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-500 dark:hover:text-primary-400 sm:opacity-0 sm:group-hover:opacity-100"
+            className="not-prose inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 font-mono text-sm font-medium text-gray-400 no-underline opacity-60 transition hover:text-primary-500 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-500 dark:hover:text-primary-400 sm:opacity-0 sm:group-hover:opacity-100 print:hidden"
           >
             <span aria-hidden="true">#</span>
             {copied && (

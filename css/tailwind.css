@@ -65,3 +65,75 @@ article[data-text-size='large'] .reader-prose {
     max-width: 72ch;
   }
 }
+
+@media print {
+  @page {
+    margin: 1.5cm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    color-scheme: light !important;
+  }
+
+  .reader-grid {
+    display: block !important;
+  }
+
+  .reader-main {
+    max-width: 100% !important;
+  }
+
+  .reader-prose {
+    color: #111827 !important;
+    font-size: 11pt !important;
+    line-height: 1.65 !important;
+    padding-top: 1rem !important;
+  }
+
+  .reader-prose h1,
+  .reader-prose h2,
+  .reader-prose h3,
+  .reader-prose h4 {
+    color: #030712 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .reader-prose a {
+    color: #1d4ed8 !important;
+    text-decoration: underline;
+  }
+
+  .reader-prose pre,
+  .reader-prose .remark-code-title {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding-right: 1rem !important;
+  }
+
+  .reader-prose pre,
+  .reader-prose code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
+
+  .reader-prose pre .token {
+    color: inherit !important;
+  }
+
+  .reader-prose .code-highlight {
+    float: none !important;
+  }
+
+  .reader-prose pre,
+  .reader-prose blockquote,
+  .reader-prose table,
+  .reader-prose img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

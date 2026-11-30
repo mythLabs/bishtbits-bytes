@@ -1,5 +1,5 @@
 import { slug } from 'github-slugger'
-import { allCoreContent, sortPosts } from '@/lib/content'
+import { allCoreContent, sortPosts, toPostListItems } from '@/lib/content'
 import siteMetadata from '@/data/siteMetadata'
 import ListLayout from '@/layouts/ListLayoutWithTags'
 import { formatTag } from '@/components/Tag'
@@ -50,5 +50,5 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
     notFound()
   }
 
-  return <ListLayout posts={filteredPosts} title={formatTag(tag)} />
+  return <ListLayout posts={toPostListItems(filteredPosts)} title={formatTag(tag)} />
 }

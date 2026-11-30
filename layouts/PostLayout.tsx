@@ -1,12 +1,13 @@
 import { ReactNode } from 'react'
 import { CoreContent } from '@/lib/content'
+import type { RelatedPostSummary } from '@/lib/related'
 import type { Post, Author } from '#site/content'
 import TOCInline from '@/components/TOCInline'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
 import SectionContainer from '@/components/SectionContainer'
 import Image from '@/components/Image'
-import Tag from '@/components/Tag'
+import Tag, { formatTag } from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 import ReadingProgress from '@/components/ReadingProgress'
@@ -26,6 +27,8 @@ const postDateTemplate: Intl.DateTimeFormatOptions = {
 interface PostLink {
   path: string
   title: string
+  summary?: string
+  tags?: string[]
   readingTime?: { text?: string }
 }
 
@@ -34,7 +37,7 @@ interface LayoutProps {
   authorDetails: CoreContent<Author>[]
   next?: PostLink
   prev?: PostLink
-  related?: PostLink[]
+  related?: RelatedPostSummary[]
   children: ReactNode
 }
 
@@ -94,7 +97,7 @@ export default function PostLayout({
             </div>
           </header>
           <div className="reader-grid grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 dark:divide-gray-700 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0">
-            <dl className="reader-sidebar pb-10 pt-6 xl:border-b xl:border-gray-200 xl:pt-11 xl:dark:border-gray-700">
+            <dl className="reader-sidebar pb-10 pt-6 xl:border-b xl:border-gray-200 xl:pt-11 xl:dark:border-gray-700 print:hidden">
               <dt className="sr-only">Authors</dt>
               <dd>
                 <ul className="flex flex-wrap justify-center gap-4 sm:space-x-12 xl:block xl:space-x-0 xl:space-y-8">
@@ -134,7 +137,7 @@ export default function PostLayout({
             <div className="reader-main divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:row-span-2 xl:pb-0">
               <div className="reader-prose prose max-w-none pb-8 pt-6 text-base leading-[1.7] dark:prose-invert md:pt-10 md:text-[1.09375rem] md:leading-[1.75] [&>blockquote]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
                 {tocItems.length >= 3 && (
-                  <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800 xl:hidden">
+                  <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800 xl:hidden print:hidden">
                     <summary className="cursor-pointer select-none text-sm font-semibold text-gray-800 dark:text-gray-200">
                       Contents
                     </summary>
@@ -148,7 +151,7 @@ export default function PostLayout({
                 )}
                 {children}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-gray-700 dark:text-gray-300">
+              <div className="flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-gray-700 dark:text-gray-300 print:hidden">
                 <div className="flex items-center gap-3">
                   <CopyLinkButton />
                   <Link
@@ -165,42 +168,77 @@ export default function PostLayout({
                 )}
               </div>
               {(() => {
-                const suggestions =
-                  related && related.length > 0
-                    ? related.slice(0, 2)
-                    : [next, prev]
-                        .filter((item): item is PostLink => Boolean(item?.path))
-                        .slice(0, 2)
+                const suggestions: Array<PostLink & { sharedTags?: string[] }> = []
+                const seenPaths = new Set<string>()
+                for (const item of related || []) {
+                  if (suggestions.length >= 2) break
+                  if (!seenPaths.has(item.path)) {
+                    seenPaths.add(item.path)
+                    suggestions.push(item)
+                  }
+                }
+                for (const fallback of [next, prev]) {
+                  if (suggestions.length >= 2) break
+                  if (fallback?.path && !seenPaths.has(fallback.path)) {
+                    seenPaths.add(fallback.path)
+                    suggestions.push(fallback)
+                  }
+                }
                 if (suggestions.length === 0) return null
                 return (
-                  <section className="py-8">
+                  <section className="py-8 print:hidden">
                     <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gray-600 dark:text-gray-400">
                       Continue reading
                     </h2>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      {suggestions.map((item) => (
-                        <Link
-                          key={item.path}
-                          href={`/${item.path}`}
-                          className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50/70 p-4 transition hover:border-primary-500/50 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/50"
-                        >
-                          <span className="font-semibold leading-snug text-gray-900 group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400">
-                            {item.title}
-                          </span>
-                          <span className="mt-3 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                            <span>{item.readingTime?.text || 'Read article'}</span>
-                            <span className="transition-transform group-hover:translate-x-1">
-                              &rarr;
+                      {suggestions.map((item) => {
+                        const badgeTags =
+                          item.sharedTags && item.sharedTags.length > 0
+                            ? item.sharedTags.slice(0, 2)
+                            : (item.tags || []).slice(0, 2)
+                        return (
+                          <Link
+                            key={item.path}
+                            href={`/${item.path}`}
+                            className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50/70 p-4 transition hover:border-primary-500/50 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/50"
+                          >
+                            <div className="space-y-2">
+                              {badgeTags.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {badgeTags.map((tag) => (
+                                    <span
+                                      key={tag}
+                                      className="rounded-full bg-primary-500/10 px-2 py-0.5 text-[11px] font-medium text-primary-600 dark:text-primary-400"
+                                    >
+                                      {formatTag(tag)}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              <div className="font-display font-semibold leading-snug text-gray-900 group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400">
+                                {item.title}
+                              </div>
+                              {item.summary && (
+                                <p className="line-clamp-2 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+                                  {item.summary}
+                                </p>
+                              )}
+                            </div>
+                            <span className="mt-3 flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
+                              <span>{item.readingTime?.text || 'Read article'}</span>
+                              <span className="transition-transform group-hover:translate-x-1">
+                                &rarr;
+                              </span>
                             </span>
-                          </span>
-                        </Link>
-                      ))}
+                          </Link>
+                        )
+                      })}
                     </div>
                   </section>
                 )
               })()}
             </div>
-            <footer className="reader-sidebar">
+            <footer className="reader-sidebar print:hidden">
               <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pb-8 xl:pr-2">
                 <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:col-start-1 xl:row-start-2 xl:divide-y">
                   {tocItems.length >= 3 && (

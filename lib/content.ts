@@ -1,5 +1,14 @@
 export type CoreContent<T> = Omit<T, 'body'>
 
+export interface PostListItem {
+  path: string
+  date: string
+  title: string
+  summary?: string
+  tags: string[]
+  readingTime?: { text?: string }
+}
+
 /**
  * Sorts posts in descending order by date (newest first).
  */
@@ -26,6 +35,29 @@ export function allCoreContent<T extends { body?: unknown; draft?: boolean }>(
   return contents
     .filter((item) => !isProduction || item.draft !== true)
     .map((item) => coreContent(item))
+}
+
+/**
+ * Projects full post records into minimal list-card objects so client payloads stay tiny.
+ */
+export function toPostListItems(
+  posts: Array<{
+    path: string
+    date: string
+    title: string
+    summary?: string
+    tags?: string[]
+    readingTime?: { text?: string }
+  }>
+): PostListItem[] {
+  return posts.map((post) => ({
+    path: post.path,
+    date: post.date,
+    title: post.title,
+    summary: post.summary,
+    tags: post.tags || [],
+    readingTime: post.readingTime?.text ? { text: post.readingTime.text } : undefined,
+  }))
 }
 
 /**

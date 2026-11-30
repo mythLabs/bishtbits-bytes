@@ -1,5 +1,5 @@
 import ListLayout from '@/layouts/ListLayoutWithTags'
-import { allCoreContent, sortPosts } from '@/lib/content'
+import { allCoreContent, sortPosts, toPostListItems } from '@/lib/content'
 import { posts as allPosts } from '#site/content'
 import { genPageMetadata } from 'app/seo'
 
@@ -15,9 +15,8 @@ export const metadata = genPageMetadata({
 export default function BlogPage() {
   const posts = allCoreContent(sortPosts(allPosts))
   const pageNumber = 1
-  const initialDisplayPosts = posts.slice(
-    POSTS_PER_PAGE * (pageNumber - 1),
-    POSTS_PER_PAGE * pageNumber
+  const initialDisplayPosts = toPostListItems(
+    posts.slice(POSTS_PER_PAGE * (pageNumber - 1), POSTS_PER_PAGE * pageNumber)
   )
   const pagination = {
     currentPage: pageNumber,
@@ -26,8 +25,8 @@ export default function BlogPage() {
 
   return (
     <ListLayout
-      posts={posts}
-      initialDisplayPosts={initialDisplayPosts}
+      posts={initialDisplayPosts}
+      totalCount={posts.length}
       pagination={pagination}
       title="All Posts"
     />
