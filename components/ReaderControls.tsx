@@ -70,7 +70,7 @@ export default function ReaderControls() {
         onClick={onToggleTextSize}
         aria-pressed={textSize === 'large'}
         title={textSize === 'large' ? 'Switch to standard text size' : 'Increase reading text size'}
-        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-md border px-3 py-1.5 transition sm:min-h-0 ${
+        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 py-1.5 transition sm:min-h-0 ${
           textSize === 'large'
             ? 'border-primary-500/60 bg-primary-500/10 text-primary-600 dark:border-primary-400/60 dark:text-primary-400'
             : 'border-gray-200 bg-gray-100/70 text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-100'

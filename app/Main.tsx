@@ -21,7 +21,7 @@ export default function Home({ posts }) {
       <div>
         <div className="border-b border-gray-200 pb-8 pt-6 dark:border-gray-800">
           <div className="max-w-2xl space-y-3">
-            <p className="font-mono text-xs font-medium uppercase tracking-widest text-gray-500 dark:text-gray-400">
+            <p className="font-mono text-xs font-medium uppercase tracking-widest text-gray-600 dark:text-gray-400">
               Engineering Notes
             </p>
             <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">

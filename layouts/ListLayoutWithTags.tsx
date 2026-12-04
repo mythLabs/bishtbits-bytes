@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { slug } from 'github-slugger'
-import { PostListItem, formatDate, hasUpdatedDate } from '@/lib/content'
+import { PostListItem, formatDate, hasUpdatedDate, safeDecodeURI } from '@/lib/content'
 import { SearchIndexEntry, loadSearchIndex } from '@/lib/search-client'
 import Link from '@/components/Link'
 import Tag, { formatTag } from '@/components/Tag'
@@ -30,7 +30,10 @@ export default function ListLayoutWithTags({
 }: ListLayoutProps) {
   const pathname = usePathname()
   const [searchValue, setSearchValue] = useState('')
+  const [shouldLoadIndex, setShouldLoadIndex] = useState(false)
   const [indexedPosts, setIndexedPosts] = useState<SearchIndexEntry[] | null>(null)
+  const [isLoadingIndex, setIsLoadingIndex] = useState(false)
+  const [indexError, setIndexError] = useState(false)
   const tagCounts = tagData as Record<string, number>
   const sortedTopicTags = Object.keys(tagCounts)
     .filter((t) => tagCounts[t] >= 2)
@@ -40,20 +43,35 @@ export default function ListLayoutWithTags({
   const needsRemoteIndex = listTotal > posts.length
 
   useEffect(() => {
-    if (!needsRemoteIndex || indexedPosts || !searchValue.trim()) return
+    if (
+      !needsRemoteIndex ||
+      indexedPosts ||
+      indexError ||
+      (!shouldLoadIndex && !searchValue.trim())
+    )
+      return
 
     let cancelled = false
+    setIsLoadingIndex(true)
+    setIndexError(false)
     const searchPath = siteMetadata.search?.kbarConfig?.searchDocumentsPath
     loadSearchIndex(searchPath)
       .then((entries) => {
-        if (!cancelled) setIndexedPosts(entries)
+        if (!cancelled) {
+          setIndexedPosts(entries)
+        }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setIndexError(true)
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingIndex(false)
+      })
 
     return () => {
       cancelled = true
     }
-  }, [indexedPosts, needsRemoteIndex, searchValue])
+  }, [indexError, indexedPosts, needsRemoteIndex, searchValue, shouldLoadIndex])
 
   const trimmedQuery = searchValue.trim().toLowerCase()
   const searchPool: SearchIndexEntry[] = indexedPosts ?? posts
@@ -75,7 +93,7 @@ export default function ListLayoutWithTags({
   const searchedTotal = indexedPosts ? listTotal : posts.length
   const isBlogIndex = pathname === '/blog'
   const isAnyBlogRoute = pathname.startsWith('/blog')
-  const currentTagSlug = decodeURI((pathname.split('/tags/')[1] || '').replace(/\/$/, ''))
+  const currentTagSlug = safeDecodeURI((pathname.split('/tags/')[1] || '').replace(/\/$/, '')) ?? ''
 
   return (
     <div>
@@ -124,6 +142,7 @@ export default function ListLayoutWithTags({
                 type="text"
                 inputMode="search"
                 value={searchValue}
+                onFocus={() => setShouldLoadIndex(true)}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Filter posts by title, tag, or topic..."
                 className="block w-full rounded-lg border border-gray-200 bg-white/80 py-2 pl-9 pr-16 text-sm text-gray-900 placeholder-gray-500 transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-100 dark:placeholder-gray-400 dark:focus:border-primary-400 dark:focus:ring-primary-400"
@@ -141,14 +160,17 @@ export default function ListLayoutWithTags({
             </div>
             {trimmedQuery && (
               <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-                Showing {filteredPosts.length} of {searchedTotal}{' '}
-                {searchedTotal === 1 ? 'post' : 'posts'}
+                {needsRemoteIndex && !indexedPosts && isLoadingIndex
+                  ? `Searching all ${listTotal} posts…`
+                  : needsRemoteIndex && !indexedPosts && indexError
+                    ? `Showing ${filteredPosts.length} of ${posts.length} posts on this page (full search index unavailable)`
+                    : `Showing ${filteredPosts.length} of ${searchedTotal} ${searchedTotal === 1 ? 'post' : 'posts'}`}
               </p>
             )}
           </div>
         )}
 
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-2 sm:hidden">
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-2 md:hidden">
           <Link
             href="/blog"
             className={`shrink-0 rounded-md border px-3 py-1 text-xs font-medium ${
@@ -183,17 +205,21 @@ export default function ListLayoutWithTags({
           </Link>
         </div>
       </div>
-      <div className="flex sm:space-x-12 lg:space-x-16">
-        <div className="hidden h-full max-h-screen min-w-[260px] max-w-[260px] flex-wrap overflow-auto rounded bg-gray-50 pt-5 shadow-md dark:bg-gray-900/70 dark:shadow-gray-800/40 sm:flex">
+      <div className="flex md:space-x-8 lg:space-x-12 xl:space-x-16">
+        <div className="hidden h-full max-h-screen min-w-[230px] max-w-[230px] flex-wrap overflow-auto rounded bg-gray-50 pt-5 shadow-md dark:bg-gray-900/70 dark:shadow-gray-800/40 md:flex lg:min-w-[260px] lg:max-w-[260px]">
           <div className="w-full px-6 py-4">
             {isBlogIndex ? (
-              <h3 className="font-bold uppercase text-primary-500 dark:text-primary-400">
+              <h3 className="font-bold uppercase text-primary-600 dark:text-primary-400">
                 All Posts
               </h3>
             ) : (
               <Link
                 href="/blog"
-                className="font-bold uppercase text-gray-700 hover:text-primary-500 dark:text-gray-300 dark:hover:text-primary-400"
+                className={`font-bold uppercase ${
+                  isAnyBlogRoute
+                    ? 'text-primary-600 dark:text-primary-400'
+                    : 'text-gray-700 hover:text-primary-600 dark:text-gray-300 dark:hover:text-primary-400'
+                }`}
               >
                 All Posts
               </Link>

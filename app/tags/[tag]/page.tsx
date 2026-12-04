@@ -1,5 +1,5 @@
 import { slug } from 'github-slugger'
-import { allCoreContent, sortPosts, toPostListItems } from '@/lib/content'
+import { allCoreContent, safeDecodeURI, sortPosts, toPostListItems } from '@/lib/content'
 import siteMetadata from '@/data/siteMetadata'
 import ListLayout from '@/layouts/ListLayoutWithTags'
 import { formatTag } from '@/components/Tag'
@@ -15,9 +15,9 @@ export async function generateMetadata({
   params: Promise<{ tag: string }>
 }): Promise<Metadata> {
   const { tag: rawTag } = await params
-  const tag = decodeURI(rawTag)
-  const postCount = (tagData as Record<string, number>)[tag] || 0
-  if (postCount === 0) {
+  const tag = safeDecodeURI(rawTag)
+  const postCount = tag ? (tagData as Record<string, number>)[tag] || 0 : 0
+  if (!tag || postCount === 0) {
     return {}
   }
 
@@ -54,7 +54,10 @@ export const generateStaticParams = async () => {
 
 export default async function TagPage({ params }: { params: Promise<{ tag: string }> }) {
   const { tag: rawTag } = await params
-  const tag = decodeURI(rawTag)
+  const tag = safeDecodeURI(rawTag)
+  if (!tag) {
+    notFound()
+  }
   const filteredPosts = allCoreContent(
     sortPosts(allPosts.filter((post) => post.tags && post.tags.map((t) => slug(t)).includes(tag)))
   )

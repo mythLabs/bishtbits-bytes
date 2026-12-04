@@ -17,7 +17,7 @@ export default function Footer() {
             RSS
           </Link>
         </div>
-        <div className="mb-2 flex flex-wrap justify-center gap-x-2 text-sm text-gray-500 dark:text-gray-400">
+        <div className="mb-2 flex flex-wrap justify-center gap-x-2 text-sm text-gray-600 dark:text-gray-400">
           <div>{siteMetadata.author}</div>
           <div>{` • `}</div>
           <div>{`© ${new Date().getFullYear()}`}</div>

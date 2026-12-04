@@ -71,6 +71,17 @@ export function hasUpdatedDate(date: string, lastmod?: string): lastmod is strin
 }
 
 /**
+ * Decodes a URI string safely, returning null when percent-encoding is malformed.
+ */
+export function safeDecodeURI(value: string): string | null {
+  try {
+    return decodeURI(value)
+  } catch {
+    return null
+  }
+}
+
+/**
  * Formats an ISO date string into a localized human-readable date (pinned to UTC to avoid off-by-one shifts).
  */
 export function formatDate(

@@ -66,7 +66,7 @@ export default async function Image() {
         </div>
         <div
           style={{
-            color: '#9ca3af',
+            color: '#a8a29e',
             fontSize: '28px',
             lineHeight: 1.45,
           }}
@@ -81,7 +81,7 @@ export default async function Image() {
             <div
               key={topic}
               style={{
-                color: '#d1d5db',
+                color: '#e7e5e4',
                 backgroundColor: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.14)',
                 borderRadius: '6px',
@@ -94,7 +94,7 @@ export default async function Image() {
             </div>
           ))}
         </div>
-        <span style={{ color: '#6b7280', fontSize: '22px', fontWeight: 500 }}>
+        <span style={{ color: '#78716c', fontSize: '22px', fontWeight: 500 }}>
           amitbrewscode.in
         </span>
       </div>

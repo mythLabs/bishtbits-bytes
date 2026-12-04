@@ -48,7 +48,7 @@ function RenderResults() {
         <div>
           {typeof item === 'string' ? (
             <div className="pt-3">
-              <div className="block border-t border-gray-100 px-4 pb-2 pt-6 text-xs font-semibold uppercase text-primary-600 dark:border-gray-800">
+              <div className="block border-t border-gray-100 px-4 pb-2 pt-6 text-xs font-semibold uppercase text-primary-600 dark:border-gray-800 dark:text-primary-400">
                 {item}
               </div>
             </div>
@@ -82,7 +82,9 @@ function RenderResults() {
                     <kbd
                       key={sc}
                       className={`flex h-7 w-6 items-center justify-center rounded border text-xs font-medium ${
-                        active ? 'border-gray-200 text-gray-200' : 'border-gray-400 text-gray-400'
+                        active
+                          ? 'border-gray-200 text-gray-200'
+                          : 'border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-300'
                       }`}
                     >
                       {sc}
@@ -214,11 +216,11 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
     <KBarPortal>
       <KBarPositioner className="z-50 overflow-y-auto bg-gray-300/50 !p-4 !pt-[max(2rem,10vh)] backdrop-blur backdrop-filter dark:bg-black/50">
         <KBarAnimator className="w-full max-w-xl">
-          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-900">
+          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-[#faf9f6] dark:border-gray-800 dark:bg-gray-900">
             <div className="flex items-center space-x-3 p-4">
               <span className="block w-5 shrink-0">
                 <svg
-                  className="text-gray-400 dark:text-gray-300"
+                  className="text-gray-500 dark:text-gray-300"
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -235,7 +237,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
               </span>
               <KBarSearch
                 defaultPlaceholder="Search articles & topics..."
-                className="h-8 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-500"
+                className="h-8 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-500 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-400"
               />
               <button
                 type="button"

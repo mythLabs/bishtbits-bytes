@@ -183,6 +183,10 @@ article[data-text-size='large'] .reader-prose {
     padding-right: 1rem !important;
   }
 
+  .prose .codeblock-pre {
+    border: none !important;
+  }
+
   .prose .remark-code-title {
     border-bottom: none !important;
   }

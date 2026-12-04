@@ -51,8 +51,10 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
 
     const updateActiveHeading = () => {
       rafRef.current = null
+      const docHeight = document.documentElement.scrollHeight
+      const isScrollable = docHeight > window.innerHeight + 24
       const nearBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24
+        isScrollable && window.scrollY > 0 && window.innerHeight + window.scrollY >= docHeight - 24
       if (nearBottom) {
         const lastId = headingEls[headingEls.length - 1].id
         setActiveId((prev) => (prev === lastId ? prev : lastId))

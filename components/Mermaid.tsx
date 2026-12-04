@@ -10,6 +10,13 @@ interface MermaidProps {
 }
 
 const svgCache = new Map<string, string>()
+let renderQueue: Promise<unknown> = Promise.resolve()
+
+function enqueueMermaidRender<T>(task: () => Promise<T>): Promise<T> {
+  const next = renderQueue.then(task, task)
+  renderQueue = next.catch(() => {})
+  return next
+}
 
 function DiagramHeader({
   title,
@@ -54,6 +61,7 @@ export default function Mermaid({ chart, title }: MermaidProps) {
   const rawId = useId()
   const diagramId = `mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const { resolvedTheme } = useTheme()
+  const themeReady = resolvedTheme === 'light' || resolvedTheme === 'dark'
   const mermaidTheme = resolvedTheme === 'dark' ? 'dark' : 'default'
   const trimmedChart = chart.trim()
   const cacheKey = `${mermaidTheme}:${trimmedChart}`
@@ -108,7 +116,7 @@ export default function Mermaid({ chart, title }: MermaidProps) {
   }, [shouldRender])
 
   useEffect(() => {
-    if (!shouldRender) return
+    if (!shouldRender || !themeReady) return
 
     const cached = svgCache.get(cacheKey)
     if (cached) {
@@ -121,41 +129,44 @@ export default function Mermaid({ chart, title }: MermaidProps) {
 
     async function renderDiagram() {
       try {
-        const mermaid = (await import('mermaid')).default
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: mermaidTheme === 'dark' ? 'dark' : 'base',
-          themeVariables:
-            mermaidTheme === 'dark'
-              ? {
-                  background: '#1c1917',
-                  primaryColor: '#292524',
-                  primaryBorderColor: '#57534e',
-                  primaryTextColor: '#f5f5f4',
-                  lineColor: '#a8a29e',
-                  edgeLabelBackground: '#1c1917',
-                }
-              : {
-                  background: '#fcfbf8',
-                  primaryColor: '#f5efe6',
-                  primaryBorderColor: '#a8a29e',
-                  primaryTextColor: '#1c1917',
-                  lineColor: '#78716c',
-                  secondaryColor: '#fef3c7',
-                  tertiaryColor: '#faf9f6',
-                  actorBkg: '#f5efe6',
-                  actorBorder: '#a8a29e',
-                  actorTextColor: '#1c1917',
-                  signalColor: '#57534e',
-                  signalTextColor: '#1c1917',
-                  noteBkgColor: '#fef3c7',
-                  noteBorderColor: '#d97706',
-                  noteTextColor: '#1c1917',
-                  edgeLabelBackground: '#fcfbf8',
-                },
-          securityLevel: 'strict',
+        const renderedSvg = await enqueueMermaidRender(async () => {
+          const mermaid = (await import('mermaid')).default
+          mermaid.initialize({
+            startOnLoad: false,
+            theme: mermaidTheme === 'dark' ? 'dark' : 'base',
+            themeVariables:
+              mermaidTheme === 'dark'
+                ? {
+                    background: '#1c1917',
+                    primaryColor: '#292524',
+                    primaryBorderColor: '#57534e',
+                    primaryTextColor: '#f5f5f4',
+                    lineColor: '#a8a29e',
+                    edgeLabelBackground: '#1c1917',
+                  }
+                : {
+                    background: '#fcfbf8',
+                    primaryColor: '#f5efe6',
+                    primaryBorderColor: '#a8a29e',
+                    primaryTextColor: '#1c1917',
+                    lineColor: '#78716c',
+                    secondaryColor: '#fef3c7',
+                    tertiaryColor: '#faf9f6',
+                    actorBkg: '#f5efe6',
+                    actorBorder: '#a8a29e',
+                    actorTextColor: '#1c1917',
+                    signalColor: '#57534e',
+                    signalTextColor: '#1c1917',
+                    noteBkgColor: '#fef3c7',
+                    noteBorderColor: '#d97706',
+                    noteTextColor: '#1c1917',
+                    edgeLabelBackground: '#fcfbf8',
+                  },
+            securityLevel: 'strict',
+          })
+          const { svg: output } = await mermaid.render(`${diagramId}-${mermaidTheme}`, trimmedChart)
+          return output
         })
-        const { svg: renderedSvg } = await mermaid.render(diagramId, trimmedChart)
         svgCache.set(cacheKey, renderedSvg)
         if (!cancelled) {
           setSvgState({ key: cacheKey, html: renderedSvg })
@@ -172,7 +183,7 @@ export default function Mermaid({ chart, title }: MermaidProps) {
     return () => {
       cancelled = true
     }
-  }, [cacheKey, diagramId, mermaidTheme, shouldRender, trimmedChart])
+  }, [cacheKey, diagramId, mermaidTheme, shouldRender, themeReady, trimmedChart])
 
   if (error) {
     return (
@@ -202,18 +213,21 @@ export default function Mermaid({ chart, title }: MermaidProps) {
   }
 
   return (
-    <div className="my-6 overflow-hidden rounded-lg border border-gray-200 bg-[#fcfbf8] dark:border-gray-800 dark:bg-gray-900/70">
+    <div
+      data-mermaid-theme={mermaidTheme}
+      className="mermaid-card my-6 overflow-hidden rounded-lg border border-gray-200 bg-[#fcfbf8] dark:border-gray-800 dark:bg-gray-900/70"
+    >
       <DiagramHeader title={title} copied={copied} onCopy={onCopySource} />
       <Lightbox
         label={title ? `Zoom diagram: ${title}` : 'Zoom diagram'}
         modalCaption={title}
-        buttonClassName="mermaid-card flex w-full flex-col items-stretch rounded-none border-0 bg-transparent"
+        buttonClassName="flex w-full flex-col items-stretch rounded-none border-0 bg-transparent"
         modalBoxClassName="w-full max-w-5xl p-6"
         renderModalContent={() => (
           <div className="space-y-2">
             <div
               data-mermaid-theme={mermaidTheme}
-              className="flex min-h-[240px] w-full items-center justify-start overflow-auto p-2 sm:justify-center sm:p-0 [&_svg]:max-h-[74vh] [&_svg]:min-w-[600px] sm:[&_svg]:w-full sm:[&_svg]:min-w-0"
+              className="flex min-h-[240px] w-full items-center justify-start overflow-auto p-2 sm:justify-center sm:p-0 [&_svg]:h-auto [&_svg]:max-h-[74vh] [&_svg]:min-w-[480px] sm:[&_svg]:min-w-0 sm:[&_svg]:max-w-full"
               dangerouslySetInnerHTML={{ __html: svg }}
             />
             <p className="text-center font-mono text-[11px] text-gray-500 dark:text-gray-400 sm:hidden">

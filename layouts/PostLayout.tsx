@@ -99,7 +99,7 @@ export default function PostLayout({
                           width={38}
                           height={38}
                           alt={author.name}
-                          className="h-10 w-10 rounded-full"
+                          className="h-10 w-10 rounded-full object-cover"
                         />
                       )}
                       <dl className="whitespace-nowrap text-sm font-medium leading-5">
@@ -252,7 +252,7 @@ export default function PostLayout({
                 <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:col-start-1 xl:row-start-2 xl:divide-y">
                   {tocItems.length >= 3 && (
                     <div className="hidden py-4 xl:block xl:py-8">
-                      <h2 className="mb-3 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      <h2 className="mb-3 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
                         Contents
                       </h2>
                       <TableOfContents items={tocItems} />
@@ -260,7 +260,7 @@ export default function PostLayout({
                   )}
                   {tags && tags.length > 0 && (
                     <div className="py-4 xl:py-8">
-                      <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      <h2 className="text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
                         Tags
                       </h2>
                       <div className="flex flex-wrap gap-2 pt-2">
@@ -274,7 +274,7 @@ export default function PostLayout({
                     <div className="flex flex-col gap-6 py-4 sm:flex-row sm:justify-between xl:block xl:space-y-8 xl:py-8">
                       {prev && prev.path && (
                         <div>
-                          <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                          <h2 className="text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
                             Previous Article
                           </h2>
                           <div className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
@@ -284,7 +284,7 @@ export default function PostLayout({
                       )}
                       {next && next.path && (
                         <div>
-                          <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                          <h2 className="text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
                             Next Article
                           </h2>
                           <div className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300">
@@ -296,7 +296,7 @@ export default function PostLayout({
                   )}
                   {related && related.length > 0 && (
                     <div className="py-4 xl:py-8">
-                      <h2 className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      <h2 className="text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
                         Related
                       </h2>
                       <ul className="mt-2 space-y-2">

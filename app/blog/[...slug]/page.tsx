@@ -3,7 +3,7 @@ import 'css/prism.css'
 import { components } from '@/components/MDXComponents'
 import KatexStyles from '@/components/KatexStyles'
 import MDXContent from '@/components/MDXContent'
-import { sortPosts, coreContent, allCoreContent } from '@/lib/content'
+import { sortPosts, coreContent, allCoreContent, safeDecodeURI } from '@/lib/content'
 import type { RelatedGraph, RelatedPostSummary } from '@/lib/related'
 import relatedData from 'app/related-data.json'
 import { posts as allPosts, authors as allAuthors } from '#site/content'
@@ -48,8 +48,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string[] }>
 }): Promise<Metadata | undefined> {
   const { slug: slugParts } = await params
-  const slug = decodeURI(slugParts.join('/'))
-  const post = corePostBySlug.get(slug)
+  const slug = safeDecodeURI(slugParts.join('/'))
+  const post = slug ? corePostBySlug.get(slug) : undefined
   if (!post) {
     return
   }
@@ -115,9 +115,9 @@ export const generateStaticParams = async () => {
 
 export default async function Page({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug: slugParts } = await params
-  const slug = decodeURI(slugParts.join('/'))
-  const postIndex = postIndexBySlug.get(slug)
-  if (postIndex === undefined) {
+  const slug = safeDecodeURI(slugParts.join('/'))
+  const postIndex = slug ? postIndexBySlug.get(slug) : undefined
+  if (!slug || postIndex === undefined) {
     return notFound()
   }
 
@@ -201,7 +201,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
   const MinimalLayout = resolvedLayoutName === 'PostSimple' ? PostSimple : PostBanner
   const mdxContent = <MDXContent code={post.body} components={components} toc={post.toc} />
 
-  const hasMath = post.body.includes('katex')
+  const hasMath = /className:"[^"]*\bkatex\b/.test(post.body)
 
   return (
     <>

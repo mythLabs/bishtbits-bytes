@@ -131,7 +131,7 @@ export default function CodeBlock({ language = null, title = null, children }: C
       <div className="relative">
         <pre
           ref={preRef}
-          className={`!my-0 !rounded-none !border-0 ${
+          className={`codeblock-pre !my-0 !rounded-none !border-0 ${
             wrapped
               ? '!whitespace-pre-wrap !break-words [&_.code-highlight]:!float-none [&_code]:!whitespace-pre-wrap [&_code]:!break-words'
               : ''

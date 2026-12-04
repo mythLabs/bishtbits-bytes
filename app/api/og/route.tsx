@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
           <span>{siteMetadata.headerTitle}</span>
         </div>
         {readingTime && (
-          <span style={{ fontSize: 22, color: '#9ca3af', fontWeight: 500 }}>{readingTime}</span>
+          <span style={{ fontSize: 22, color: '#a8a29e', fontWeight: 500 }}>{readingTime}</span>
         )}
       </div>
 
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
             style={{
               fontSize: 24,
               lineHeight: 1.4,
-              color: '#9ca3af',
+              color: '#a8a29e',
               fontWeight: 500,
             }}
           >
@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
               style={{
                 backgroundColor: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: '#d1d5db',
+                color: '#e7e5e4',
                 padding: '6px 14px',
                 borderRadius: 6,
                 fontSize: 20,
@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
             </span>
           ))}
         </div>
-        <span style={{ fontSize: 22, color: '#6b7280', fontWeight: 500, flexShrink: 0 }}>
+        <span style={{ fontSize: 22, color: '#78716c', fontWeight: 500, flexShrink: 0 }}>
           amitbrewscode.in
         </span>
       </div>
