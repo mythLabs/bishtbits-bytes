@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactNode, useEffect, useRef, useState } from 'react'
+import { ReactNode, RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 interface LightboxProps {
@@ -9,7 +9,11 @@ interface LightboxProps {
   modalCaption?: string
   buttonClassName?: string
   modalBoxClassName?: string
-  children: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  returnFocusRef?: RefObject<HTMLElement | null>
+  hideTrigger?: boolean
+  children?: ReactNode
   renderModalContent: () => ReactNode
 }
 
@@ -22,10 +26,24 @@ export default function Lightbox({
   modalCaption,
   buttonClassName = '',
   modalBoxClassName = 'w-fit max-w-5xl',
+  open,
+  onOpenChange,
+  returnFocusRef,
+  hideTrigger = false,
   children,
   renderModalContent,
 }: LightboxProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const isControlled = open !== undefined
+  const isOpen = isControlled ? open : uncontrolledOpen
+  const setIsOpen = useCallback(
+    (next: boolean) => {
+      if (!isControlled) setUncontrolledOpen(next)
+      onOpenChange?.(next)
+    },
+    [isControlled, onOpenChange]
+  )
+
   const triggerRef = useRef<HTMLButtonElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -35,7 +53,7 @@ export default function Lightbox({
     if (!isOpen) {
       if (wasOpenRef.current) {
         wasOpenRef.current = false
-        triggerRef.current?.focus()
+        ;(returnFocusRef?.current ?? triggerRef.current)?.focus()
       }
       return
     }
@@ -81,25 +99,27 @@ export default function Lightbox({
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [isOpen])
+  }, [isOpen, returnFocusRef, setIsOpen])
 
   const baseBorder = buttonClassName.includes('border-') ? '' : 'border-transparent'
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label={label}
-        aria-haspopup="dialog"
-        className={`group relative cursor-zoom-in overflow-hidden rounded-lg border ${baseBorder} text-left transition hover:border-primary-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${buttonClassName}`.trim()}
-      >
-        {children}
-        <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md bg-gray-950/75 px-2 py-1 text-[11px] font-medium text-gray-100 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 print:hidden">
-          {hintText}
-        </span>
-      </button>
+      {!hideTrigger && (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-label={label}
+          aria-haspopup="dialog"
+          className={`group relative cursor-zoom-in overflow-hidden rounded-lg border ${baseBorder} text-left transition hover:border-primary-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${buttonClassName}`.trim()}
+        >
+          {children}
+          <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md bg-gray-950/75 px-2 py-1 text-[11px] font-medium text-gray-100 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 print:hidden">
+            {hintText}
+          </span>
+        </button>
+      )}
 
       {isOpen &&
         typeof document !== 'undefined' &&
