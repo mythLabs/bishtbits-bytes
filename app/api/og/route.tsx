@@ -28,8 +28,8 @@ export async function GET(req: NextRequest) {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        backgroundColor: '#0d1117',
-        color: '#f3f4f6',
+        backgroundColor: '#141210',
+        color: '#f5f5f4',
         padding: '64px 72px',
         fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
       }}
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
           alignItems: 'center',
           justifyContent: 'space-between',
           fontSize: 28,
-          color: '#7cc4f0',
+          color: '#efc084',
           fontWeight: 700,
         }}
       >
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
             alt=""
             style={{
               borderRadius: '11px',
-              border: '1px solid rgba(124, 196, 240, 0.5)',
+              border: '1px solid rgba(222, 155, 82, 0.45)',
             }}
           />
           <span>{siteMetadata.headerTitle}</span>

@@ -121,7 +121,8 @@ export default function ListLayoutWithTags({
               </svg>
               <input
                 id="blog-filter-input"
-                type="search"
+                type="text"
+                inputMode="search"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder="Filter posts by title, tag, or topic..."

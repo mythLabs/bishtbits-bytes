@@ -27,19 +27,19 @@ module.exports = {
       },
       colors: {
         primary: {
-          300: '#7cc4f0',
-          400: '#4aa3df',
-          500: '#2970a0',
-          600: '#256590',
+          300: '#efc084',
+          400: '#de9b52',
+          500: '#9a4d17',
+          600: '#7c3c10',
         },
-        gray: colors.gray,
+        gray: colors.stone,
       },
       typography: ({ theme }) => ({
         DEFAULT: {
           css: {
-            '--tw-prose-body': '#2d333b',
+            '--tw-prose-body': '#292524',
             '--tw-prose-headings': theme('colors.gray.900'),
-            '--tw-prose-pre-bg': '#161b22',
+            '--tw-prose-pre-bg': '#1c1917',
             p: {
               marginTop: '1.35em',
               marginBottom: '1.35em',
@@ -75,9 +75,9 @@ module.exports = {
             },
             blockquote: {
               fontStyle: 'normal',
-              color: '#374151',
+              color: theme('colors.gray.700'),
               borderLeftColor: theme('colors.primary.500'),
-              backgroundColor: 'rgb(41 112 160 / 0.05)',
+              backgroundColor: 'rgb(154 77 23 / 0.06)',
               padding: '0.75rem 1rem',
               borderRadius: '0 0.5rem 0.5rem 0',
             },
@@ -142,7 +142,7 @@ module.exports = {
           css: {
             '--tw-prose-invert-body': theme('colors.gray.300'),
             '--tw-prose-invert-headings': theme('colors.gray.100'),
-            '--tw-prose-invert-pre-bg': '#161b22',
+            '--tw-prose-invert-pre-bg': '#1c1917',
             a: {
               color: theme('colors.primary.400'),
               '&:hover': {
@@ -156,7 +156,7 @@ module.exports = {
             blockquote: {
               color: theme('colors.gray.300'),
               borderLeftColor: theme('colors.primary.400'),
-              backgroundColor: 'rgb(74 163 223 / 0.08)',
+              backgroundColor: 'rgb(222 155 82 / 0.09)',
             },
             hr: {
               borderColor: theme('colors.gray.800'),
@@ -170,11 +170,11 @@ module.exports = {
               color: theme('colors.primary.300'),
             },
             'thead th': {
-              backgroundColor: 'rgb(22 27 34 / 0.9)',
+              backgroundColor: 'rgb(28 25 23 / 0.9)',
               borderBottomColor: theme('colors.gray.700'),
             },
             'tbody tr:nth-child(even)': {
-              backgroundColor: 'rgb(22 27 34 / 0.45)',
+              backgroundColor: 'rgb(28 25 23 / 0.45)',
             },
           },
         },

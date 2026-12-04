@@ -10,14 +10,17 @@ const TableWrapper = ({ children, ...rest }: TableHTMLAttributes<HTMLTableElemen
   return (
     <div className="relative my-6">
       <div ref={scrollRef} className="w-full overflow-x-auto">
-        <table className="!my-0" {...rest}>
+        <table
+          className="!my-0 [&_td]:min-w-[9rem] [&_td_code]:whitespace-nowrap [&_th]:whitespace-nowrap"
+          {...rest}
+        >
           {children}
         </table>
       </div>
       {canScrollRight && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#faf9f6] to-transparent dark:from-[#0d1117] print:hidden"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#faf9f6] to-transparent dark:from-[#141210] print:hidden"
         />
       )}
     </div>

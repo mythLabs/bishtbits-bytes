@@ -9,32 +9,32 @@ const IMAGES_DIR = path.join(PUBLIC_DIR, 'static', 'images')
 
 const INNER_ARTWORK = `
   <path d="M21 26.5 C17.8 21.5 24.2 18.5 21 12.5" stroke="url(#steamGrad)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M32.5 26.5 C29.3 21.5 35.7 18.5 32.5 12.5" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-  <path d="M26 12.5 H27.5" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="21" cy="12.5" r="3.4" fill="#bae6fd"/>
-  <circle cx="32.5" cy="12.5" r="3.4" fill="#38bdf8"/>
-  <circle cx="32.5" cy="12.5" r="1.4" fill="#e0f2fe"/>
-  <path d="M14 31.5 H39.5 V45 C39.5 50.8 34.7 54.5 26.75 54.5 C18.8 54.5 14 50.8 14 45 Z" fill="#ffffff"/>
-  <path d="M39.5 35.2 H44.8 C47.7 35.2 49.5 37.1 49.5 39.9 V42.8 C49.5 45.6 47.7 47.5 44.8 47.5 H39.5" stroke="#38bdf8" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="20" y="38.5" width="13.5" height="2.8" rx="1.4" fill="#0f233a"/>
-  <rect x="22.5" y="44.3" width="8.5" height="2.8" rx="1.4" fill="#0284c7"/>
+  <path d="M32.5 26.5 C29.3 21.5 35.7 18.5 32.5 12.5" stroke="#de9b52" stroke-width="3" stroke-linecap="round"/>
+  <path d="M26 12.5 H27.5" stroke="#fde6c4" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="21" cy="12.5" r="3.4" fill="#fde6c4"/>
+  <circle cx="32.5" cy="12.5" r="3.4" fill="#de9b52"/>
+  <circle cx="32.5" cy="12.5" r="1.4" fill="#fffbeb"/>
+  <path d="M14 31.5 H39.5 V45 C39.5 50.8 34.7 54.5 26.75 54.5 C18.8 54.5 14 50.8 14 45 Z" fill="#faf6f0"/>
+  <path d="M39.5 35.2 H44.8 C47.7 35.2 49.5 37.1 49.5 39.9 V42.8 C49.5 45.6 47.7 47.5 44.8 47.5 H39.5" stroke="#de9b52" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="20" y="38.5" width="13.5" height="2.8" rx="1.4" fill="#2b160a"/>
+  <rect x="22.5" y="44.3" width="8.5" height="2.8" rx="1.4" fill="#b4692c"/>
 `
 
 const SHARED_DEFS = `
   <defs>
     <linearGradient id="bgGrad" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1e3c5e"/>
-      <stop offset="55%" stop-color="#11243b"/>
-      <stop offset="100%" stop-color="#08121e"/>
+      <stop offset="0%" stop-color="#4a2511"/>
+      <stop offset="55%" stop-color="#2b160a"/>
+      <stop offset="100%" stop-color="#170c06"/>
     </linearGradient>
     <radialGradient id="glowGrad" cx="29" cy="26" r="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
-      <stop offset="65%" stop-color="#0ea5e9" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#08121e" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#de9b52" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#b4692c" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#170c06" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="steamGrad" x1="20" y1="28" x2="35" y2="10" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#bae6fd"/>
+      <stop offset="0%" stop-color="#de9b52"/>
+      <stop offset="100%" stop-color="#fde6c4"/>
     </linearGradient>
   </defs>
 `
@@ -43,7 +43,7 @@ const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fi
 ${SHARED_DEFS}
   <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#bgGrad)"/>
   <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#glowGrad)"/>
-  <rect x="1.75" y="1.75" width="60.5" height="60.5" rx="14.25" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>
+  <rect x="1.75" y="1.75" width="60.5" height="60.5" rx="14.25" stroke="#de9b52" stroke-opacity="0.5" stroke-width="1.5"/>
 ${INNER_ARTWORK}
 </svg>
 `
@@ -80,9 +80,9 @@ const SAFARI_PINNED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 
 function buildWordmarkSvg({ theme }) {
   const isDark = theme === 'dark'
-  const titleColor = isDark ? '#f8fafc' : '#0f172a'
-  const subtitleColor = isDark ? '#7cc4f0' : '#2970a0'
-  const rimStroke = isDark ? '#7cc4f0' : '#2970a0'
+  const titleColor = isDark ? '#f5f5f4' : '#1c1917'
+  const subtitleColor = isDark ? '#efc084' : '#9a4d17'
+  const rimStroke = isDark ? '#de9b52' : '#9a4d17'
   const rimOpacity = isDark ? '0.6' : '0.45'
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 80" width="440" height="80" fill="none">
@@ -102,27 +102,27 @@ ${INNER_ARTWORK}
 const SOCIAL_BANNER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
   <defs>
     <linearGradient id="bannerBg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#030712"/>
-      <stop offset="55%" stop-color="#0d1117"/>
-      <stop offset="100%" stop-color="#111f33"/>
+      <stop offset="0%" stop-color="#141210"/>
+      <stop offset="55%" stop-color="#1c1917"/>
+      <stop offset="100%" stop-color="#292524"/>
     </linearGradient>
     <radialGradient id="bannerGlow" cx="930" cy="240" r="360" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#0d1117" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#de9b52" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#141210" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="bgGrad" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1e3c5e"/>
-      <stop offset="55%" stop-color="#11243b"/>
-      <stop offset="100%" stop-color="#08121e"/>
+      <stop offset="0%" stop-color="#4a2511"/>
+      <stop offset="55%" stop-color="#2b160a"/>
+      <stop offset="100%" stop-color="#170c06"/>
     </linearGradient>
     <radialGradient id="glowGrad" cx="29" cy="26" r="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
-      <stop offset="65%" stop-color="#0ea5e9" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#08121e" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#de9b52" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#b4692c" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#170c06" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="steamGrad" x1="20" y1="28" x2="35" y2="10" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#bae6fd"/>
+      <stop offset="0%" stop-color="#de9b52"/>
+      <stop offset="100%" stop-color="#fde6c4"/>
     </linearGradient>
   </defs>
 
@@ -130,41 +130,41 @@ const SOCIAL_BANNER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
   <rect width="1200" height="630" fill="url(#bannerGlow)"/>
 
   <!-- Subtle architectural grid accents -->
-  <path d="M0 156 H1200 M0 474 H1200 M760 0 V630" stroke="#38bdf8" stroke-opacity="0.06" stroke-width="1"/>
+  <path d="M0 156 H1200 M0 474 H1200 M760 0 V630" stroke="#de9b52" stroke-opacity="0.07" stroke-width="1"/>
 
   <!-- Top left brand lockup -->
   <g transform="translate(72 64) scale(0.875)">
     <rect x="0" y="0" width="64" height="64" rx="15" fill="url(#bgGrad)"/>
     <rect x="0" y="0" width="64" height="64" rx="15" fill="url(#glowGrad)"/>
 ${INNER_ARTWORK}
-    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="#7cc4f0" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="#efc084" stroke-opacity="0.55" stroke-width="1.5"/>
   </g>
-  <text x="148" y="102" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" fill="#7cc4f0">Amit.Brews.Code</text>
+  <text x="148" y="102" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" fill="#efc084">Amit.Brews.Code</text>
 
   <!-- Main headline -->
-  <text x="72" y="255" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.5" fill="#ffffff">Think in systems,</text>
-  <text x="72" y="326" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.5" fill="#ffffff">not syntax.</text>
-  <text x="72" y="388" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="26" font-weight="500" fill="#9ca3af">Concepts over code. Ideas over implementations.</text>
+  <text x="72" y="255" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.5" fill="#f5f5f4">Think in systems,</text>
+  <text x="72" y="326" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.5" fill="#de9b52">not syntax.</text>
+  <text x="72" y="388" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="26" font-weight="500" fill="#a8a29e">Concepts over code. Ideas over implementations.</text>
 
   <!-- Right showcase emblem -->
   <g transform="translate(838 156) scale(4.2)">
     <rect x="0" y="0" width="64" height="64" rx="15" fill="url(#bgGrad)"/>
     <rect x="0" y="0" width="64" height="64" rx="15" fill="url(#glowGrad)"/>
 ${INNER_ARTWORK}
-    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="#7cc4f0" stroke-opacity="0.55" stroke-width="1.2"/>
+    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="#efc084" stroke-opacity="0.55" stroke-width="1.2"/>
   </g>
 
   <!-- Topic pills & domain footer -->
-  <rect x="72" y="514" width="218" height="44" rx="22" fill="#4aa3df" fill-opacity="0.12" stroke="#4aa3df" stroke-opacity="0.35"/>
-  <text x="181" y="543" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" fill="#7cc4f0">Distributed Systems</text>
+  <rect x="72" y="514" width="218" height="44" rx="8" fill="#de9b52" fill-opacity="0.12" stroke="#de9b52" stroke-opacity="0.35"/>
+  <text x="181" y="543" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" fill="#efc084">Distributed Systems</text>
 
-  <rect x="304" y="514" width="154" height="44" rx="22" fill="#4aa3df" fill-opacity="0.12" stroke="#4aa3df" stroke-opacity="0.35"/>
-  <text x="381" y="543" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" fill="#7cc4f0">Architecture</text>
+  <rect x="304" y="514" width="154" height="44" rx="8" fill="#de9b52" fill-opacity="0.12" stroke="#de9b52" stroke-opacity="0.35"/>
+  <text x="381" y="543" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" fill="#efc084">Architecture</text>
 
-  <rect x="472" y="514" width="184" height="44" rx="22" fill="#4aa3df" fill-opacity="0.12" stroke="#4aa3df" stroke-opacity="0.35"/>
-  <text x="564" y="543" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" fill="#7cc4f0">Developer Craft</text>
+  <rect x="472" y="514" width="184" height="44" rx="8" fill="#de9b52" fill-opacity="0.12" stroke="#de9b52" stroke-opacity="0.35"/>
+  <text x="564" y="543" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" fill="#efc084">Developer Craft</text>
 
-  <text x="1128" y="544" text-anchor="end" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="#6b7280">amitbrewscode.in</text>
+  <text x="1128" y="544" text-anchor="end" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="#78716c">amitbrewscode.in</text>
 </svg>
 `
 
@@ -258,8 +258,8 @@ async function main() {
         purpose: 'maskable',
       },
     ],
-    theme_color: '#0d1117',
-    background_color: '#0d1117',
+    theme_color: '#141210',
+    background_color: '#141210',
     display: 'standalone',
   }
 
@@ -268,7 +268,7 @@ async function main() {
   <msapplication>
     <tile>
       <square150x150logo src="/static/favicons/mstile-150x150.png"/>
-      <TileColor>#0d1117</TileColor>
+      <TileColor>#141210</TileColor>
     </tile>
   </msapplication>
 </browserconfig>

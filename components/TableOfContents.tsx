@@ -16,6 +16,27 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
   const [activeId, setActiveId] = useState<string>(items[0]?.url.replace(/^#/, '') ?? '')
   const minDepth = items.length > 0 ? Math.min(...items.map((item) => item.depth)) : 2
   const rafRef = useRef<number | null>(null)
+  const navRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const navEl = navRef.current
+    if (!navEl || !activeId) return
+
+    const scrollContainer = navEl.closest<HTMLElement>('.xl\\:overflow-y-auto')
+    if (!scrollContainer || scrollContainer.scrollHeight <= scrollContainer.clientHeight) return
+
+    const activeLink = navEl.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(activeId)}"]`)
+    if (!activeLink) return
+
+    const containerRect = scrollContainer.getBoundingClientRect()
+    const linkRect = activeLink.getBoundingClientRect()
+    const pad = 28
+    if (linkRect.top < containerRect.top + pad) {
+      scrollContainer.scrollTop -= containerRect.top + pad - linkRect.top
+    } else if (linkRect.bottom > containerRect.bottom - pad) {
+      scrollContainer.scrollTop += linkRect.bottom - (containerRect.bottom - pad)
+    }
+  }, [activeId])
 
   useEffect(() => {
     const headingEls = items
@@ -65,14 +86,14 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
   }, [items])
 
   return (
-    <nav aria-label="Table of contents">
-      <ul className="space-y-1.5 text-sm">
+    <nav ref={navRef} aria-label="Table of contents">
+      <ul className="space-y-1 text-[13px] leading-snug">
         {items.map((item) => {
           const id = item.url.replace(/^#/, '')
           const isActive = activeId === id
           const indent = Math.max(0, item.depth - minDepth)
           return (
-            <li key={`${item.url}-${item.value}`} style={{ paddingLeft: `${indent * 0.75}rem` }}>
+            <li key={`${item.url}-${item.value}`} style={{ paddingLeft: `${indent * 0.65}rem` }}>
               <a
                 href={item.url}
                 aria-current={isActive ? 'location' : undefined}

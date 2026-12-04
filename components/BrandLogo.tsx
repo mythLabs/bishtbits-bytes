@@ -24,14 +24,14 @@ export default function BrandLogo({ className = 'h-full w-full' }: BrandLogoProp
           y2="62"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#1e3c5e" />
-          <stop offset="55%" stopColor="#11243b" />
-          <stop offset="100%" stopColor="#08121e" />
+          <stop offset="0%" stopColor="#4a2511" />
+          <stop offset="55%" stopColor="#2b160a" />
+          <stop offset="100%" stopColor="#170c06" />
         </linearGradient>
         <radialGradient id="brandGlowGrad" cx="29" cy="26" r="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.34" />
-          <stop offset="65%" stopColor="#0ea5e9" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#08121e" stopOpacity="0" />
+          <stop offset="0%" stopColor="#de9b52" stopOpacity="0.34" />
+          <stop offset="65%" stopColor="#b4692c" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="#170c06" stopOpacity="0" />
         </radialGradient>
         <linearGradient
           id="brandSteamGrad"
@@ -41,8 +41,8 @@ export default function BrandLogo({ className = 'h-full w-full' }: BrandLogoProp
           y2="10"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#38bdf8" />
-          <stop offset="100%" stopColor="#bae6fd" />
+          <stop offset="0%" stopColor="#de9b52" />
+          <stop offset="100%" stopColor="#fde6c4" />
         </linearGradient>
       </defs>
 
@@ -58,29 +58,29 @@ export default function BrandLogo({ className = 'h-full w-full' }: BrandLogoProp
       />
       <path
         d="M32.5 26.5 C29.3 21.5 35.7 18.5 32.5 12.5"
-        stroke="#38bdf8"
+        stroke="#de9b52"
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <path d="M26 12.5 H27.5" stroke="#bae6fd" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="21" cy="12.5" r="3.4" fill="#bae6fd" />
-      <circle cx="32.5" cy="12.5" r="3.4" fill="#38bdf8" />
-      <circle cx="32.5" cy="12.5" r="1.4" fill="#e0f2fe" />
+      <path d="M26 12.5 H27.5" stroke="#fde6c4" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="21" cy="12.5" r="3.4" fill="#fde6c4" />
+      <circle cx="32.5" cy="12.5" r="3.4" fill="#de9b52" />
+      <circle cx="32.5" cy="12.5" r="1.4" fill="#fffbeb" />
 
       {/* Architectural vessel / mug with layered abstraction bars */}
       <path
         d="M14 31.5 H39.5 V45 C39.5 50.8 34.7 54.5 26.75 54.5 C18.8 54.5 14 50.8 14 45 Z"
-        fill="#ffffff"
+        fill="#faf6f0"
       />
       <path
         d="M39.5 35.2 H44.8 C47.7 35.2 49.5 37.1 49.5 39.9 V42.8 C49.5 45.6 47.7 47.5 44.8 47.5 H39.5"
-        stroke="#38bdf8"
+        stroke="#de9b52"
         strokeWidth="3.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <rect x="20" y="38.5" width="13.5" height="2.8" rx="1.4" fill="#0f233a" />
-      <rect x="22.5" y="44.3" width="8.5" height="2.8" rx="1.4" fill="#0284c7" />
+      <rect x="20" y="38.5" width="13.5" height="2.8" rx="1.4" fill="#2b160a" />
+      <rect x="22.5" y="44.3" width="8.5" height="2.8" rx="1.4" fill="#b4692c" />
     </svg>
   )
 }

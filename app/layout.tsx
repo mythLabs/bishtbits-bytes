@@ -33,7 +33,7 @@ const jetbrains_mono = JetBrains_Mono({
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#faf9f6' },
-    { media: '(prefers-color-scheme: dark)', color: '#0d1117' },
+    { media: '(prefers-color-scheme: dark)', color: '#141210' },
   ],
 }
 
@@ -53,10 +53,10 @@ export const metadata: Metadata = {
       { url: '/static/favicons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
     ],
     apple: [{ url: '/static/favicons/apple-touch-icon.png', sizes: '180x180' }],
-    other: [{ rel: 'mask-icon', url: '/static/favicons/safari-pinned-tab.svg', color: '#4aa3df' }],
+    other: [{ rel: 'mask-icon', url: '/static/favicons/safari-pinned-tab.svg', color: '#9a4d17' }],
   },
   other: {
-    'msapplication-TileColor': '#0d1117',
+    'msapplication-TileColor': '#141210',
     'msapplication-config': '/static/favicons/browserconfig.xml',
   },
   openGraph: {
@@ -107,7 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
-      <body className="bg-[#faf9f6] text-gray-900 antialiased dark:bg-[#0d1117] dark:text-gray-100">
+      <body className="bg-[#faf9f6] text-gray-900 antialiased dark:bg-[#141210] dark:text-gray-100">
         <Analytics />
         <SpeedInsights />
         <ThemeProviders>

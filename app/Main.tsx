@@ -29,7 +29,8 @@ export default function Home({ posts }) {
               <span className="text-primary-600 dark:text-primary-400">not syntax.</span>
             </h1>
             <p className="text-base leading-7 text-gray-600 dark:text-gray-300 sm:text-lg">
-              Deep dives into architecture, networking, Kubernetes, and Linux.
+              Friendly deep dives into architecture, containers, networking, and Linux—focused on
+              how things really behave underneath.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 pt-5">
@@ -48,10 +49,10 @@ export default function Home({ posts }) {
         {!posts.length && <p className="py-8 text-gray-500 dark:text-gray-400">No posts found.</p>}
 
         {featuredPost && (
-          <article className="my-8 rounded-xl border border-gray-200 bg-gray-50/70 p-6 transition hover:border-primary-500/40 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/40 sm:p-8">
+          <article className="my-8 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-6 transition hover:border-amber-500/40 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-amber-400/40 sm:p-8">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-gray-600 dark:text-gray-400">
-                <span className="rounded bg-primary-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+                <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
                   Latest
                 </span>
                 <time dateTime={featuredPost.date}>

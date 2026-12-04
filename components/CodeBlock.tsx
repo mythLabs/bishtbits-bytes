@@ -32,7 +32,7 @@ export default function CodeBlock({ language = null, title = null, children }: C
   }
 
   return (
-    <div className="group my-6 overflow-hidden rounded-lg border border-white/[0.08] bg-[#161b22] print:border-gray-300 print:bg-slate-50">
+    <div className="group my-6 overflow-hidden rounded-lg border border-stone-800 bg-[#1c1917] dark:border-white/[0.08] print:border-gray-300 print:bg-slate-50">
       <div
         className={`flex items-center justify-between gap-3 border-b border-gray-800/90 bg-gray-900/90 px-4 py-1.5 print:bg-slate-50 ${
           title ? 'print:border-gray-300' : 'print:hidden'
@@ -142,7 +142,7 @@ export default function CodeBlock({ language = null, title = null, children }: C
         {canScrollRight && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#161b22] to-transparent print:hidden"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#1c1917] to-transparent print:hidden"
           />
         )}
       </div>

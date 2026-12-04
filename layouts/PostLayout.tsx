@@ -141,21 +141,40 @@ export default function PostLayout({
                 )}
                 {children}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-gray-700 dark:text-gray-300 print:hidden">
-                <div className="flex items-center gap-3">
-                  <CopyLinkButton />
-                  <Link
-                    href={editUrl(filePath)}
-                    className="text-gray-600 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-400"
-                  >
-                    View on GitHub
-                  </Link>
+              <div className="space-y-4 py-6 print:hidden">
+                <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    {authorDetails[0]?.avatar && (
+                      <Image
+                        src={authorDetails[0].avatar}
+                        width={40}
+                        height={40}
+                        alt={authorDetails[0].name}
+                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-amber-500/20 dark:ring-amber-400/20"
+                      />
+                    )}
+                    <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+                      Thanks for reading! Spotted an edge case or want to chat systems?{' '}
+                      <Link
+                        href={`mailto:${siteMetadata.email}`}
+                        className="font-medium text-primary-600 hover:underline dark:text-primary-400"
+                      >
+                        Say hi by email
+                      </Link>{' '}
+                      or open an issue on{' '}
+                      <Link
+                        href={editUrl(filePath)}
+                        className="font-medium text-primary-600 hover:underline dark:text-primary-400"
+                      >
+                        GitHub
+                      </Link>
+                      .
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <CopyLinkButton />
+                  </div>
                 </div>
-                {readingTime?.text && (
-                  <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                    End of article · {readingTime.text}
-                  </span>
-                )}
               </div>
               {(() => {
                 const suggestions: Array<PostLink & { sharedTags?: string[] }> = []
@@ -190,7 +209,7 @@ export default function PostLayout({
                           <Link
                             key={item.path}
                             href={`/${item.path}`}
-                            className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50/70 p-4 transition hover:border-primary-500/50 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/50"
+                            className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 transition hover:border-amber-500/40 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-amber-400/40"
                           >
                             <div className="space-y-2">
                               {badgeTags.length > 0 && (

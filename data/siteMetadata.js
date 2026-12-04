@@ -4,7 +4,7 @@ const siteMetadata = {
   headerTitle: 'Amit.Brews.Code',
   description: 'Concepts over code. Ideas over implementations.',
   language: 'en-us',
-  theme: 'dark', // system, dark or light
+  theme: 'light', // system, dark or light
   siteUrl: 'https://amitbrewscode.in',
   siteRepo: 'https://github.com/mythLabs/bishtbits-bytes',
   siteLogo: '/static/images/logo.png',

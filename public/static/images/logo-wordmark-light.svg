@@ -2,18 +2,18 @@
 
   <defs>
     <linearGradient id="bgGrad" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1e3c5e"/>
-      <stop offset="55%" stop-color="#11243b"/>
-      <stop offset="100%" stop-color="#08121e"/>
+      <stop offset="0%" stop-color="#4a2511"/>
+      <stop offset="55%" stop-color="#2b160a"/>
+      <stop offset="100%" stop-color="#170c06"/>
     </linearGradient>
     <radialGradient id="glowGrad" cx="29" cy="26" r="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
-      <stop offset="65%" stop-color="#0ea5e9" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#08121e" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#de9b52" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#b4692c" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#170c06" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="steamGrad" x1="20" y1="28" x2="35" y2="10" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#bae6fd"/>
+      <stop offset="0%" stop-color="#de9b52"/>
+      <stop offset="100%" stop-color="#fde6c4"/>
     </linearGradient>
   </defs>
 
@@ -22,18 +22,18 @@
     <rect x="0" y="0" width="64" height="64" rx="15" fill="url(#glowGrad)"/>
 
   <path d="M21 26.5 C17.8 21.5 24.2 18.5 21 12.5" stroke="url(#steamGrad)" stroke-width="3" stroke-linecap="round"/>
-  <path d="M32.5 26.5 C29.3 21.5 35.7 18.5 32.5 12.5" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-  <path d="M26 12.5 H27.5" stroke="#bae6fd" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="21" cy="12.5" r="3.4" fill="#bae6fd"/>
-  <circle cx="32.5" cy="12.5" r="3.4" fill="#38bdf8"/>
-  <circle cx="32.5" cy="12.5" r="1.4" fill="#e0f2fe"/>
-  <path d="M14 31.5 H39.5 V45 C39.5 50.8 34.7 54.5 26.75 54.5 C18.8 54.5 14 50.8 14 45 Z" fill="#ffffff"/>
-  <path d="M39.5 35.2 H44.8 C47.7 35.2 49.5 37.1 49.5 39.9 V42.8 C49.5 45.6 47.7 47.5 44.8 47.5 H39.5" stroke="#38bdf8" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="20" y="38.5" width="13.5" height="2.8" rx="1.4" fill="#0f233a"/>
-  <rect x="22.5" y="44.3" width="8.5" height="2.8" rx="1.4" fill="#0284c7"/>
+  <path d="M32.5 26.5 C29.3 21.5 35.7 18.5 32.5 12.5" stroke="#de9b52" stroke-width="3" stroke-linecap="round"/>
+  <path d="M26 12.5 H27.5" stroke="#fde6c4" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="21" cy="12.5" r="3.4" fill="#fde6c4"/>
+  <circle cx="32.5" cy="12.5" r="3.4" fill="#de9b52"/>
+  <circle cx="32.5" cy="12.5" r="1.4" fill="#fffbeb"/>
+  <path d="M14 31.5 H39.5 V45 C39.5 50.8 34.7 54.5 26.75 54.5 C18.8 54.5 14 50.8 14 45 Z" fill="#faf6f0"/>
+  <path d="M39.5 35.2 H44.8 C47.7 35.2 49.5 37.1 49.5 39.9 V42.8 C49.5 45.6 47.7 47.5 44.8 47.5 H39.5" stroke="#de9b52" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="20" y="38.5" width="13.5" height="2.8" rx="1.4" fill="#2b160a"/>
+  <rect x="22.5" y="44.3" width="8.5" height="2.8" rx="1.4" fill="#b4692c"/>
 
-    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="#2970a0" stroke-opacity="0.45" stroke-width="1.5"/>
+    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="#9a4d17" stroke-opacity="0.45" stroke-width="1.5"/>
   </g>
-  <text x="90" y="40" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.6" fill="#0f172a">Amit.Brews.Code</text>
-  <text x="91" y="61" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" letter-spacing="1.4" fill="#2970a0">THINK IN SYSTEMS, NOT SYNTAX</text>
+  <text x="90" y="40" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.6" fill="#1c1917">Amit.Brews.Code</text>
+  <text x="91" y="61" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600" letter-spacing="1.4" fill="#9a4d17">THINK IN SYSTEMS, NOT SYNTAX</text>
 </svg>

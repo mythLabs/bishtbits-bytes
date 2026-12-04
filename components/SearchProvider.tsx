@@ -234,7 +234,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
                 </svg>
               </span>
               <KBarSearch
-                defaultPlaceholder="Search articles, topics, or commands..."
+                defaultPlaceholder="Search articles & topics..."
                 className="h-8 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-500"
               />
               <button

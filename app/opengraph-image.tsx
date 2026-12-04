@@ -22,7 +22,7 @@ export default async function Image() {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        background: 'linear-gradient(135deg, #0d1117 0%, #111827 55%, #161b22 100%)',
+        background: 'linear-gradient(135deg, #141210 0%, #1c1917 55%, #292524 100%)',
         padding: '64px 72px',
         fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
       }}
@@ -35,12 +35,12 @@ export default async function Image() {
           alt=""
           style={{
             borderRadius: '12px',
-            border: '1px solid rgba(124, 196, 240, 0.5)',
+            border: '1px solid rgba(222, 155, 82, 0.45)',
           }}
         />
         <span
           style={{
-            color: '#7cc4f0',
+            color: '#efc084',
             fontSize: '28px',
             fontWeight: 700,
             letterSpacing: '-0.02em',
@@ -54,7 +54,7 @@ export default async function Image() {
         <div
           style={{
             display: 'flex',
-            color: '#f3f4f6',
+            color: '#f5f5f4',
             fontSize: '64px',
             fontWeight: 700,
             lineHeight: 1.12,
@@ -62,7 +62,7 @@ export default async function Image() {
           }}
         >
           <span>Think in systems,&nbsp;</span>
-          <span style={{ color: '#4aa3df' }}>not syntax.</span>
+          <span style={{ color: '#de9b52' }}>not syntax.</span>
         </div>
         <div
           style={{

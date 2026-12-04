@@ -27,7 +27,8 @@ export default function AuthorLayout({ children, content }: Props) {
                 alt={name}
                 width={192}
                 height={192}
-                className="h-48 w-48 rounded-full"
+                priority
+                className="h-48 w-48 rounded-full object-cover ring-2 ring-amber-500/20 dark:ring-amber-400/20"
               />
             )}
             <h3 className="pb-2 pt-4 font-display text-2xl font-bold leading-8 tracking-tight">

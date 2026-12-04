@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    accent-color: #9a4d17;
+  }
+
+  html.dark {
+    accent-color: #de9b52;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-500 dark:outline-primary-400;
+  }
+}
+
 .task-list-item::before {
   @apply hidden;
 }
@@ -105,13 +119,13 @@ article[data-text-size='large'] .reader-prose {
     --tw-prose-body: #111827 !important;
     --tw-prose-headings: #030712 !important;
     --tw-prose-lead: #1f2937 !important;
-    --tw-prose-links: #1d4ed8 !important;
+    --tw-prose-links: #7c3c10 !important;
     --tw-prose-bold: #030712 !important;
     --tw-prose-counters: #374151 !important;
     --tw-prose-bullets: #374151 !important;
     --tw-prose-hr: #cbd5e1 !important;
     --tw-prose-quotes: #1f2937 !important;
-    --tw-prose-quote-borders: #2970a0 !important;
+    --tw-prose-quote-borders: #9a4d17 !important;
     --tw-prose-captions: #374151 !important;
     --tw-prose-kbd: #0f172a !important;
     --tw-prose-code: #0f172a !important;
@@ -141,7 +155,7 @@ article[data-text-size='large'] .reader-prose {
   }
 
   .prose a {
-    color: #1d4ed8 !important;
+    color: #7c3c10 !important;
     text-decoration: underline;
   }
 

@@ -125,7 +125,7 @@ export default function Lightbox({
               role="presentation"
               tabIndex={0}
               onClick={(e) => e.stopPropagation()}
-              className={`relative max-h-[85vh] overflow-auto rounded-xl border border-gray-200 bg-white shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:border-white/10 dark:bg-gray-900 ${modalBoxClassName}`.trim()}
+              className={`relative max-h-[85vh] overflow-auto rounded-xl border border-gray-200 bg-[#faf9f6] shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:border-white/10 dark:bg-[#1c1917] ${modalBoxClassName}`.trim()}
             >
               {renderModalContent()}
             </div>
