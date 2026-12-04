@@ -21,10 +21,16 @@ export default async function Page() {
 
   return (
     <div className="divide-y divide-gray-200 dark:divide-gray-700">
-      <div className="space-y-2 pb-8 pt-6 md:space-y-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 pb-8 pt-6">
         <h1 className="font-display text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10 md:text-5xl md:leading-[1.15]">
           Tags
         </h1>
+        <Link
+          href="/feed.xml"
+          className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-2.5 py-1 font-mono text-xs font-medium text-gray-600 transition-colors hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-800 dark:text-gray-400 dark:hover:border-primary-400/50 dark:hover:text-primary-400"
+        >
+          RSS feed
+        </Link>
       </div>
 
       <div className="space-y-10 py-8">
@@ -40,7 +46,7 @@ export default async function Page() {
                 <Link
                   key={t}
                   href={`/tags/${slug(t)}`}
-                  className="rounded-full bg-primary-500/10 px-3 py-1 text-sm font-medium text-primary-600 hover:bg-primary-500/20 dark:text-primary-400"
+                  className="rounded-md border border-gray-200 bg-gray-50/70 px-3 py-1 font-mono text-xs font-medium text-gray-700 transition-colors hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-300 dark:hover:border-primary-400/50 dark:hover:text-primary-400"
                   aria-label={`View posts tagged ${formatTag(t)}`}
                 >
                   {`${formatTag(t)} · ${tagCounts[t]}`}
@@ -60,7 +66,7 @@ export default async function Page() {
                 <Link
                   key={t}
                   href={`/tags/${slug(t)}`}
-                  className="rounded-full bg-primary-500/10 px-3 py-1 text-sm font-medium text-primary-600 hover:bg-primary-500/20 dark:text-primary-400"
+                  className="rounded-md border border-gray-200 bg-gray-50/70 px-3 py-1 font-mono text-xs font-medium text-gray-700 transition-colors hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-300 dark:hover:border-primary-400/50 dark:hover:text-primary-400"
                   aria-label={`View posts tagged ${formatTag(t)}`}
                 >
                   {`${formatTag(t)} · ${tagCounts[t]}`}

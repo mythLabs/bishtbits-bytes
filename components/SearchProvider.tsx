@@ -1,7 +1,9 @@
 'use client'
 
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTheme } from 'next-themes'
+import { slug } from 'github-slugger'
 import {
   Action,
   KBarAnimator,
@@ -17,7 +19,9 @@ import {
 } from 'kbar'
 import { formatDate } from '@/lib/content'
 import { loadSearchIndex } from '@/lib/search-client'
+import { formatTag } from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
+import tagData from 'app/tag-data.json'
 
 export interface SearchConfig {
   provider: string
@@ -60,7 +64,9 @@ function RenderResults() {
                 {item.icon && <div className="self-center">{item.icon}</div>}
                 <div className="block">
                   {item.subtitle && (
-                    <div className={`${active ? 'text-gray-200' : 'text-gray-400'} text-xs`}>
+                    <div
+                      className={`${active ? 'text-gray-200' : 'text-gray-500 dark:text-gray-400'} text-xs`}
+                    >
                       {item.subtitle}
                     </div>
                   )}
@@ -94,15 +100,78 @@ function RenderResults() {
 
 function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
   const router = useRouter()
+  const { theme, setTheme, resolvedTheme } = useTheme()
   const { isOpen, query } = useKBar((state) => ({
     isOpen: state.visualState !== VisualState.hidden,
   }))
-  const [actions, setActions] = useState<Action[]>([])
+  const [postActions, setPostActions] = useState<Action[]>([])
   const [hasLoaded, setHasLoaded] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
 
-  useRegisterActions(actions, [actions])
+  const isDark = theme === 'dark' || resolvedTheme === 'dark'
+
+  const baseActions = useMemo<Action[]>(() => {
+    const tagCounts = tagData as Record<string, number>
+    const topicActions: Action[] = Object.keys(tagCounts)
+      .filter((t) => tagCounts[t] >= 2)
+      .sort((a, b) => tagCounts[b] - tagCounts[a] || formatTag(a).localeCompare(formatTag(b)))
+      .map((t) => {
+        const label = formatTag(t)
+        const count = tagCounts[t]
+        return {
+          id: `tag:${t}`,
+          name: label,
+          keywords: `tag topic ${t} ${label}`,
+          section: 'Topics',
+          subtitle: `${count} ${count === 1 ? 'post' : 'posts'}`,
+          perform: () => router.push(`/tags/${slug(t)}`),
+        }
+      })
+
+    return [
+      {
+        id: 'nav:home',
+        name: 'Home',
+        keywords: 'home index landing',
+        section: 'Navigation',
+        perform: () => router.push('/'),
+      },
+      {
+        id: 'nav:blog',
+        name: 'All Posts',
+        keywords: 'blog articles archive posts',
+        section: 'Navigation',
+        perform: () => router.push('/blog'),
+      },
+      {
+        id: 'nav:tags',
+        name: 'Tags',
+        keywords: 'tags topics categories',
+        section: 'Navigation',
+        perform: () => router.push('/tags'),
+      },
+      {
+        id: 'nav:about',
+        name: 'About',
+        keywords: 'about author bio',
+        section: 'Navigation',
+        perform: () => router.push('/about'),
+      },
+      {
+        id: 'action:theme',
+        name: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+        keywords: 'theme dark light appearance mode',
+        section: 'Preferences',
+        perform: () => setTheme(isDark ? 'light' : 'dark'),
+      },
+      ...topicActions,
+    ]
+  }, [isDark, router, setTheme])
+
+  const allActions = useMemo(() => [...postActions, ...baseActions], [postActions, baseActions])
+
+  useRegisterActions(allActions, [allActions])
 
   useEffect(() => {
     if (!isOpen || hasLoaded || !searchDocumentsPath) return
@@ -120,11 +189,11 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
           id: post.path,
           name: post.title,
           keywords: [post.summary || '', ...(post.tags || []), ...(post.headings || [])].join(' '),
-          section: 'Content',
+          section: 'Articles',
           subtitle: formatDate(post.date, siteMetadata.locale),
           perform: () => router.push(`/${post.path}`),
         }))
-        setActions(mapped)
+        setPostActions(mapped)
         setHasLoaded(true)
       } catch {
         if (!cancelled) setLoadError(true)
@@ -164,7 +233,10 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
                   />
                 </svg>
               </span>
-              <KBarSearch className="h-8 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-500" />
+              <KBarSearch
+                defaultPlaceholder="Search articles, topics, or commands..."
+                className="h-8 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-500"
+              />
               <button
                 type="button"
                 aria-label="Close search"

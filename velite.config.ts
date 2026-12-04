@@ -103,6 +103,12 @@ interface MdastParagraph {
 interface MdastCodeNode {
   type: string
   lang?: string | null
+  meta?: string | null
+  value?: string
+  data?: {
+    hProperties?: Record<string, unknown>
+    [key: string]: unknown
+  }
   [key: string]: unknown
 }
 
@@ -119,20 +125,48 @@ function remarkCodeTitles() {
 
       const nodeLang = codeNode.lang || ''
       const colonIdx = nodeLang.indexOf(':')
+      const baseLang = colonIdx === -1 ? nodeLang : nodeLang.slice(0, colonIdx)
+
+      if (baseLang.toLowerCase() !== 'mermaid') {
+        const lineCount = String(codeNode.value ?? '')
+          .replace(/\n$/, '')
+          .split('\n').length
+        const meta = codeNode.meta || ''
+        if (lineCount > 3 && !/showlinenumbers/i.test(meta)) {
+          codeNode.meta = meta ? `${meta} showLineNumbers` : 'showLineNumbers'
+        }
+      }
+
       if (colonIdx === -1) return
 
       const language = nodeLang.slice(0, colonIdx)
       const title = nodeLang.slice(colonIdx + 1)
+
+      if (language.toLowerCase() === 'mermaid') {
+        const fullTitle = [title, codeNode.meta].filter(Boolean).join(' ').trim()
+        if (!fullTitle) return
+        parentNode.children[index] = {
+          type: 'mdxJsxFlowElement',
+          name: 'Mermaid',
+          attributes: [
+            { type: 'mdxJsxAttribute', name: 'title', value: fullTitle },
+            { type: 'mdxJsxAttribute', name: 'chart', value: String(codeNode.value ?? '') },
+          ],
+          children: [],
+          data: { _xdmExplicitJsx: true },
+        }
+        return
+      }
+
       if (!title) return
 
-      const titleNode = {
-        type: 'mdxJsxFlowElement',
-        name: 'div',
-        attributes: [{ type: 'mdxJsxAttribute', name: 'className', value: 'remark-code-title' }],
-        children: [{ type: 'text', value: title }],
-        data: { _xdmExplicitJsx: true },
+      codeNode.data = {
+        ...codeNode.data,
+        hProperties: {
+          ...(codeNode.data?.hProperties ?? {}),
+          'data-title': title,
+        },
       }
-      parentNode.children.splice(index, 0, titleNode)
       codeNode.lang = language
     })
   }
@@ -304,6 +338,7 @@ export default defineConfig({
         .map((post) => ({
           path: post.path,
           date: post.date,
+          lastmod: post.lastmod,
           title: post.title,
           summary: post.summary,
           tags: post.tags,

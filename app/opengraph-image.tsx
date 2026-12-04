@@ -22,7 +22,7 @@ export default async function Image() {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        background: 'linear-gradient(135deg, #030712 0%, #0d1117 55%, #111b27 100%)',
+        background: 'linear-gradient(135deg, #0d1117 0%, #111827 55%, #161b22 100%)',
         padding: '64px 72px',
         fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
       }}
@@ -53,14 +53,16 @@ export default async function Image() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '980px' }}>
         <div
           style={{
-            color: '#ffffff',
+            display: 'flex',
+            color: '#f3f4f6',
             fontSize: '64px',
             fontWeight: 700,
             lineHeight: 1.12,
             letterSpacing: '-0.03em',
           }}
         >
-          Think in systems, not syntax.
+          <span>Think in systems,&nbsp;</span>
+          <span style={{ color: '#4aa3df' }}>not syntax.</span>
         </div>
         <div
           style={{
@@ -79,13 +81,13 @@ export default async function Image() {
             <div
               key={topic}
               style={{
-                color: '#7cc4f0',
-                backgroundColor: 'rgba(74, 163, 223, 0.12)',
-                border: '1px solid rgba(74, 163, 223, 0.35)',
-                borderRadius: '9999px',
-                padding: '8px 18px',
+                color: '#d1d5db',
+                backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                borderRadius: '6px',
+                padding: '8px 16px',
                 fontSize: '20px',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {topic}

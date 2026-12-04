@@ -1,4 +1,24 @@
 {
+  "smaller-faster-docker-images-node-go": [
+    {
+      "slug": "Multi-stage-docker-builds",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "dockerfile-best-practices",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "quality-docker-starters-with-docker-init",
+      "sharedTags": [
+        "docker"
+      ]
+    }
+  ],
   "http-caching-headers-explained": [
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
@@ -8,30 +28,36 @@
       ]
     },
     {
-      "slug": "layer-4-vs-layer-7-load-balancer",
+      "slug": "cors",
       "sharedTags": [
-        "networking"
+        "web"
       ]
     },
     {
-      "slug": "networking-tools-unpacked-linux-edition",
+      "slug": "browser-enforced-security",
       "sharedTags": [
-        "networking"
+        "web"
       ]
     }
   ],
   "aws-sso-eks-terminal-setup-guide": [
     {
       "slug": "consuming-recharge-payments-webhooks-through-aws-api-gateway",
-      "sharedTags": []
+      "sharedTags": [
+        "aws"
+      ]
     },
     {
-      "slug": "http-caching-headers-explained",
-      "sharedTags": []
+      "slug": "helm-charts-basics",
+      "sharedTags": [
+        "kubernetes"
+      ]
     },
     {
-      "slug": "Multi-stage-docker-builds",
-      "sharedTags": []
+      "slug": "browser-enforced-security",
+      "sharedTags": [
+        "security"
+      ]
     }
   ],
   "what-happens-when-you-type-a-url-in-the-browser": [
@@ -45,13 +71,13 @@
     {
       "slug": "understanding_rate_limiting_algos",
       "sharedTags": [
-        "system design"
+        "system-design"
       ]
     },
     {
-      "slug": "layer-4-vs-layer-7-load-balancer",
+      "slug": "diagram-as-code",
       "sharedTags": [
-        "networking"
+        "system-design"
       ]
     }
   ],
@@ -59,8 +85,8 @@
     {
       "slug": "distributed-systems-explained",
       "sharedTags": [
-        "distributed system",
-        "concepts"
+        "distributed-system",
+        "system-design"
       ]
     },
     {
@@ -70,57 +96,73 @@
       ]
     },
     {
-      "slug": "cors",
-      "sharedTags": []
+      "slug": "diagram-as-code",
+      "sharedTags": [
+        "system-design"
+      ]
     }
   ],
   "browser-enforced-security": [
     {
       "slug": "cors",
       "sharedTags": [
-        "security"
+        "security",
+        "web"
       ]
     },
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
-      "sharedTags": []
+      "sharedTags": [
+        "web"
+      ]
     },
     {
       "slug": "http-caching-headers-explained",
-      "sharedTags": []
+      "sharedTags": [
+        "web"
+      ]
     }
   ],
   "distributed-systems-explained": [
     {
       "slug": "understanding_rate_limiting_algos",
       "sharedTags": [
-        "distributed system",
-        "concepts"
+        "system-design",
+        "distributed-system"
+      ]
+    },
+    {
+      "slug": "diagram-as-code",
+      "sharedTags": [
+        "system-design"
       ]
     },
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
-      "sharedTags": []
-    },
-    {
-      "slug": "http-caching-headers-explained",
-      "sharedTags": []
+      "sharedTags": [
+        "system-design"
+      ]
     }
   ],
   "cors": [
     {
       "slug": "browser-enforced-security",
       "sharedTags": [
-        "security"
+        "security",
+        "web"
       ]
     },
     {
       "slug": "http-caching-headers-explained",
-      "sharedTags": []
+      "sharedTags": [
+        "web"
+      ]
     },
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
-      "sharedTags": []
+      "sharedTags": [
+        "web"
+      ]
     }
   ],
   "building-kubernetes-operator": [
@@ -137,7 +179,7 @@
       ]
     },
     {
-      "slug": "helm-charts-basics",
+      "slug": "helm-charts-templating",
       "sharedTags": [
         "kubernetes"
       ]
@@ -147,33 +189,39 @@
     {
       "slug": "helm-charts-basics",
       "sharedTags": [
-        "helm"
+        "helm",
+        "kubernetes"
       ]
     },
     {
-      "slug": "awk-guide",
-      "sharedTags": []
+      "slug": "building-kubernetes-operator",
+      "sharedTags": [
+        "kubernetes"
+      ]
     },
     {
-      "slug": "building-kubernetes-operator",
-      "sharedTags": []
+      "slug": "understanding-kubernetes-statefulsets",
+      "sharedTags": [
+        "kubernetes"
+      ]
     }
   ],
   "helm-charts-basics": [
     {
       "slug": "helm-charts-templating",
       "sharedTags": [
-        "helm"
+        "helm",
+        "kubernetes"
       ]
     },
     {
-      "slug": "kubernetes-networking-concepts",
+      "slug": "aws-sso-eks-terminal-setup-guide",
       "sharedTags": [
         "kubernetes"
       ]
     },
     {
-      "slug": "building-kubernetes-operator",
+      "slug": "kubernetes-networking-concepts",
       "sharedTags": [
         "kubernetes"
       ]
@@ -193,7 +241,7 @@
       ]
     },
     {
-      "slug": "helm-charts-basics",
+      "slug": "helm-charts-templating",
       "sharedTags": [
         "kubernetes"
       ]
@@ -202,15 +250,21 @@
   "configuring-nginx": [
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
-      "sharedTags": []
+      "sharedTags": [
+        "networking"
+      ]
     },
     {
-      "slug": "distributed-systems-explained",
-      "sharedTags": []
+      "slug": "layer-4-vs-layer-7-load-balancer",
+      "sharedTags": [
+        "networking"
+      ]
     },
     {
-      "slug": "understanding_rate_limiting_algos",
-      "sharedTags": []
+      "slug": "http-caching-headers-explained",
+      "sharedTags": [
+        "networking"
+      ]
     }
   ],
   "linux-process-management": [
@@ -283,9 +337,9 @@
       ]
     },
     {
-      "slug": "http-caching-headers-explained",
+      "slug": "awk-guide",
       "sharedTags": [
-        "networking"
+        "linux"
       ]
     }
   ],
@@ -307,21 +361,21 @@
   ],
   "ssl-lifecycle-components": [
     {
-      "slug": "Multi-stage-docker-builds",
+      "slug": "cors",
       "sharedTags": [
-        "docker"
+        "security"
       ]
     },
     {
-      "slug": "quality-docker-starters-with-docker-init",
+      "slug": "browser-enforced-security",
       "sharedTags": [
-        "docker"
+        "security"
       ]
     },
     {
-      "slug": "dockerfile-best-practices",
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
-        "docker"
+        "networking"
       ]
     }
   ],
@@ -347,19 +401,19 @@
   ],
   "layer-4-vs-layer-7-load-balancer": [
     {
+      "slug": "load-testing-with-locust",
+      "sharedTags": [
+        "scaling"
+      ]
+    },
+    {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "networking"
       ]
     },
     {
-      "slug": "http-caching-headers-explained",
-      "sharedTags": [
-        "networking"
-      ]
-    },
-    {
-      "slug": "networking-tools-unpacked-linux-edition",
+      "slug": "configuring-nginx",
       "sharedTags": [
         "networking"
       ]
@@ -421,25 +475,31 @@
   ],
   "diagram-as-code": [
     {
-      "slug": "create-deploy-utilize-custom-python-package",
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
-        "python"
+        "system-design"
       ]
     },
     {
-      "slug": "subprocesses-in-python",
+      "slug": "distributed-systems-explained",
       "sharedTags": [
-        "python"
+        "system-design"
       ]
     },
     {
-      "slug": "load-testing-with-locust",
+      "slug": "understanding_rate_limiting_algos",
       "sharedTags": [
-        "python"
+        "system-design"
       ]
     }
   ],
   "quality-docker-starters-with-docker-init": [
+    {
+      "slug": "smaller-faster-docker-images-node-go",
+      "sharedTags": [
+        "docker"
+      ]
+    },
     {
       "slug": "docker-compose-makes-life-easier",
       "sharedTags": [
@@ -448,12 +508,6 @@
     },
     {
       "slug": "dockerfile-best-practices",
-      "sharedTags": [
-        "docker"
-      ]
-    },
-    {
-      "slug": "Multi-stage-docker-builds",
       "sharedTags": [
         "docker"
       ]
@@ -467,13 +521,13 @@
       ]
     },
     {
-      "slug": "quality-docker-starters-with-docker-init",
+      "slug": "smaller-faster-docker-images-node-go",
       "sharedTags": [
         "docker"
       ]
     },
     {
-      "slug": "Multi-stage-docker-builds",
+      "slug": "quality-docker-starters-with-docker-init",
       "sharedTags": [
         "docker"
       ]
@@ -501,6 +555,12 @@
   ],
   "load-testing-with-locust": [
     {
+      "slug": "layer-4-vs-layer-7-load-balancer",
+      "sharedTags": [
+        "scaling"
+      ]
+    },
+    {
       "slug": "diagram-as-code",
       "sharedTags": [
         "python"
@@ -511,18 +571,14 @@
       "sharedTags": [
         "python"
       ]
-    },
-    {
-      "slug": "create-deploy-utilize-custom-python-package",
-      "sharedTags": [
-        "python"
-      ]
     }
   ],
   "consuming-recharge-payments-webhooks-through-aws-api-gateway": [
     {
       "slug": "aws-sso-eks-terminal-setup-guide",
-      "sharedTags": []
+      "sharedTags": [
+        "aws"
+      ]
     },
     {
       "slug": "http-caching-headers-explained",
@@ -535,10 +591,15 @@
   ],
   "Multi-stage-docker-builds": [
     {
+      "slug": "smaller-faster-docker-images-node-go",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
       "slug": "dockerfile-best-practices",
       "sharedTags": [
-        "docker",
-        "dockerfile"
+        "docker"
       ]
     },
     {
@@ -546,20 +607,13 @@
       "sharedTags": [
         "docker"
       ]
-    },
-    {
-      "slug": "ssl-lifecycle-components",
-      "sharedTags": [
-        "docker"
-      ]
     }
   ],
   "dockerfile-best-practices": [
     {
-      "slug": "Multi-stage-docker-builds",
+      "slug": "smaller-faster-docker-images-node-go",
       "sharedTags": [
-        "docker",
-        "dockerfile"
+        "docker"
       ]
     },
     {
@@ -569,7 +623,7 @@
       ]
     },
     {
-      "slug": "quality-docker-starters-with-docker-init",
+      "slug": "Multi-stage-docker-builds",
       "sharedTags": [
         "docker"
       ]

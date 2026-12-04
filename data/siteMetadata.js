@@ -13,13 +13,6 @@ const siteMetadata = {
   github: 'https://github.com/mythLabs',
   linkedin: 'https://linkedin.com/in/amit-bisht744',
   locale: 'en-US',
-  analytics: {
-    // If you want to use an analytics provider you have to add it to the
-    // content security policy in the `next.config.js` file.
-    umamiAnalytics: {
-      umamiWebsiteId: process.env.NEXT_UMAMI_ID,
-    },
-  },
   search: {
     provider: 'kbar',
     kbarConfig: {

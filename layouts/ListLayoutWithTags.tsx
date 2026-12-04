@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { slug } from 'github-slugger'
-import { PostListItem, formatDate } from '@/lib/content'
+import { PostListItem, formatDate, hasUpdatedDate } from '@/lib/content'
 import { SearchIndexEntry, loadSearchIndex } from '@/lib/search-client'
 import Link from '@/components/Link'
 import Tag, { formatTag } from '@/components/Tag'
@@ -16,6 +16,8 @@ interface ListLayoutProps {
   title: string
   totalCount?: number
   pagination?: PaginationProps
+  rssHref?: string
+  rssLabel?: string
 }
 
 export default function ListLayoutWithTags({
@@ -23,6 +25,8 @@ export default function ListLayoutWithTags({
   title,
   totalCount,
   pagination,
+  rssHref,
+  rssLabel = 'RSS feed',
 }: ListLayoutProps) {
   const pathname = usePathname()
   const [searchValue, setSearchValue] = useState('')
@@ -80,9 +84,18 @@ export default function ListLayoutWithTags({
           <h1 className="font-display text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10">
             {title}
           </h1>
-          <span className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-xs font-semibold text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+          <span className="rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 font-mono text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
             {listTotal} {listTotal === 1 ? 'post' : 'posts'}
           </span>
+          {rssHref && (
+            <Link
+              href={rssHref}
+              aria-label={rssLabel}
+              className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-0.5 font-mono text-xs font-medium text-gray-600 transition-colors hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-800 dark:text-gray-400 dark:hover:border-primary-400/50 dark:hover:text-primary-400"
+            >
+              RSS
+            </Link>
+          )}
         </div>
 
         {listTotal > 1 && (
@@ -137,7 +150,7 @@ export default function ListLayoutWithTags({
         <div className="mt-4 flex gap-2 overflow-x-auto pb-2 sm:hidden">
           <Link
             href="/blog"
-            className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
+            className={`shrink-0 rounded-md border px-3 py-1 text-xs font-medium ${
               isAnyBlogRoute
                 ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                 : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'
@@ -151,7 +164,7 @@ export default function ListLayoutWithTags({
               <Link
                 key={t}
                 href={`/tags/${slug(t)}`}
-                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
+                className={`shrink-0 rounded-md border px-3 py-1 text-xs font-medium ${
                   isSelected
                     ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:text-primary-400'
                     : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'
@@ -163,7 +176,7 @@ export default function ListLayoutWithTags({
           })}
           <Link
             href="/tags"
-            className="shrink-0 rounded-full border border-gray-200 px-3 py-1 text-xs font-medium text-primary-600 dark:border-gray-700 dark:text-primary-400"
+            className="shrink-0 rounded-md border border-gray-200 px-3 py-1 text-xs font-medium text-primary-600 dark:border-gray-700 dark:text-primary-400"
           >
             All tags &rarr;
           </Link>
@@ -231,7 +244,8 @@ export default function ListLayoutWithTags({
           ) : (
             <ul className="divide-y divide-gray-200 dark:divide-gray-800">
               {displayPosts.map((post) => {
-                const { path, date, title, summary, tags, readingTime } = post
+                const { path, date, lastmod, title, summary, tags, readingTime } = post
+                const isUpdated = hasUpdatedDate(date, lastmod)
                 return (
                   <li key={path} className="py-5">
                     <article className="flex flex-col space-y-2 xl:space-y-0">
@@ -239,6 +253,17 @@ export default function ListLayoutWithTags({
                         <dt className="sr-only">Published on</dt>
                         <dd className="flex flex-wrap items-center gap-x-2 text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
                           <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
+                          {isUpdated && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>
+                                Updated{' '}
+                                <time dateTime={lastmod}>
+                                  {formatDate(lastmod, siteMetadata.locale)}
+                                </time>
+                              </span>
+                            </>
+                          )}
                           {readingTime?.text && (
                             <>
                               <span aria-hidden="true">·</span>

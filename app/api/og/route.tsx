@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        backgroundColor: '#030712',
+        backgroundColor: '#0d1117',
         color: '#f3f4f6',
         padding: '64px 72px',
         fontFamily: '"Space Grotesk", system-ui, -apple-system, sans-serif',
@@ -108,12 +108,13 @@ export async function GET(req: NextRequest) {
             <span
               key={tag}
               style={{
-                backgroundColor: 'rgba(74, 163, 223, 0.14)',
-                color: '#7cc4f0',
-                padding: '8px 18px',
-                borderRadius: 9999,
+                backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: '#d1d5db',
+                padding: '6px 14px',
+                borderRadius: 6,
                 fontSize: 20,
-                fontWeight: 700,
+                fontWeight: 600,
                 whiteSpace: 'nowrap',
               }}
             >

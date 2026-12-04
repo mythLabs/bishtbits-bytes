@@ -17,7 +17,7 @@ const ThemeSwitch = () => {
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       disabled={!mounted}
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100 disabled:opacity-60 dark:text-gray-100 dark:hover:bg-gray-800"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100 disabled:opacity-60 dark:text-gray-100 dark:hover:bg-gray-800 sm:h-9 sm:w-9"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

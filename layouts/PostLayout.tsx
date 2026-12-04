@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import { CoreContent, formatDate } from '@/lib/content'
+import { CoreContent, formatDate, hasUpdatedDate } from '@/lib/content'
 import type { RelatedPostSummary } from '@/lib/related'
 import type { Post, Author } from '#site/content'
 import TOCInline from '@/components/TOCInline'
@@ -46,7 +46,7 @@ export default function PostLayout({
   const { filePath, path, date, lastmod, title, tags, readingTime, toc } = content
   const basePath = path.split('/')[0]
   const tocItems: TocItem[] = Array.isArray(toc) ? (toc as unknown as TocItem[]) : []
-  const showLastMod = Boolean(lastmod) && (lastmod as string).split('T')[0] !== date.split('T')[0]
+  const showLastMod = hasUpdatedDate(date, lastmod)
 
   return (
     <>
@@ -134,7 +134,7 @@ export default function PostLayout({
                     <div className="mt-3">
                       <TOCInline
                         toc={tocItems}
-                        ulClassName="space-y-1.5 text-sm text-gray-600 dark:text-gray-400 [&_a]:block [&_a:hover]:text-primary-600 dark:[&_a:hover]:text-primary-400 [&_ul]:ml-3 [&_ul]:mt-1.5 [&_ul]:space-y-1"
+                        ulClassName="space-y-0.5 text-sm text-gray-600 dark:text-gray-400 [&_a]:block [&_a]:py-1.5 [&_a:hover]:text-primary-600 dark:[&_a:hover]:text-primary-400 [&_ul]:ml-3 [&_ul]:mt-0.5 [&_ul]:space-y-0.5"
                       />
                     </div>
                   </details>
@@ -198,7 +198,7 @@ export default function PostLayout({
                                   {badgeTags.map((tag) => (
                                     <span
                                       key={tag}
-                                      className="rounded-full bg-primary-500/10 px-2 py-0.5 text-[11px] font-medium text-primary-600 dark:text-primary-400"
+                                      className="rounded bg-gray-100 px-2 py-0.5 font-mono text-[11px] font-medium text-gray-700 dark:bg-gray-800/80 dark:text-gray-300"
                                     >
                                       {formatTag(tag)}
                                     </span>

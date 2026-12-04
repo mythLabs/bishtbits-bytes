@@ -97,7 +97,7 @@ const MobileNav = () => {
         aria-expanded={navShow}
         aria-controls="mobile-nav-drawer"
         onClick={onToggleNav}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-lg sm:hidden"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-lg sm:hidden"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"

@@ -63,5 +63,13 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
     notFound()
   }
 
-  return <ListLayout posts={toPostListItems(filteredPosts)} title={formatTag(tag)} />
+  const displayTag = formatTag(tag)
+  return (
+    <ListLayout
+      posts={toPostListItems(filteredPosts)}
+      title={displayTag}
+      rssHref={`/tags/${encodeURI(tag)}/feed.xml`}
+      rssLabel={`${displayTag} RSS feed`}
+    />
+  )
 }

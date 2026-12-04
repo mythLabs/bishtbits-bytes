@@ -26,6 +26,9 @@ public/sitemap.xml
 # rss feed
 /public/feed.xml
 
+# llms index
+/public/llms.txt
+
 # search
 /public/search.json
 

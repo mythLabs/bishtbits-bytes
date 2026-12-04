@@ -1,7 +1,7 @@
 import Link from '@/components/Link'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
-import { formatDate } from '@/lib/content'
+import { formatDate, hasUpdatedDate } from '@/lib/content'
 
 const TOPIC_LINKS = [
   { label: 'Kubernetes', href: '/tags/kubernetes' },
@@ -21,7 +21,7 @@ export default function Home({ posts }) {
       <div>
         <div className="border-b border-gray-200 pb-8 pt-6 dark:border-gray-800">
           <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary-600 dark:text-primary-400">
+            <p className="font-mono text-xs font-medium uppercase tracking-widest text-gray-500 dark:text-gray-400">
               Engineering Notes
             </p>
             <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
@@ -37,7 +37,7 @@ export default function Home({ posts }) {
               <Link
                 key={topic.href}
                 href={topic.href}
-                className="rounded-full border border-gray-200 bg-gray-50/70 px-3 py-1 text-sm font-medium text-gray-700 transition hover:border-primary-500 hover:text-primary-600 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-primary-400 dark:hover:text-primary-400"
+                className="rounded-md border border-gray-200 px-2.5 py-1 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400"
               >
                 {topic.label}
               </Link>
@@ -51,12 +51,23 @@ export default function Home({ posts }) {
           <article className="my-8 rounded-xl border border-gray-200 bg-gray-50/70 p-6 transition hover:border-primary-500/40 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/40 sm:p-8">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-gray-600 dark:text-gray-400">
-                <span className="rounded-full bg-primary-500/15 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-primary-600 dark:text-primary-400">
+                <span className="rounded bg-primary-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
                   Latest
                 </span>
                 <time dateTime={featuredPost.date}>
                   {formatDate(featuredPost.date, siteMetadata.locale)}
                 </time>
+                {hasUpdatedDate(featuredPost.date, featuredPost.lastmod) && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      Updated{' '}
+                      <time dateTime={featuredPost.lastmod}>
+                        {formatDate(featuredPost.lastmod, siteMetadata.locale)}
+                      </time>
+                    </span>
+                  </>
+                )}
                 {featuredPost.readingTime?.text && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -91,7 +102,8 @@ export default function Home({ posts }) {
             </h2>
             <ul className="divide-y divide-gray-200 dark:divide-gray-800">
               {recentPosts.map((post) => {
-                const { slug, date, title, summary, tags, readingTime } = post
+                const { slug, date, lastmod, title, summary, tags, readingTime } = post
+                const isUpdated = hasUpdatedDate(date, lastmod)
                 return (
                   <li key={slug} className="py-6">
                     <article>
@@ -100,6 +112,14 @@ export default function Home({ posts }) {
                           <dt className="sr-only">Published on</dt>
                           <dd className="text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
                             <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
+                            {isUpdated && (
+                              <span className="ml-2 text-xs text-gray-500 dark:text-gray-400 lg:ml-0 lg:block">
+                                Updated{' '}
+                                <time dateTime={lastmod}>
+                                  {formatDate(lastmod, siteMetadata.locale)}
+                                </time>
+                              </span>
+                            )}
                             {readingTime?.text && (
                               <span className="ml-2 lg:ml-0 lg:block">{readingTime.text}</span>
                             )}

@@ -229,7 +229,7 @@ Here's how it works:
     >We can access the nginx deployment using the cluster IP as should in image and the name for service as a DNS address.
 
     Let's try to connect to it. I will be using an image I built that contains all the necessary networking tools to curl the Nginx Deployment's service.
-    [Check this blog to learn more](https://www.amitbrewscode.in/blog/networking-tools-unpacked-linux-edition)
+    [Check this blog to learn more](/blog/networking-tools-unpacked-linux-edition)
 
     ```bash
     kubectl run busybox --image=amit0myth/networking-toolset:v2 --restart=Never --rm -it -- sh

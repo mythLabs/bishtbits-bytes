@@ -6,11 +6,51 @@ import Lightbox from './Lightbox'
 
 interface MermaidProps {
   chart: string
+  title?: string
 }
 
 const svgCache = new Map<string, string>()
 
-export default function Mermaid({ chart }: MermaidProps) {
+function DiagramHeader({
+  title,
+  copied,
+  onCopy,
+}: {
+  title?: string
+  copied: boolean
+  onCopy: () => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50/80 px-4 py-1.5 text-xs dark:border-gray-800 dark:bg-gray-900/90 print:bg-white">
+      <div className="flex min-w-0 items-center gap-2">
+        {title ? (
+          <>
+            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary-500 dark:bg-primary-400 print:hidden" />
+            <span className="truncate font-semibold tracking-wide text-gray-700 dark:text-gray-200">
+              {title}
+            </span>
+          </>
+        ) : (
+          <span className="font-mono font-medium text-gray-500 dark:text-gray-400">mermaid</span>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onCopy}
+        aria-label={copied ? 'Copied diagram source' : 'Copy diagram source'}
+        className={`flex h-6 shrink-0 items-center gap-1 rounded border px-2 font-sans text-xs font-medium transition print:hidden ${
+          copied
+            ? 'border-emerald-500/70 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/70 dark:text-emerald-300'
+            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:text-white'
+        }`}
+      >
+        <span>{copied ? 'Copied' : 'Copy'}</span>
+      </button>
+    </div>
+  )
+}
+
+export default function Mermaid({ chart, title }: MermaidProps) {
   const rawId = useId()
   const diagramId = `mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const { resolvedTheme } = useTheme()
@@ -19,6 +59,8 @@ export default function Mermaid({ chart }: MermaidProps) {
   const cacheKey = `${mermaidTheme}:${trimmedChart}`
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [copied, setCopied] = useState(false)
   const [shouldRender, setShouldRender] = useState<boolean>(() => Boolean(svgCache.get(cacheKey)))
   const [svgState, setSvgState] = useState<{ key: string; html: string }>(() => {
     const initial = svgCache.get(cacheKey)
@@ -27,6 +69,20 @@ export default function Mermaid({ chart }: MermaidProps) {
   const [error, setError] = useState<boolean>(false)
   const svg = svgState.key === cacheKey ? svgState.html : (svgCache.get(cacheKey) ?? svgState.html)
   const isStaleTheme = Boolean(svg) && svgState.key !== cacheKey && !svgCache.has(cacheKey)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  const onCopySource = () => {
+    if (!trimmedChart) return
+    navigator.clipboard?.writeText(trimmedChart).catch(() => {})
+    setCopied(true)
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000)
+  }
 
   useEffect(() => {
     if (shouldRender) return
@@ -92,9 +148,12 @@ export default function Mermaid({ chart }: MermaidProps) {
 
   if (error) {
     return (
-      <pre className="my-6 overflow-x-auto rounded-lg border border-gray-200 p-4 text-sm dark:border-gray-800">
-        <code>{trimmedChart}</code>
-      </pre>
+      <div className="my-6 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
+        <DiagramHeader title={title} copied={copied} onCopy={onCopySource} />
+        <pre className="overflow-x-auto p-4 text-sm">
+          <code>{trimmedChart}</code>
+        </pre>
+      </div>
     )
   }
 
@@ -103,31 +162,36 @@ export default function Mermaid({ chart }: MermaidProps) {
       <div
         ref={containerRef}
         role="status"
-        aria-label="Rendering diagram"
-        className="my-6 flex min-h-[180px] items-center justify-center rounded-lg border border-gray-200 bg-gray-50/70 p-6 text-xs font-medium text-gray-500 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-400"
+        aria-label={title ? `Rendering diagram: ${title}` : 'Rendering diagram'}
+        className="my-6 overflow-hidden rounded-lg border border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-900/60"
       >
-        <span className="motion-safe:animate-pulse">Rendering diagram…</span>
+        <DiagramHeader title={title} copied={copied} onCopy={onCopySource} />
+        <div className="flex min-h-[180px] items-center justify-center p-6 text-xs font-medium text-gray-500 dark:text-gray-400">
+          <span className="motion-safe:animate-pulse">Rendering diagram…</span>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="my-6">
+    <div className="my-6 overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900/60">
+      <DiagramHeader title={title} copied={copied} onCopy={onCopySource} />
       <Lightbox
-        label="Zoom diagram"
-        buttonClassName="mermaid-card flex w-full justify-center border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/60"
+        label={title ? `Zoom diagram: ${title}` : 'Zoom diagram'}
+        modalCaption={title}
+        buttonClassName="mermaid-card flex w-full flex-col items-stretch rounded-none border-0 bg-transparent"
         modalBoxClassName="w-full max-w-5xl p-6"
         renderModalContent={() => (
           <div
             data-mermaid-theme={mermaidTheme}
-            className="flex min-h-[240px] w-full items-center justify-center overflow-auto [&_svg]:max-h-[78vh] [&_svg]:w-full"
+            className="flex min-h-[240px] w-full items-center justify-start overflow-auto p-2 sm:justify-center sm:p-0 [&_svg]:max-h-[78vh] [&_svg]:min-w-[600px] sm:[&_svg]:w-full sm:[&_svg]:min-w-0"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         )}
       >
         <div
           data-mermaid-theme={mermaidTheme}
-          className={`flex w-full justify-center overflow-x-auto transition-opacity ${isStaleTheme ? 'opacity-50' : ''}`.trim()}
+          className={`flex w-full justify-center overflow-x-auto p-4 transition-opacity ${isStaleTheme ? 'opacity-50' : ''}`.trim()}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       </Lightbox>

@@ -62,7 +62,7 @@ const Tag = ({ text }: Props) => {
   return (
     <Link
       href={`/tags/${slug(text)}`}
-      className="rounded-full bg-primary-500/10 px-2.5 py-0.5 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-500/20 dark:text-primary-400"
+      className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs font-medium text-gray-700 transition-colors hover:bg-primary-500/10 hover:text-primary-600 dark:bg-gray-800/80 dark:text-gray-300 dark:hover:bg-primary-500/15 dark:hover:text-primary-400"
     >
       {formatTag(text)}
     </Link>

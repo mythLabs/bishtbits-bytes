@@ -3,6 +3,7 @@ export type CoreContent<T> = Omit<T, 'body'>
 export interface PostListItem {
   path: string
   date: string
+  lastmod?: string
   title: string
   summary?: string
   tags: string[]
@@ -44,6 +45,7 @@ export function toPostListItems(
   posts: Array<{
     path: string
     date: string
+    lastmod?: string
     title: string
     summary?: string
     tags?: string[]
@@ -53,11 +55,19 @@ export function toPostListItems(
   return posts.map((post) => ({
     path: post.path,
     date: post.date,
+    lastmod: post.lastmod,
     title: post.title,
     summary: post.summary,
     tags: post.tags || [],
     readingTime: post.readingTime?.text ? { text: post.readingTime.text } : undefined,
   }))
+}
+
+/**
+ * Returns true when a post's lastmod date differs from its published date.
+ */
+export function hasUpdatedDate(date: string, lastmod?: string): lastmod is string {
+  return Boolean(lastmod) && lastmod!.split('T')[0] !== date.split('T')[0]
 }
 
 /**

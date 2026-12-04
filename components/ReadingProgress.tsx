@@ -9,12 +9,18 @@ export default function ReadingProgress() {
   useEffect(() => {
     const updateProgress = () => {
       rafRef.current = null
-      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight
-      if (scrollHeight <= 0) {
+      const proseEl = document.querySelector<HTMLElement>('.reader-prose')
+      let scrollRange = document.documentElement.scrollHeight - window.innerHeight
+      if (proseEl) {
+        const rect = proseEl.getBoundingClientRect()
+        const proseBottom = window.scrollY + rect.top + proseEl.offsetHeight
+        scrollRange = proseBottom - window.innerHeight
+      }
+      if (scrollRange <= 0) {
         setRatio(0)
         return
       }
-      setRatio(Math.min(1, Math.max(0, window.scrollY / scrollHeight)))
+      setRatio(Math.min(1, Math.max(0, window.scrollY / scrollRange)))
     }
 
     const onScroll = () => {
