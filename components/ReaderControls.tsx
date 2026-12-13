@@ -10,6 +10,8 @@ export default function ReaderControls() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [textSize, setTextSize] = useState<TextSize>('default')
   const [focusMode, setFocusMode] = useState(false)
+  const [hasDeepDives, setHasDeepDives] = useState(false)
+  const [deepDivesOpen, setDeepDivesOpen] = useState(false)
 
   useEffect(() => {
     try {
@@ -20,6 +22,19 @@ export default function ReaderControls() {
     } catch {
       // Ignore storage restrictions
     }
+  }, [])
+
+  useEffect(() => {
+    const article = rootRef.current?.closest('article')
+    if (!article) return
+    const items = article.querySelectorAll('details[data-deep-dive]')
+    setHasDeepDives(items.length > 0)
+
+    const onBeforePrint = () => {
+      items.forEach((el) => el.setAttribute('open', ''))
+    }
+    window.addEventListener('beforeprint', onBeforePrint)
+    return () => window.removeEventListener('beforeprint', onBeforePrint)
   }, [])
 
   useEffect(() => {
@@ -60,6 +75,17 @@ export default function ReaderControls() {
     }
   }
 
+  const onToggleDeepDives = () => {
+    const article = rootRef.current?.closest('article')
+    if (!article) return
+    const next = !deepDivesOpen
+    const items = article.querySelectorAll<HTMLDetailsElement>('details[data-deep-dive]')
+    items.forEach((el) => {
+      el.open = next
+    })
+    setDeepDivesOpen(next)
+  }
+
   return (
     <div
       ref={rootRef}
@@ -95,6 +121,24 @@ export default function ReaderControls() {
       >
         <span>{focusMode ? 'Exit focus' : 'Focus mode'}</span>
       </button>
+
+      {hasDeepDives && (
+        <button
+          type="button"
+          onClick={onToggleDeepDives}
+          aria-pressed={deepDivesOpen}
+          title={
+            deepDivesOpen ? 'Collapse all technical deep dives' : 'Expand all technical deep dives'
+          }
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 py-1.5 transition sm:min-h-0 ${
+            deepDivesOpen
+              ? 'border-primary-500/60 bg-primary-500/10 text-primary-600 dark:border-primary-400/60 dark:text-primary-400'
+              : 'border-gray-200 bg-gray-100/70 text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-100'
+          }`}
+        >
+          <span>{deepDivesOpen ? 'Collapse deep dives' : 'Expand deep dives'}</span>
+        </button>
+      )}
     </div>
   )
 }

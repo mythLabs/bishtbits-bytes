@@ -1,6 +1,7 @@
 import type { MDXComponents } from 'mdx/types'
 import Callout from './Callout'
 import DatabasePicker from './DatabasePicker'
+import DeepDive from './DeepDive'
 import { H2, H3, H4 } from './Heading'
 import CustomLink from './Link'
 import Mermaid from './Mermaid'
@@ -20,6 +21,7 @@ export const components: MDXComponents = {
   pre: Pre,
   table: TableWrapper,
   Callout,
+  DeepDive,
   Mermaid,
   DatabasePicker,
 }

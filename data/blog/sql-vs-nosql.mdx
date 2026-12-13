@@ -23,9 +23,17 @@ Yet the **core trade-offs** between them still matter just as much as ever—bec
 
 ### 1. Consistency vs. Speed (All-or-Nothing Safety vs. Fast Local Reads)
 
-SQL databases guarantee **ACID** transactions by default—meaning multi-step updates are all-or-nothing. If a bank transfer takes money from Account A and adds it to Account B, both happen together or neither does. Even when you offload reads to **read replicas** (extra read-only database copies), features like PostgreSQL's `WAIT FOR LSN` let a request pause briefly until the replica catches up, so users always see their own latest changes.
+SQL databases guarantee **ACID** transactions by default—meaning multi-step updates are all-or-nothing. If a bank transfer takes money from Account A and adds it to Account B, both happen together or neither does.
 
-Distributed NoSQL databases let you trade strictness for lower latency and higher uptime during network hiccups (**CAP / PACELC**): you can serve ultra-fast local reads that might be a fraction of a second behind, or pay extra network round-trips for global strong consistency (like DynamoDB MRSC or Aurora DSQL across regions—where the speed of light still adds write delay).
+Distributed NoSQL databases let you trade strictness for lower latency and higher uptime during network hiccups, serving ultra-fast local reads that may lag slightly behind unless you pay extra network round-trips for global consistency.
+
+<DeepDive title="PACELC, WAIT FOR LSN & multi-region commit latency">
+
+- **Fixing replica lag in SQL:** When offloading reads to replicas, PostgreSQL's `WAIT FOR LSN` lets a client pause briefly until a replica catches up to its write's Log Sequence Number—giving read-your-own-writes without routing reads to the primary.
+- **CAP & PACELC:** Under network partitions (CAP) or normal operation (PACELC), quorum stores like Cassandra let you pick per request: `LOCAL_ONE` optimizes for speed (`PA/EL`), while `QUORUM` ($R + W > N$) forces read/write replica overlap (`PA/EC`).
+- **Speed-of-light limit:** Both **Aurora DSQL** (OCC + precision time sync) and **DynamoDB Global Tables MRSC** give `RPO = 0` across regions, but cross-region commit coordination still adds tens of milliseconds to writes.
+
+</DeepDive>
 
 ### 2. Strict Guardrails vs. Fast Schema Changes
 
@@ -73,12 +81,28 @@ Much of the raw read/write speed difference comes down to how the database write
   tombstones and slows down reads until background compaction clears them.
 </Callout>
 
+<DeepDive title="Page splits, Bloom filters & compaction amplification">
+
+- **Why random keys hurt B+Trees:** Inserting random `uuidv4()` keys forces the engine to seek into random middle pages, causing page splits and buffer-pool churn. Time-ordered `uuidv7()` keys keep inserts sequential at the tail, and async I/O (`AIO`) avoids blocking on disk reads.
+- **How LSM reads stay fast:** Since data can span the `MemTable` plus multiple `SSTable` levels on disk, LSM engines check in-memory **Bloom filters** first to skip SSTables that definitely don't contain the key—and **Cassandra SAI** indexes per SSTable to avoid cluster-wide scatter-gather queries.
+- **Compaction tax:** Merging SSTables reclaims tombstones and overwritten values, but consumes CPU and disk I/O (requiring extra free disk headroom during heavy write bursts).
+
+</DeepDive>
+
 ### 6. Built-In AI & Analytics vs. Dedicated Engines
 
 You no longer need to run a separate database just to add AI search or dashboards:
 
-- **Vector & Hybrid Search:** Vector search finds items by _meaning_ rather than exact words, and **hybrid search** combines both (e.g., matching a concept _and_ an exact error code). PostgreSQL (`pgvector` + DiskANN + full-text search), MongoDB, and Cassandra all store vectors next to your app data so permissions stay in sync. Dedicated vector databases (Qdrant, Pinecone, Milvus) mainly make sense once you cross into billions of vectors.
+- **Vector & Hybrid Search:** PostgreSQL (`pgvector`), MongoDB, and Cassandra can store AI embeddings next to your app data so permissions stay in sync. Dedicated vector databases (Qdrant, Pinecone, Milvus) mainly make sense once you cross into billions of vectors.
 - **Zero-ETL Analytics:** Modern app databases (**OLTP**) stream changes automatically into open analytics files (Apache Iceberg / S3 Tables) so tools like DuckDB or ClickHouse can run heavy reports without slowing down your live app.
+
+<DeepDive title="DiskANN vs. HNSW memory, hybrid RRF & Zero-ETL">
+
+- **Hybrid search in one query:** Real-world RAG combines semantic similarity (`pgvector`) with exact keyword matching (`tsvector` for SKUs or error codes) using **Reciprocal Rank Fusion (`RRF`)** inside a single SQL query.
+- **Fitting vectors beyond RAM:** Pure in-memory `HNSW` graphs get expensive fast. SSD-backed **DiskANN** (`pgvectorscale`) traverses vector graphs off NVMe drives with far lower RAM overhead up to ~100M vectors.
+- **Why Zero-ETL replaced custom scripts:** Instead of brittle nightly cron jobs, CDC / Zero-ETL pipelines land updates directly in Parquet/Iceberg tables so OLAP engines query snapshots independently of your transactional buffer pool.
+
+</DeepDive>
 
 ### 7. Cost, Memory & Licensing
 
@@ -118,6 +142,21 @@ Below are **30 real-world production use cases** across SQL and the four NoSQL f
 - **Winner:** **SQL** (`PostgreSQL`, `Aurora DSQL`, `Google Spanner`, `CockroachDB`)
 - **Why:** Every transfer must subtract from A and add to B together with zero lost updates or negative balances. Strict transaction isolation, `CHECK` rules, and append-only ledger tables guarantee math correctness—and engines like Aurora DSQL or Spanner bring this to multi-region active-active setups.
 - **Trade-off accepted:** Confirming writes across distant regions adds network round-trip latency; very busy "hot" accounts still need sub-bucketed rows to avoid lock waits.
+
+<DeepDive title="See the atomic double-entry SQL pattern">
+
+```sql
+BEGIN;
+UPDATE accounts SET balance_cents = balance_cents - 5000
+  WHERE id = $1 AND balance_cents >= 5000;
+UPDATE accounts SET balance_cents = balance_cents + 5000
+  WHERE id = $2;
+INSERT INTO ledger_entries (id, from_acct, to_acct, amount_cents)
+  VALUES (uuidv7(), $1, $2, 5000);
+COMMIT;
+```
+
+</DeepDive>
 
 #### 2. E-Commerce Inventory Reservation & Checkout
 
@@ -268,6 +307,21 @@ Below are **30 real-world production use cases** across SQL and the four NoSQL f
 - **Winner:** **NoSQL — Wide-Column** (`ScyllaDB` with Tablets, `Cassandra`)
 - **Why:** Loading the latest messages (`WHERE channel_id = ? AND bucket = ? ORDER BY message_id DESC LIMIT 50`) becomes one fast sequential scan on disk. **ScyllaDB Tablets** also let clusters scale out smoothly during traffic spikes without old vNode bottlenecks.
 - **Trade-off accepted:** Full-text message search across all channels still needs a search index like OpenSearch or Elasticsearch.
+
+<DeepDive title="See the wide-column partition key design">
+
+```sql
+CREATE TABLE messages (
+  channel_id uuid,
+  bucket int,          -- e.g., YYYYMM to stop partitions growing forever
+  message_id timeuuid,
+  author_id uuid,
+  body text,
+  PRIMARY KEY ((channel_id, bucket), message_id)
+) WITH CLUSTERING ORDER BY (message_id DESC);
+```
+
+</DeepDive>
 
 #### 25. Fleet GPS & Smart-Meter Time-Series Data
 

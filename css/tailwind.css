@@ -230,6 +230,7 @@ article[data-text-size='large'] .reader-prose {
   .prose pre,
   .prose blockquote,
   .prose aside,
+  .prose details[data-deep-dive],
   .prose table,
   .prose img,
   .prose .mermaid-card {
