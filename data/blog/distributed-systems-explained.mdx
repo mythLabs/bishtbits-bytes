@@ -17,23 +17,24 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ## What is it?
 
->A distributed system consists of a set of independent computational entities (called nodes or processes), running on physically separate machines, that coordinate their actions by exchanging messages over a network, to achieve a common goal.
+A distributed system consists of a set of independent computational entities (called nodes or processes), running on physically separate machines, that coordinate their actions by exchanging messages over a network, to achieve a common goal.
 
 - **Key properties:**
 
-    - **Concurrency:** Multiple nodes operate concurrently.
+  - **Concurrency:** Multiple nodes operate concurrently.
 
-    - **No shared memory:** Communication happens solely via message passing.
+  - **No shared memory:** Communication happens solely via message passing.
 
-    - **Lack of a global clock:** Nodes have independent clocks, which may not be synchronized.
+  - **Lack of a global clock:** Nodes have independent clocks, which may not be synchronized.
 
-    - **Independent failures:** Nodes and communication links can fail independently.
+  - **Independent failures:** Nodes and communication links can fail independently.
 
-    - Distributed systems abstract away the physical distribution so users see the system as a single cohesive service or application.
+  - Distributed systems abstract away the physical distribution so users see the system as a single cohesive service or application.
 
 ---
 
 ## Examples of Distributed Systems in Production
+
 | System              | Architecture                    | Use Case & Description                                          |
 | ------------------- | ------------------------------- | --------------------------------------------------------------- |
 | **Kubernetes**      | Control plane + worker nodes    | Orchestrates containers across clusters with fault tolerance.   |
@@ -42,10 +43,10 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 | **Amazon DynamoDB** | AP distributed NoSQL database   | Highly available, partition-tolerant key-value store.           |
 | **Netflix**         | Microservices + CDN             | Globally distributed video streaming and recommendation engine. |
 
-
 ---
 
-## Why Do We Need them ?
+## Why Do We Need Them?
+
 - **Scalability:** Scale horizontally by adding more machines to handle increased load.
 
 - **Fault Tolerance:** Redundancy enables the system to keep running despite individual node failures.
@@ -56,11 +57,13 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ---
 
-##  Core Challenges & possible solutions
+## Core Challenges & Possible Solutions
 
-### 1. **Unreliable Networks**
+### 1. Unreliable Networks
 
->**Problem:** Networks are prone to message loss, delay, duplication, and out-of-order delivery.
+<Callout type="important" title="Problem">
+  Networks are prone to message loss, delay, duplication, and out-of-order delivery.
+</Callout>
 
 ![unreliable-network](/static/images/blog/distributed-systems-explained/3.png)
 
@@ -78,9 +81,12 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ---
 
-### 2. **Partial Failures**
+### 2. Partial Failures
 
->**Problem:** Some nodes or network links fail, while others remain operational, making it difficult to detect failure or maintain availability.
+<Callout type="important" title="Problem">
+  Some nodes or network links fail, while others remain operational, making it difficult to detect
+  failure or maintain availability.
+</Callout>
 
 **Solution Approaches:**
 
@@ -94,9 +100,11 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ---
 
-### 3. **CAP Theorem Trade-offs**
+### 3. CAP Theorem Trade-offs
 
-> **Problem:** During network partitions, you must choose between consistency and availability.
+<Callout type="important" title="Problem">
+  During network partitions, you must choose between consistency and availability.
+</Callout>
 
 ![cap-theorem](/static/images/blog/distributed-systems-explained/1.png)
 
@@ -120,12 +128,13 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
   - Use `tunable consistency` settings (e.g., Cassandra’s consistency levels) to balance C and A dynamically.
 
-
 ---
 
-### 4. **Data Consistency Models**
+### 4. Data Consistency Models
 
->**Problem:** Strong consistency is costly and often unavailable in distributed environments.
+<Callout type="important" title="Problem">
+  Strong consistency is costly and often unavailable in distributed environments.
+</Callout>
 
 **Solution Approaches:**
 
@@ -147,9 +156,11 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ---
 
-### 5. **Clock Synchronization and Ordering**
+### 5. Clock Synchronization and Ordering
 
->**Problem:** Distributed nodes have unsynchronized clocks, complicating event ordering.
+<Callout type="important" title="Problem">
+  Distributed nodes have unsynchronized clocks, complicating event ordering.
+</Callout>
 
 **Solution Approaches:**
 
@@ -169,9 +180,11 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ---
 
-### 6. **Consensus**
+### 6. Consensus
 
->**Problem:** Agreeing on shared state or leader election in unreliable environments is complex.
+<Callout type="important" title="Problem">
+  Agreeing on shared state or leader election in unreliable environments is complex.
+</Callout>
 
 **Solution Approaches:**
 
@@ -189,9 +202,11 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ---
 
-### 7.  **Debugging and Observability**
+### 7. Debugging and Observability
 
->**Problem:** Bugs span services, are non-deterministic, and logs are scattered.
+<Callout type="important" title="Problem">
+  Bugs span services, are non-deterministic, and logs are scattered.
+</Callout>
 
 ![tracing](/static/images/blog/distributed-systems-explained/6.png)
 
@@ -207,9 +222,11 @@ summary: 'A clear introduction to distributed systems—covering unreliable netw
 
 ---
 
-### 8. **Deployment and Upgrades**
+### 8. Deployment and Upgrades
 
->**Problem:** Rolling out changes risks inconsistency and downtime.
+<Callout type="important" title="Problem">
+  Rolling out changes risks inconsistency and downtime.
+</Callout>
 
 ![blue-green](/static/images/blog/distributed-systems-explained/4.png)
 

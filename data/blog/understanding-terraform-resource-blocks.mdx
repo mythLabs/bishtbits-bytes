@@ -7,9 +7,9 @@ draft: false
 summary: 'A beginner-friendly guide to Terraform resource blocks, state tracking, meta-arguments, and provisioners for engineers managing cloud infrastructure.'
 ---
 
-## What is it ?
+## Introduction
 
-In Terraform, a resource is one of the fundamental building blocks used to define components of your infrastructure. Resources represent various infrastructure objects, such as virtual machines, storage, or networking components, which are managed by providers (e.g., AWS, Google Cloud, Azure). Each resource is defined using the resource block in Terraform configuration files.
+In Terraform, a resource is one of the fundamental building blocks used to define components of your infrastructure. Resources represent various infrastructure objects, such as virtual machines, storage, or networking components, managed by providers (e.g., AWS, Google Cloud, Azure). Each resource is defined using a `resource` block in Terraform configuration files.
 
 ```hcl
 resource "<PROVIDER>_<TYPE>" "<NAME>" {
@@ -20,36 +20,43 @@ resource "<PROVIDER>_<TYPE>" "<NAME>" {
 }
 ```
 
-- **PROVIDER:** The provider of the infrastructure (e.g., aws, google, azurerm).
-- **TYPE:** The type of the resource (e.g., instance, bucket, security_group).
-- **NAME:** A unique local identifier for the resource (used within Terraform).
+- **`<PROVIDER>`:** The provider of the infrastructure (e.g., `aws`, `google`, `azurerm`).
+- **`<TYPE>`:** The type of the resource (e.g., `instance`, `bucket`, `security_group`).
+- **`<NAME>`:** A unique local identifier for the resource (used within Terraform).
 
-## How does it work ?
+---
+
+## How Resource Blocks Work
 
 A resource block specifies that you intend for a specific infrastructure component to be created with the defined settings. When you're initially writing a configuration, the resources within it are only defined in code and don't yet correspond to actual infrastructure objects on the designated platform.
 
-When Terraform provisions a new infrastructure component from a resource block, the identifier of that real object is stored in Terraform's state. This allows future updates or deletions to be applied based on changes. 
+When Terraform provisions a new infrastructure component from a resource block, the identifier of that real object is stored in Terraform's state. This allows future updates or deletions to be applied based on changes.
 
 For resource blocks linked to existing infrastructure in the state, Terraform checks the current configuration against the specified arguments and updates the object if necessary to ensure it aligns with the configuration.
 
-```hcl:basic-resource.tf 
+```hcl:basic-resource.tf
 resource "aws_appconfig_application" "config-tf" {
-  name        = "config-tf"
+  name = "config-tf"
 }
 ```
 
 ![sample](/static/images/blog/understanding-terraform-resource-blocks/p1.png)
 
-## Meta arguments
-They are special arguments that can be applied to **any resource block, regardless of the provider or resource type**. These arguments modify the behavior of the resources but are not specific to the resource itself. 
+---
 
-Instead, they control aspects of how Terraform handles resources during the plan, apply, and destroy phases.
+## Meta-Arguments
 
-### **depends_on**
+Meta-arguments are special arguments that can be applied to **any resource block, regardless of the provider or resource type**. They modify the behavior of resources without being specific to the resource type itself—controlling how Terraform handles resources during the `plan`, `apply`, and `destroy` phases.
 
-It is used to **explicitly define dependencies between resources**. However, **this is generally not the recommended approach**. The preferred method is to utilize outputs from one resource as inputs to another, such as using an IP address or other attributes, since Terraform automatically detects dependencies. If automatic detection is not possible or sufficient, you can use depends_on to explicitly define the dependency between resources.
+### `depends_on`
 
-This ensures that a resource is created or modified only after another resource is fully created or updated
+`depends_on` is used to **explicitly define dependencies between resources**. It ensures that a resource is created or modified only after another resource is fully created or updated.
+
+<Callout type="tip" title="Prefer Implicit Dependencies">
+
+Using `depends_on` is generally not the primary approach. Whenever possible, pass outputs or attributes from one resource as inputs to another (such as an IP address or bucket ARN), since Terraform automatically detects those dependencies. Use `depends_on` only when automatic detection is not possible or sufficient.
+
+</Callout>
 
 ```hcl:resource.tf
 # Create an S3 Bucket
@@ -64,10 +71,10 @@ resource "aws_s3_bucket_policy" "test_policy" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
+      Effect    = "Allow"
       Principal = "*"
-      Action = "s3:GetObject"
-      Resource = "${aws_s3_bucket.test_bucket.arn}/*"
+      Action    = "s3:GetObject"
+      Resource  = "${aws_s3_bucket.test_bucket.arn}/*"
     }]
   })
 
@@ -76,225 +83,245 @@ resource "aws_s3_bucket_policy" "test_policy" {
     aws_s3_bucket.test_bucket
   ]
 }
-
 ```
 
-> In this example, the Bucket policy needs the s3 buckets arn.
+In this example, the bucket policy needs the S3 bucket's ARN.
 
-### **count**
+### `count`
+
 Allows you to create multiple instances of a resource based on the number provided.
 
 ```hcl:resource.tf
 resource "aws_appconfig_application" "config-tf" {
-    count = 2
-    name        = "config-tf"
-    tags = {
-        Name = "Config set ${count.index}" #dynamically set name
-    }
+  count = 2
+  name  = "config-tf"
+  tags = {
+    Name = "Config set ${count.index}" # dynamically set name
+  }
 }
-
 ```
 
 ![sample](/static/images/blog/understanding-terraform-resource-blocks/p2.png)
-> Two resources will be created.
 
-### **for_each**
+_Two resources will be created._
+
+### `for_each`
 
 Provides a way to iterate over a map or set and create multiple resources dynamically.
 
 ```hcl:resource.tf
 resource "aws_appconfig_application" "config-tf" {
-    for_each = toset(["production", "staging"])
-    name        = "config-tf"
-    tags = {
-        Name = "Config set ${each.key}" #dynamically set the name
-    }
+  for_each = toset(["production", "staging"])
+  name     = "config-tf"
+  tags = {
+    Name = "Config set ${each.key}" # dynamically set the name
+  }
 }
 ```
 
 ![sample](/static/images/blog/understanding-terraform-resource-blocks/p3.png)
-> Resources created with data from list (staging, production)
 
+_Resources created with values from the set (`staging`, `production`)._
 
-### **provider** 
+### `provider`
 
 Allows you to specify which provider configuration to use for a resource.
 
 ```hcl:resource.tf
 provider "aws" {
-  alias = "disaster_recovery"
+  alias  = "disaster_recovery"
   region = "us-east-2"
 }
 
 resource "aws_appconfig_application" "config-tf" {
-    provider = aws.disaster_recovery #using specific provider with its alias
-    name        = "config-tf"
+  provider = aws.disaster_recovery # using specific provider with its alias
+  name     = "config-tf"
 }
 ```
 
-### lifecycle 
-A resource lifecycle refers to the set of rules and behaviors that control how a resource is created, updated, and deleted. The lifecycle of a resource can be customized using the **lifecycle meta-argument**, allowing you to manage how Terraform handles specific resources in different scenarios, such as **ensuring zero-downtime deployments, preventing accidental deletions, or ignoring specific changes**.
+### `lifecycle`
 
- - **create_before_destory**
- >Ensures that a new resource is created before an existing resource is destroyed.This is useful for resources where downtime should be minimized (e.g., replacing a server or load balancer without interrupting service).
- ```hcl:resource.tf
+A resource lifecycle refers to the set of rules and behaviors that control how a resource is created, updated, and deleted. You can customize it using the `lifecycle` meta-argument to handle scenarios such as **ensuring zero-downtime deployments, preventing accidental deletions, or ignoring specific changes**.
+
+#### `create_before_destroy`
+
+Ensures that a new resource is created before an existing resource is destroyed. This is useful for resources where downtime should be minimized (e.g., replacing a server or load balancer without interrupting service).
+
+```hcl:resource.tf
 resource "aws_appconfig_application" "config-tf-1" {
-    name        = "config-tf-1"
-    lifecycle {
-        create_before_destroy = true
-    }
+  name = "config-tf-1"
+  lifecycle {
+    create_before_destroy = true
+  }
 }
- ```
+```
 
- - **prevent_destroy**
- >Prevents Terraform from accidentally destroying critical resources.If this is enabled and you try to destroy the resource, Terraform will throw an error and refuse to delete it.
- ```hcl:resource.tf
+#### `prevent_destroy`
+
+Prevents Terraform from accidentally destroying critical resources. If this is enabled and you try to destroy the resource, Terraform will throw an error and refuse to delete it.
+
+```hcl:resource.tf
 resource "aws_appconfig_application" "config-tf-2" {
-    name        = "config-tf-2"
-    lifecycle {
-        prevent_destroy = true
-    }
+  name = "config-tf-2"
+  lifecycle {
+    prevent_destroy = true
+  }
 }
- ```
- - **ignore changes** 
- >Specifies which attributes of a resource Terraform should ignore during the update process.Useful when certain changes happen outside of Terraform’s control (e.g., manual changes in the cloud console) or for attributes that frequently change and shouldn’t trigger updates.
- ```hcl:resource.tf
+```
+
+#### `ignore_changes`
+
+Specifies which attributes of a resource Terraform should ignore during updates. Useful when certain changes happen outside of Terraform's control (e.g., manual changes in the cloud console) or for attributes that frequently change and shouldn't trigger updates.
+
+```hcl:resource.tf
 resource "aws_appconfig_application" "config-tf-3" {
-    name        = "config-tf-3"
-    lifecycle {
-        ignore_changes = [ name ]
-    }
+  name = "config-tf-3"
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
- ```
- - **replace_triggered_by**
- >Defines when a resource should be replaced (destroyed and recreated) based on changes to other resources or data sources.Helps when a change to one resource requires the recreation of another resource.
- ```hcl:resource.tf
+```
+
+#### `replace_triggered_by`
+
+Defines when a resource should be replaced (destroyed and recreated) based on changes to other resources or data sources. Helps when a change to one resource requires recreating another resource.
+
+```hcl:resource.tf
 resource "aws_appconfig_application" "config-tf-5" {
-    name        = "config-tf-5"
-    lifecycle {
-        replace_triggered_by = [ aws_appconfig_application.config-tf-1 ]
-    }
+  name = "config-tf-5"
+  lifecycle {
+    replace_triggered_by = [aws_appconfig_application.config-tf-1]
+  }
 }
- ```
- - **precondition**
- >The precondition block in a Terraform resource's lifecycle is used to set conditions that must be **true before Terraform can proceed** with creating or updating the resource. 
- It acts as a safeguard, ensuring that the infrastructure is in a valid state before any changes are made.
- ```hcl:resource.tf
+```
+
+#### `precondition`
+
+The `precondition` block in a Terraform resource's lifecycle sets conditions that must be **true before Terraform can proceed** with creating or updating the resource. It acts as a safeguard, ensuring that the infrastructure configuration is in a valid state before any changes are made.
+
+```hcl:resource.tf
 variable "config_name" {
-    type        = string
-    default = "config-tf-6"
+  type    = string
+  default = "config-tf-6"
 }
 
 resource "aws_appconfig_application" "config-tf-6" {
-    name        = var.config_name
-    lifecycle {
-        precondition {
-        condition     = length(var.config_name) > 0
-        error_message = "Name cannot be empty."
-        }
+  name = var.config_name
+  lifecycle {
+    precondition {
+      condition     = length(var.config_name) > 0
+      error_message = "Name cannot be empty."
     }
+  }
 }
- ```
+```
 
 ![sample](/static/images/blog/understanding-terraform-resource-blocks/p4.png)
->If the name is empty, an error will be triggered.
 
-## Provisioners 
+_If the name is empty, an error is triggered._
+
+---
+
+## Provisioners
+
 Provisioners in Terraform are used to **execute scripts or commands on a resource after it has been created or modified**. They are typically used for configuration management or to perform tasks that can't be handled directly by the resource provider, such as running scripts on virtual machines or installing software.
 
-While provisioners can be useful, they should be used cautiously. Terraform is designed to manage infrastructure, not manage the configuration of software, so in many cases, it's better to use configuration management tools (e.g., Ansible, Chef, Puppet) or cloud-init to handle software provisioning.
+<Callout type="warning" title="Use Provisioners as a Last Resort">
 
-Provisioners are intended for handling special or complex situations, but **Terraform does not recommend using them by default**.
-    ### Types
-        - **file**
+While provisioners can be useful in special or complex situations, **Terraform does not recommend using them by default**. Terraform is designed to manage infrastructure rather than software configuration—in most cases, prefer configuration management tools (e.g., Ansible, Chef, Puppet) or `cloud-init` to handle software provisioning.
 
-The file provisioner is used to **upload files or directories to the target resource**.
+</Callout>
+
+### Types
+
+#### `file`
+
+The `file` provisioner is used to **upload files or directories to the target resource**.
 
 ```hcl:resource.tf
 resource "aws_instance" "example_server" {
-    ami           = "ami-04e914639d0cca79a"
-    instance_type = "t2.micro"
+  ami           = "ami-04e914639d0cca79a"
+  instance_type = "t2.micro"
 
-    provisioner "file" {
+  provisioner "file" {
     source      = "conf/myapp.conf"
     destination = "/etc/myapp.conf"
 
-        connection {
-            type     = "ssh"
-            user     = "root"
-            password = "xyz"
-            host     = "xyz"
-        }
+    connection {
+      type     = "ssh"
+      user     = "root"
+      password = "xyz"
+      host     = "xyz"
     }
+  }
 }
 ```
->In the provided code, the file provisioner is used to upload the local file `conf/myapp.conf` to the EC2 instance at `/etc/myapp.conf`. The connection block within the provisioner defines how Terraform connects to the instance using SSH.
 
-- **local-exec** 
+In the code above, the `file` provisioner uploads the local file `conf/myapp.conf` to the EC2 instance at `/etc/myapp.conf`. The `connection` block inside the provisioner defines how Terraform connects to the instance using SSH.
 
-The local-exec provisioner runs commands on the **machine where Terraform is being executed (not on the remote resource)**.
+#### `local-exec`
+
+The `local-exec` provisioner runs commands on the **machine where Terraform is being executed (not on the remote resource)**.
 
 ```hcl:resource.tf
 resource "aws_instance" "example_server" {
-    ami           = "ami-04e914639d0cca79a"
-    instance_type = "t2.micro"
+  ami           = "ami-04e914639d0cca79a"
+  instance_type = "t2.micro"
 
-    provisioner "local-exec" {
-        when    = destroy
-        command = "echo ${self.private_ip} >> private_ips.txt"
-        on_failure = continue
-    }
+  provisioner "local-exec" {
+    when       = destroy
+    command    = "echo ${self.private_ip} >> private_ips.txt"
+    on_failure = continue
+  }
 }
 ```
->In the provided code, an AWS EC2 instance named `example_server` uses the local-exec provisioner to execute a command on the local machine when the instance is being destroyed. The command **```echo ${self.private_ip} >> private_ips.txt```** appends the instance's private IP address to a local file named private_ips.txt, helping to log IP addresses of terminated instances. The setting on_failure = continue ensures that if the command fails, Terraform will still proceed with the destruction of the resource without halting the process.
 
+Here, the AWS EC2 instance named `example_server` uses the `local-exec` provisioner to run a command on the local machine when the instance is destroyed. The command `echo ${self.private_ip} >> private_ips.txt` appends the instance's private IP address to `private_ips.txt`, logging terminated instance IPs. Setting `on_failure = continue` ensures Terraform still proceeds with destroying the resource even if the command fails.
 
-- **remote-exec**
+#### `remote-exec`
 
-The remote-exec provisioner runs commands on the resource after it has been created. The resource must be accessible over SSH or WinRM for this to work.
+The `remote-exec` provisioner runs commands on the resource after it has been created. The resource must be accessible over SSH or WinRM for this to work.
 
-```hcl:resource.tf 
+```hcl:resource.tf
 resource "aws_instance" "example" {
-ami           = "ami-12345678"
-instance_type = "t2.micro"
+  ami           = "ami-12345678"
+  instance_type = "t2.micro"
 
-provisioner "remote-exec" {
+  provisioner "remote-exec" {
     inline = [
-    "sudo apt-get update",
-    "sudo apt-get install -y nginx"
+      "sudo apt-get update",
+      "sudo apt-get install -y nginx"
     ]
-    }
+  }
 }
 ```
->In this Terraform configuration, an AWS EC2 instance named example is defined with an Amazon Machine Image (AMI) ID of ami-12345678 and an instance type of t2.micro. The remote-exec provisioner is utilized to execute a series of commands directly on the instance after it is created. The commands specified in the inline array include updating the package manager with sudo apt-get update and installing the Nginx web server with sudo apt-get install -y nginx. This setup automates the installation of Nginx on the EC2 instance immediately after provisioning.
-- terraform data
 
-    The terraform_data implements the standard resource lifecycle, but does not directly take any other actions. You can use the terraform_data resource without requiring or configuring a provider.
+In this configuration, an AWS EC2 instance named `example` is defined with AMI `ami-12345678` and instance type `t2.micro`. The `remote-exec` provisioner executes the `inline` commands directly on the instance after creation—updating the package index with `sudo apt-get update` and installing Nginx with `sudo apt-get install -y nginx` right after provisioning.
 
-    The terraform_data resource is useful for storing values which need to follow a manage resource lifecycle, and for triggering provisioners when there is no other logical managed resource in which to place them.
+#### `terraform_data`
 
-### Behaviour
-- **On Creation**
+The `terraform_data` resource implements the standard resource lifecycle without taking any direct actions of its own, and can be used without requiring or configuring a provider.
 
-    Provisioners run **after** the resource is created successfully (Default behaviour).
-- **On Destruction**
+It is useful for storing values that need to follow a managed resource lifecycle, and for triggering provisioners when there is no other logical managed resource in which to place them.
 
-    You can also run provisioners when a resource is **destroyed** using the when = destroy option.
+### Behavior
 
-```hcl:resource.tf 
+- **On Creation:** Provisioners run **after** the resource is created successfully (default behavior).
+- **On Destruction:** You can also run provisioners when a resource is **destroyed** using `when = destroy`:
+
+```hcl:resource.tf
 provisioner "local-exec" {
-    when    = "destroy"
-    command = "echo 'Resource is being destroyed!'"
+  when    = "destroy"
+  command = "echo 'Resource is being destroyed!'"
 }
 ```
-- **Handling Failure**
-    
-    By default, if a provisioner fails, Terraform marks the resource as "tainted," which means the resource will be destroyed and recreated during the next terraform apply. You can control this behavior using the on_failure setting (continue or fail).
 
-```hcl:resource.tf 
+- **Handling Failure:** By default, if a provisioner fails, Terraform marks the resource as "tainted," meaning it will be destroyed and recreated on the next `terraform apply`. You can control this behavior using `on_failure` (`continue` or `fail`):
+
+```hcl:resource.tf
 provisioner "remote-exec" {
-    inline = ["some-command"]
-    on_failure = "continue" # Continue even if the command fails
+  inline     = ["some-command"]
+  on_failure = "continue" # Continue even if the command fails
 }
 ```
 

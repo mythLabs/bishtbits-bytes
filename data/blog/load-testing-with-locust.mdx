@@ -9,25 +9,36 @@ summary: 'A hands-on introduction to load testing web APIs and services with Pyt
 
 ## Introduction
 
-<strong>Load testing</strong> is a type of software testing that evaluates a system's performance under expected and peak load conditions. The goal is to identify the system's capacity limits, potential bottlenecks, and its ability to handle a specific volume of concurrent users or transactions.
+**Load testing** is a type of software testing that evaluates a system's performance under expected and peak load conditions. The goal is to identify the system's capacity limits, potential bottlenecks, and its ability to handle a specific volume of concurrent users or transactions.
 
-There are multiple load testing tools available in the market, but [Locust](https://locust.io/) has caught my attention due to its numerous configuration options and its adaptability for use by multiple actors and it is `OSS`. It can be integrated into your `CI/CD pipeline` through the command line interface (CLI) and can be utilized by the QA team, providing them with `a user-friendly interface` featuring extensive reporting and visualization options. The only caveat is that you need to have a basic understanding of Python.
+There are multiple load testing tools available in the market, but [Locust](https://locust.io/) caught my attention due to its numerous configuration options, its adaptability for multiple roles, and the fact that it is open-source (OSS). It integrates cleanly into a CI/CD pipeline through the command-line interface (CLI) and also provides the QA team with a user-friendly web interface featuring live reporting and visualization options. The only caveat is that you need a basic understanding of Python.
 
-I have created a small Node server and a Locust repository, which we will use in this article. Both of these can be found [here](https://github.com/mythLabs/blog-content/tree/main/Loadtesting-with-locust/project).
+I have created a small Node server and a Locust repository, which we will use in this article. Both can be found [here](https://github.com/mythLabs/blog-content/tree/main/Loadtesting-with-locust/project).
 
+---
 
 ## Installation
-Locust gets installed as a `Python pip package`. Just run:
-- pip3 install locust
-- locust -V
+
+Locust is installed as a Python pip package. Run:
+
+```bash
+pip3 install locust
+locust -V
+```
+
+---
 
 ## Basics
 
-  - Let's start by launching a small Node server on which we will perform tests. Clone this repository and, inside `Loadtesting-with-locust/project`, install packages with `npm install`. Then, run `node app.js` to start the server.
+### 1. Start the Target Server
 
-    ![server start](/static/images/blog/load-testing-with-locust/01.png)
+Let's start by launching a small Node server to test against. Clone the repository and, inside `Loadtesting-with-locust/project`, install packages with `npm install`. Then run `node app.js` to start the server:
 
-  - Locust needs a `Python file` where we write basic classes and functions that will be interpreted as a test suite. A simple version of the file would look something like the one below:
+![server start](/static/images/blog/load-testing-with-locust/01.png)
+
+### 2. Write a Locust Test File
+
+Locust uses a Python file where we write classes and functions that represent a test suite. A minimal version looks like this:
 
 ```python:01.load-test.py
 from locust import FastHttpUser, task
@@ -38,63 +49,71 @@ class RootTest(FastHttpUser):
         self.client.get("/")
 ```
 
-> ```python
-> from locust import FastHttpUser, task
-> ```
-> For the Locust Python package, we are importing FastHttpUser and User. 
->
-> The FastHttpUser call provides us with an instance of `HttpSession`, which has the actual definition of the get, post, etc. functions that we use. 
->
-> The `@task` is a decorator that we put before a function to let the system know it's a test. Functions without it are just treated as helper functions.
+Let's break down each part:
 
-> ```python
-> class RootTest(FastHttpUser):
->   @task
->   def home(self):
->       self.client.get("/")
-> ```
-> Here, RootTest inherits from the `FastHttpUser` class and is actually a test suite. We can add multiple test executions in one suite. For example, here, we have a single test that makes a GET call on the root.
+```python
+from locust import FastHttpUser, task
+```
 
-- Now to perform this test we have two ways, 
-    - <strong>UI</strong>
+From the `locust` package, we import `FastHttpUser` and `task`. `FastHttpUser` provides `self.client`—an `HttpSession` instance with `get`, `post`, and other HTTP methods. The `@task` decorator marks a method as a runnable load-test task; methods without `@task` are treated as regular helper functions.
 
-        Locust spins up a web server and serves a UI on which we can input the domain, `number of users` (peak concurrency), `spawn rate` (frequency with which users will increase, for example, we can increase 5 users every 1 second), and the `runtime` of the test
+```python
+class RootTest(FastHttpUser):
+    @task
+    def home(self):
+        self.client.get("/")
+```
 
-        Run Command: `locust -f 01.load-test.py` Here, with the -f option, we provide it with the test configuration we wrote.
+Here, `RootTest` inherits from `FastHttpUser` and acts as our user test suite. We can add multiple tasks inside one suite—in this example, a single task makes a `GET` request to `/`.
 
-        ![Starter](/static/images/blog/load-testing-with-locust/02.png)
+### 3. Run via the Web UI
 
-        ![Starter UI](/static/images/blog/load-testing-with-locust/03.png)
+Locust can spin up a web server with a UI where you enter the target host, **number of users** (peak concurrency), **spawn rate** (how many users are added per second—for example, 5 users every 1 second), and **run time**.
 
-        Let's run it for a peak load of `50 concurrent users` and `step up by 10 users per second for a duration of 30 seconds`. Our host address will be that of the Node server we started: http://localhost:3000.
+Start the web UI with `-f` pointing to our test file:
 
-        On the UI, you are able to view live results, and once the test is completed or manually stopped, you can see a plethora of analysis.
+```bash
+locust -f 01.load-test.py
+```
 
-        ![stats](/static/images/blog/load-testing-with-locust/04.png)
+![Starter](/static/images/blog/load-testing-with-locust/02.png)
 
-        ![charts](/static/images/blog/load-testing-with-locust/05.png)
+![Starter UI](/static/images/blog/load-testing-with-locust/03.png)
 
-        And many more tabs on the UI.
-    
-    - <strong>Command Line</strong>
+Let's run it for a peak load of **50 concurrent users**, stepping up by **10 users per second** for a duration of **30 seconds**. Our host address is the Node server we started: `http://localhost:3000`.
 
-        Locust can also be executed through the command line, perfect for creating automations around load testing, which is how it should actually be used.
+In the UI, you can monitor live results, and once the test finishes or is manually stopped, you get detailed charts and statistics:
 
-        Run Command: `locust -f 01.load-test.py --headless --users 50 --spawn-rate 10  --run-time 30s -H http://localhost:3000`
+![stats](/static/images/blog/load-testing-with-locust/04.png)
 
-        ![cli](/static/images/blog/load-testing-with-locust/06.png)
+![charts](/static/images/blog/load-testing-with-locust/05.png)
 
-        As you can see, even in `headless` mode, it provides results through `STDOUT`.
+There are several additional analysis tabs available in the UI as well.
 
-        We can also create a `Locust config` [file](https://github.com/mythLabs/blog-content/blob/main/Loadtesting-with-locust/project/load-tests/lo.conf) where we can set up things like host, runtime, spawn rate, etc., and use that file, 
-        e.g., `locust -f 01.load-test.py --config lo.conf`
+### 4. Run via the Command Line
 
-        Try `locust -h` to view all available flags.
+Locust can also run headlessly from the command line, which is ideal for automating load tests in CI/CD:
 
-## Advance
-Getting it up and running is a pretty simple task, but nothing is simple in real life. Let's look at some advanced features that will definitely get used.
+```bash
+locust -f 01.load-test.py --headless --users 50 --spawn-rate 10 --run-time 30s -H http://localhost:3000
+```
 
-Some common concepts are covered in the file below; we'll go through the code now.
+![cli](/static/images/blog/load-testing-with-locust/06.png)
+
+Even in `headless` mode, Locust prints full summary results to `STDOUT`.
+
+<Callout type="tip" title="Use a Locust Config File for Repeatable Runs">
+  You can store settings like host, run time, and spawn rate in a [Locust config
+  file](https://github.com/mythLabs/blog-content/blob/main/Loadtesting-with-locust/project/load-tests/lo.conf)
+  and pass it with `--config`: `locust -f 01.load-test.py --config lo.conf`. Run `locust -h` to view
+  all available flags.
+</Callout>
+
+---
+
+## Advanced
+
+Getting up and running is straightforward, but real-world traffic has login flows, response assertions, and varied user behavior. Let's look at several advanced features you will use in practice.
 
 ```python:02.load-test.py
 from locust import HttpUser, task, between, events
@@ -132,7 +151,7 @@ class NormalUser(HttpUser):
     wait_time = between(1, 5)
 
     tasks = {home: 2, view_products: 1}
-    
+
     def on_start(self):
         self.client.post("/signin", json={"username":"foo", "password":"bar"})
 
@@ -140,67 +159,76 @@ class WindowShopperUser(HttpUser):
     wait_time = between(1, 2)
 
     tasks = {home: 1, view_products: 3}
-    
+
     def on_start(self):
         self.client.post("/signin", json={"username":"foo", "password":"bar"})
 ```
 
-> ```python
-> @events.test_start.add_listener
-> def on_test_start(environment, **kwargs):
->   print("Logging test start. Sending notification")
-> ```
-> We get event hooks like test_start and test_stop to perform any actions. We can also use events to add custom command line arguments.
+### Breaking Down the Advanced Suite
 
-> ```python
-> @task
-> def home(self):
->   with self.client.get("/", catch_response=True, name="home-page") as response:
->       if response.elapsed.total_seconds() > 1:
->           response.failure("Request took too long")
-> ```
-> We can use catch_response to capture the result and perform things like throwing a custom error if the request took longer than our threshold.
+#### Lifecycle Event Hooks
 
-> ```python
-> @task
-> def view_products(self):
->   for item_id in range(10):
->       with self.client.get(f"/products?id={item_id}", catch_response=True, name="/products") as response:
->           try:
->               if response.json()["productId"] != str(item_id):
->                   response.failure("Did not get expected value")
->           except JSONDecodeError:
->               response.failure("Response could not be decoded as JSON")
->           except KeyError:
->               response.failure("Response did not contain expected key 'greeting'")
->           time.sleep(1)
-> ```
-> Here, we have a dynamic URL where we are passing a value through string interpolation and exploring different ways to throw custom errors. 
->
-> Sleep can be used to simulate a delay in behavior closer to an actual human user.
+```python
+@events.test_start.add_listener
+def on_test_start(environment, **kwargs):
+    print("Logging test start. Sending notification")
+```
 
-> ```python
-> class NormalUser(HttpUser):
->   wait_time = between(1, 5)
->
->   tasks = {home: 2, view_products: 1}
->   
->   def on_start(self):
->       self.client.post("/signin", json={"username":"foo", "password":"bar"})
-> ```
-> This is a test suite, where `wait_time` defines a random duration in seconds after which an action will be performed. This would make the simulation closer to real-life activity. 
->
-> We can run a specific suit at a time e.g, `locust -f 02.load-test.py --config lo.conf NormalUser`
->
-> The `tasks` dictionary holds the task names that we want to run as part of this particular suite. Along with the name of the task, we have a weight that will help us distribute the requests as we like among the tasks. 
->
-> `on_star`t runs once when the suite starts to perform pre-execution steps like logging in the user, etc.
+Locust provides event hooks such as `test_start` and `test_stop` to run setup or notification logic. You can also use events to register custom command-line arguments.
 
-For huge operations, Locust also provides us the setup for a master-slave architecture for `distributed load generation`. We create a master server and attach multiple worker servers to it, and we can use them to generate load. And nothing is complete nowadays without `Docker`, through which Locust works flawlessly.
+#### Latency Thresholds With `catch_response`
 
-Below is a Docker Compose file that creates the distributed load generation setup easily with one master and one slave.
+```python
+@task
+def home(self):
+    with self.client.get("/", catch_response=True, name="home-page") as response:
+        if response.elapsed.total_seconds() > 1:
+            response.failure("Request took too long")
+```
 
-```docker-compose
+Passing `catch_response=True` lets us inspect the response and mark it as failed—for example, if the request takes longer than our 1-second threshold.
+
+#### Dynamic URLs and Payload Validation
+
+```python
+@task
+def view_products(self):
+    for item_id in range(10):
+        with self.client.get(f"/products?id={item_id}", catch_response=True, name="/products") as response:
+            try:
+                if response.json()["productId"] != str(item_id):
+                    response.failure("Did not get expected value")
+            except JSONDecodeError:
+                response.failure("Response could not be decoded as JSON")
+            except KeyError:
+                response.failure("Response did not contain expected key 'greeting'")
+            time.sleep(1)
+```
+
+Here we hit a dynamic URL using string interpolation, group stats under `name="/products"`, and check different failure modes (wrong value, invalid JSON, or missing keys). `time.sleep(1)` simulates natural pacing closer to a real user.
+
+#### Weighted User Suites and `on_start`
+
+```python
+class NormalUser(HttpUser):
+    wait_time = between(1, 5)
+
+    tasks = {home: 2, view_products: 1}
+
+    def on_start(self):
+        self.client.post("/signin", json={"username": "foo", "password": "bar"})
+```
+
+- `wait_time` introduces a random pause (between 1 and 5 seconds here) between tasks so simulated traffic looks closer to real user activity.
+- `tasks` maps task functions to relative weights, controlling how traffic is distributed across endpoints.
+- `on_start` runs once when a simulated user spawns, making it ideal for pre-test setup like signing in.
+- You can run a single user suite by passing its class name: `locust -f 02.load-test.py --config lo.conf NormalUser`.
+
+### Distributed Load Testing With Docker Compose
+
+For large-scale tests, Locust supports a master-worker architecture for distributed load generation: a master node coordinates multiple worker nodes that generate the load. And with Docker, spinning this up takes one Compose file:
+
+```yaml:docker-compose.yml
 version: "3"
 
 services:
@@ -217,22 +245,14 @@ services:
     volumes:
       - ./:/mnt/locust
     command: -f /mnt/locust/02.load-test.py --worker --master-host master
-
 ```
-We just need to run `docker-compose up`, and things will fly. Truly, I have become a fan.
+
+Run `docker-compose up` (or scale workers with `--scale worker=N`) and things fly—truly, I have become a fan:
 
 ![docker compose up](/static/images/blog/load-testing-with-locust/07.png)
 
 ![workers](/static/images/blog/load-testing-with-locust/08.png)
 
+There are tons of additional features, configurations, and options available for advanced use cases. Check out the official documentation [here](https://docs.locust.io/en/stable/).
 
-There are tons and tons of features, configurations, and options available for more advanced use cases. You can go through their documentation [here](https://docs.locust.io/en/stable/).
-
-<strong>Thanks for reading!</strong>
-
-
-
-    
-
-
-
+**Thanks for reading!**

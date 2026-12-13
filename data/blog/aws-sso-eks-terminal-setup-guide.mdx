@@ -9,25 +9,25 @@ summary: 'A step-by-step macOS and zsh setup guide for platform and DevOps engin
 
 ## Introduction
 
-At mythLabs, we used to lose a surprising amount of time to AWS logins. 
-> mythLabs is my imaginary company, by the way. I'm the founder, the platform team, and the person who still asks which account they're in. HR has never approved a headcount, mostly because HR is also me. Everyone had a slightly different setup, `aws configure sso` prompted us for a role every time, and "which account am I in?" was a question we asked far too often. So we standardized one terminal setup that anyone can build in about 15 minutes.
+At mythLabs, we used to lose a surprising amount of time to AWS logins. Everyone had a slightly different setup, `aws configure sso` prompted us for a role every time, and "which account am I in?" was a question we asked far too often. So we standardized one terminal setup that anyone can build in about 15 minutes.
 
 This post walks through it. It targets macOS with zsh, and every account ID, URL and name below is a placeholder to swap for your own.
 
+> mythLabs is my imaginary company, by the way. I'm the founder, the platform team, and the person who still asks which account they're in. HR has never approved a headcount, mostly because HR is also me.
 
 ---
 
 ## What changes
 
-| Before | After |
-|---|---|
+| Before                                                     | After                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
 | `aws configure sso`, then pick account and role every time | One `aws sso login`, one browser approval for all accounts and roles |
-| Retyping `export AWS_PROFILE=...` | `assume` with a fuzzy picker, or `assume <profile>` |
-| Editing kubeconfig or re-running `update-kubeconfig` | `kubectx dev-readonly` |
-| `aws sts get-caller-identity` and hoping | AWS profile and Kubernetes context always visible in the prompt |
-| Easy to run a command in the wrong account | Production shows in red, and the workflow starts read-only |
-| Looking up the ECR login command | `ecr-login staging-admin 222222222222` |
-| Onboarding by verbal walkthrough | One document, one config file, the same result for everyone |
+| Retyping `export AWS_PROFILE=...`                          | `assume` with a fuzzy picker, or `assume <profile>`                  |
+| Editing kubeconfig or re-running `update-kubeconfig`       | `kubectx dev-readonly`                                               |
+| `aws sts get-caller-identity` and hoping                   | AWS profile and Kubernetes context always visible in the prompt      |
+| Easy to run a command in the wrong account                 | Production shows in red, and the workflow starts read-only           |
+| Looking up the ECR login command                           | `ecr-login staging-admin 222222222222`                               |
+| Onboarding by verbal walkthrough                           | One document, one config file, the same result for everyone          |
 
 ---
 
@@ -42,28 +42,39 @@ This post walks through it. It targets macOS with zsh, and every account ID, URL
 - **No `AWS_PROFILE` in `~/.zshrc`.** A hidden default profile is how commands end up in the wrong account.
 - **Temporary SSO credentials only.** Nobody keeps access keys on a laptop, so there's nothing long-lived to leak or rotate.
 
+```mermaid:AWS SSO, Granted, and EKS Context Architecture
+flowchart LR
+    SSO["aws sso login (One Browser Session)"] --> Config["~/.aws/config (Named Profiles)"]
+    Config -->|"assume (Per-Tab AWS_PROFILE)"| AWS["aws CLI / ecr-login"]
+    Config -->|"--profile + --user-alias"| Kube["~/.kube/config (6 Contexts)"]
+    Kube -->|"kubectx (Shared Across Tabs)"| Kubectl["kubectl"]
+```
+
 ---
 
 ## The example environment
 
 Our imaginary setup has three accounts and three EKS clusters, all in `us-east-1`.
 
-| Profile | Account | Account ID | Role |
-|---|---|---|---|
-| `staging-admin` | mythLabs Staging | 222222222222 | AdministratorAccess |
-| `staging-readonly-debug` | mythLabs Staging | 222222222222 | MythReadOnlyDebug |
-| `production-admin` | mythLabs Production | 333333333333 | AdministratorAccess |
-| `production-readonly-debug` | mythLabs Production | 333333333333 | MythReadOnlyDebug |
+| Profile                     | Account             | Account ID   | Role                |
+| --------------------------- | ------------------- | ------------ | ------------------- |
+| `staging-admin`             | mythLabs Staging    | 222222222222 | AdministratorAccess |
+| `staging-readonly-debug`    | mythLabs Staging    | 222222222222 | MythReadOnlyDebug   |
+| `production-admin`          | mythLabs Production | 333333333333 | AdministratorAccess |
+| `production-readonly-debug` | mythLabs Production | 333333333333 | MythReadOnlyDebug   |
 
-| Cluster | Account | Admin context | Read-only context |
-|---|---|---|---|
-| `mythlabs-dev` | Staging | `dev-admin` | `dev-readonly` |
-| `mythlabs-qa` | Staging | `qa-admin` | `qa-readonly` |
-| `mythlabs-prod` | Production | `prod-admin` | `prod-readonly` |
+| Cluster         | Account    | Admin context | Read-only context |
+| --------------- | ---------- | ------------- | ----------------- |
+| `mythlabs-dev`  | Staging    | `dev-admin`   | `dev-readonly`    |
+| `mythlabs-qa`   | Staging    | `qa-admin`    | `qa-readonly`     |
+| `mythlabs-prod` | Production | `prod-admin`  | `prod-readonly`   |
 
 You can only use profiles for roles assigned to your user. If a profile fails with an access error, ask your AWS admin for that permission set.
 
-> "Read-only" is only as read-only as the permissions behind it. Make sure your read-only role maps to read-only RBAC inside each cluster, otherwise the safety net has a hole in it.
+<Callout type="warning" title="Verify Read-Only RBAC">
+  "Read-only" is only as read-only as the permissions behind it. Make sure your read-only role maps
+  to read-only RBAC inside each cluster, otherwise the safety net has a hole in it.
+</Callout>
 
 ---
 
@@ -176,7 +187,10 @@ echo 'alias assume="source assume"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-> `assume` must be used through the alias. Running the binary directly won't set credentials in your terminal.
+<Callout type="important" title="Always Use the assume Alias">
+  `assume` must be used through the shell alias (`alias assume="source assume"`). Running the binary
+  directly won't set credentials in your terminal.
+</Callout>
 
 ---
 
@@ -269,7 +283,9 @@ EOF
 source ~/.zshrc
 ```
 
-> These blocks append to your file, so don't run them twice.
+<Callout type="warning" title="Do Not Run Append Blocks Twice">
+  These blocks append to `~/.zshrc`, so don't run them twice.
+</Callout>
 
 To clear the AWS segment in the current tab:
 
@@ -367,16 +383,16 @@ Then retry. `kubectl` picks up fresh credentials automatically because the profi
 
 ## Cheat sheet
 
-| Task | Command |
-|---|---|
-| SSO login | `aws sso login --sso-session mythlabs` |
-| Pick profile | `assume` or `assume production-readonly-debug` |
-| Check who you are | `aws sts get-caller-identity` |
-| List contexts | `kubectl config get-contexts` |
-| Switch context | `kubectx` or `kubectx prod-readonly` |
-| Show current context | `kubectx -c` |
-| Switch namespace | `kubens` |
-| ECR login | `ecr-login staging-admin 222222222222` |
+| Task                 | Command                                        |
+| -------------------- | ---------------------------------------------- |
+| SSO login            | `aws sso login --sso-session mythlabs`         |
+| Pick profile         | `assume` or `assume production-readonly-debug` |
+| Check who you are    | `aws sts get-caller-identity`                  |
+| List contexts        | `kubectl config get-contexts`                  |
+| Switch context       | `kubectx` or `kubectx prod-readonly`           |
+| Show current context | `kubectx -c`                                   |
+| Switch namespace     | `kubens`                                       |
+| ECR login            | `ecr-login staging-admin 222222222222`         |
 
 ---
 

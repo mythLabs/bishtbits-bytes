@@ -8,150 +8,148 @@ summary: 'A concise guide to creating, managing, and optimizing systemd services
 ---
 
 ## Introduction
-**Linux services**, often referred to as `daemons`, are background processes that run independently to perform essential tasks, such as managing hardware or handling network requests. 
 
-Traditionally managed with **init scripts**, many modern distributions use `systemd`, which provides a flexible framework for service management through unit files.
-We will be using `systemd`.
+**Linux services**, often referred to as `daemons`, are background processes that run independently to perform essential tasks, such as managing hardware or handling network requests.
 
-Services can operate in various states `(active, inactive, or failed)` and can be configured with resource limits and dependencies. 
+Traditionally managed with **init scripts**, many modern distributions use `systemd`, which provides a flexible framework for service management through unit files. We will be using `systemd`.
 
-Code Ref: https://github.com/mythLabs/blog-content/tree/main/mastering-linux-services
+Services can operate in various states (`active`, `inactive`, or `failed`) and can be configured with resource limits and dependencies.
 
+Code reference: [mastering-linux-services on GitHub](https://github.com/mythLabs/blog-content/tree/main/mastering-linux-services).
 
-## Creating a basic service
+---
 
-  - Create a custom shell script that will be run as a service.
-  ```shell:log_message.sh
-  #!/bin/bash
+## Creating a Basic Service
 
-  while true; do
-      echo "Hello from the custom service! at $(date)" >> /home/amit/personal/blog-content/mastering-linux-services/log_message.log
-      sleep 10  # Wait for 10 seconds
-  done
-  ```
- - Make the file executable.
-    ```shell
-      # Grants execute permissions to the /log_message.sh script.
-      sudo chmod +x /log_message.sh
-    ```
+1. **Create a custom shell script** that will be run as a service:
 
- - Create the systemd service file.
-      ```shell 
-      sudo vi /etc/systemd/system/custom_logger.service
-      ```
+```shell:log_message.sh
+#!/bin/bash
 
-      ```shell:custom_logger.service
-      [Unit]
-      Description=Custom Shell Logger Service
+while true; do
+    echo "Hello from the custom service! at $(date)" >> /home/amit/personal/blog-content/mastering-linux-services/log_message.log
+    sleep 10  # Wait for 10 seconds
+done
+```
 
-      [Service]
-      ExecStart=/home/amit/personal/blog-content/mastering-linux-services/log_message.sh
-      User=amit
+2. **Make the file executable:**
 
-      [Install]
-      WantedBy=multi-user.target
-      ```
+```shell
+# Grants execute permissions to the /log_message.sh script.
+sudo chmod +x /log_message.sh
+```
 
-      ![service file created](/static/images/blog/mastering-linux-services/p1.png)
+3. **Create the systemd service file:**
 
-      - [Unit]
-          ```ini
-          Description=Custom Shell Logger Service
-          ```
-          >This line provides a brief description of the service, which helps users and system administrators understand its purpose.
+```shell
+sudo vi /etc/systemd/system/custom_logger.service
+```
 
-      -  [Service]
-          ```ini
-          ExecStart=/home/amit/personal/blog-content/mastering-linux-services/log_message.sh
-          ```
-          >This line specifies the command that will be executed when the service starts. It points to the script log_message.sh, which contains the logic for the logging functionality.
-          
-          ```ini
-          User=amit
-          ```
-          >This directive indicates that the service will run with the privileges of the specified user (amit). Running services as a non-root user is a security best practice that minimizes potential damage if the service is compromised.
-      
-      - [Install]
-          ```ini
-          WantedBy=multi-user.target
-          ```
-          >This line defines the target under which the service should be started when enabled. The multi-user.target is a standard runlevel for non-graphical multi-user environments.
-      
-    
- - Make systemd aware of the update.
-    ```shell
-    sudo systemctl daemon-reload
-    ```
- - Start the service. 
-    ```shell
-    sudo systemctl start custom_logger
-    ```
-  - Check status of the service.
-    ```shell
-    sudo systemctl status custom_logger
-    ```
-    ![started service](/static/images/blog/mastering-linux-services/p2.png)
+```ini:/etc/systemd/system/custom_logger.service
+[Unit]
+Description=Custom Shell Logger Service
 
-    ![log file](/static/images/blog/mastering-linux-services/p3.png)
- 
+[Service]
+ExecStart=/home/amit/personal/blog-content/mastering-linux-services/log_message.sh
+User=amit
 
-## Source code change management
+[Install]
+WantedBy=multi-user.target
+```
+
+![service file created](/static/images/blog/mastering-linux-services/p1.png)
+
+Here is what each section in the unit file does:
+
+- **`[Unit]`**
+  - **`Description=Custom Shell Logger Service`:** Provides a brief description of the service, helping users and system administrators understand its purpose.
+- **`[Service]`**
+  - **`ExecStart=/home/amit/personal/blog-content/mastering-linux-services/log_message.sh`:** Specifies the command executed when the service starts, pointing to `log_message.sh`.
+  - **`User=amit`:** Indicates that the service runs with the privileges of the specified user (`amit`). Running services as a non-root user is a security best practice that minimizes potential damage if the service is compromised.
+- **`[Install]`**
+  - **`WantedBy=multi-user.target`:** Defines the target under which the service should be started when enabled. `multi-user.target` is the standard runlevel for non-graphical multi-user environments.
+
+4. **Make systemd aware of the update:**
+
+```shell
+sudo systemctl daemon-reload
+```
+
+5. **Start the service:**
+
+```shell
+sudo systemctl start custom_logger
+```
+
+6. **Check the status of the service:**
+
+```shell
+sudo systemctl status custom_logger
+```
+
+![started service](/static/images/blog/mastering-linux-services/p2.png)
+
+![log file](/static/images/blog/mastering-linux-services/p3.png)
+
+---
+
+## Source Code Change Management
 
 What happens to a running service if you update the executable or configuration?
 
-- **Updating the Service File:**
-  
-  If you make changes to the service file, you need to run `systemctl daemon-reload`. This command tells systemd to reload its configuration and apply any changes made to the service definition.
+- **Updating the Service File:** If you make changes to the service file, run `systemctl daemon-reload`. This tells `systemd` to reload its configuration and apply any changes made to the service definition.
+- **Updating the Executable:** If you update the `.sh` script without restarting the service, the changes won't take effect immediately:
+  - **Running Instance:** The existing service instance continues running with the original version of the script loaded when the service started.
+  - **Pending Changes:** Any modifications to the `.sh` file are only applied when the service is restarted (via `systemctl restart` or by stopping and starting it again).
+  - **Long-Running Services:** For services running indefinitely (like daemons), changes will not take effect until you manually restart the service. For services that stop and start regularly (e.g., triggered by timers or user actions), updates apply the next time the service starts.
 
-- **Updating the executable:**
-  
-  If you update the .sh script without restarting the service, the changes won’t take effect immediately. `The currently running service instance will continue using the old version of the script until you restart it`.
-  
-  Here's what happens in this scenario:
-    - `Running Instance:` The existing service instance will continue running with the original version of the script that was loaded when the service started.
-    - `Pending Changes:` Any modifications to the .sh file will only be applied when the service is restarted (either via `systemctl restart` or by stopping and starting it again).
-    - `Long-Running Services:` For services running indefinitely (like daemons), changes will not take effect until you manually restart the service. 
-    
-        For services that stop and start regularly (e.g., triggered by timers or user actions), the updates will be applied the next time the service starts.
+<Callout type="important" title="Remember daemon-reload vs. restart">
 
-## Advance configuration options
+Changes to a `.service` unit file require `sudo systemctl daemon-reload` (followed by a restart if needed), whereas changes to the underlying script or binary require restarting the service for the running instance to pick them up.
 
-#### [Unit] Section
-  - `After=:` Specifies that the service should start only after the specified units have started. This is useful for managing dependencies between services.
-  - `Requires=:` Indicates that the specified units must be active for this service to start. If the required unit fails or is stopped, this service will also be stopped.
-  - `Wants=:` Similar to **Requires=**, but the specified units are not strictly required for this service to start. This allows for softer dependencies.
-  - `ConditionPathExists=:` The service will only start if the specified path exists. This can be useful for conditional execution.
+</Callout>
 
-#### [Service] Section
-  - `Type=:` Defines how the service is started. Common types include:
-      - `simple:` The default; assumes the service is a long-running process.
-      - `forking:` Used for services that fork a child process and exit the parent.
-      - `oneshot:` For one-time tasks; the service is considered started immediately and does not need to remain active.
-      - `notify:` For services that will send a notification message to systemd after startup.
-  - `ExecReload=:` Specifies a command to execute when the service is reloaded. This is useful for services that can be gracefully reloaded without needing to be stopped and restarted.
-  - `Restart=:` Controls the service restart behavior. Possible values include:
-      - `no:` Do not restart the service (default).
-      - `on-failure:` Restart only if the service exits with a non-zero status.
-      - `always:` Always restart the service regardless of exit status.
-      - `on-abort:` Restart only if the service terminates due to an unhandled signal.
-      - `TimeoutStartSec=:` Specifies the time to wait for the service to start before considering it failed. If the service does not start in this time, it will be terminated.
-      - `TimeoutStopSec=:` Specifies the time to wait for the service to stop gracefully before forcibly terminating it.
-  - `User=:` Specifies the user under which the service runs, providing a way to run services with reduced privileges.
-  - `Group=:` Similar to User=, but specifies the group under which the service runs.
-  - `Environment=:` Allows you to define environment variables that will be available to the service when it runs.
-  - `StandardOutput=:` Controls where the standard output of the service goes. 
-      
-      Options include:
-      - `journal:` Send output to the journal.
-      - `null:` Discard output.
-      - `tty:` Send output to the controlling terminal.
-      - `StandardError=:` Similar to StandardOutput=, but for standard error output.
+---
 
-#### [Install] Section
-  - `Alias=:` Creates an alias for the service. This can be useful for providing a simpler name for a service that has a more complex name.
-  - `WantedBy=:` targets are a way to group units and manage the startup sequence of services. They can be thought of as a logical grouping of services that should be started together. Common targets include `multi-user.target, graphical.target, reboot.target`, and many others.
+## Advanced Configuration Options
 
-```shell
+### `[Unit]` Section
+
+- **`After=`:** Specifies that the service should start only after the specified units have started. Useful for managing dependencies between services.
+- **`Requires=`:** Indicates that the specified units must be active for this service to start. If a required unit fails or is stopped, this service will also be stopped.
+- **`Wants=`:** Similar to `Requires=`, but the specified units are not strictly required for this service to start, allowing for softer dependencies.
+- **`ConditionPathExists=`:** The service will only start if the specified path exists, useful for conditional execution.
+
+### `[Service]` Section
+
+- **`Type=`:** Defines how the service is started. Common types include:
+  - **`simple`:** The default; assumes the service is a long-running process.
+  - **`forking`:** Used for services that fork a child process and exit the parent.
+  - **`oneshot`:** For one-time tasks; the service is considered started immediately and does not need to remain active.
+  - **`notify`:** For services that send a notification message to `systemd` after startup.
+- **`ExecReload=`:** Specifies a command to execute when the service is reloaded. Useful for services that can reload gracefully without stopping and restarting.
+- **`Restart=`:** Controls service restart behavior:
+  - **`no`:** Do not restart the service (default).
+  - **`on-failure`:** Restart only if the service exits with a non-zero status.
+  - **`always`:** Always restart the service regardless of exit status.
+  - **`on-abort`:** Restart only if the service terminates due to an unhandled signal.
+- **`TimeoutStartSec=`:** Specifies the time to wait for the service to start before considering it failed (after which it is terminated).
+- **`TimeoutStopSec=`:** Specifies the time to wait for the service to stop gracefully before forcibly terminating it.
+- **`User=`:** Specifies the user under which the service runs, providing reduced privileges.
+- **`Group=`:** Similar to `User=`, but specifies the group under which the service runs.
+- **`Environment=`:** Defines environment variables available to the service when it runs.
+- **`StandardOutput=`:** Controls where the standard output of the service goes:
+  - **`journal`:** Send output to the journal.
+  - **`null`:** Discard output.
+  - **`tty`:** Send output to the controlling terminal.
+- **`StandardError=`:** Similar to `StandardOutput=`, but for standard error output.
+
+### `[Install]` Section
+
+- **`Alias=`:** Creates an alias for the service, useful for providing a simpler name for a service with a complex unit name.
+- **`WantedBy=`:** Targets group units and manage the startup sequence of services. Common targets include `multi-user.target`, `graphical.target`, and `reboot.target`.
+
+```ini:/etc/systemd/system/custom_logger.service
 [Unit]
 Description=Advanced Custom Logger Service
 After=network.target
@@ -174,54 +172,48 @@ StandardError=journal
 WantedBy=multi-user.target
 ```
 
-## Triggering the service 
-In **systemd**, services can be triggered to start in various ways, based on different events or conditions. 
+---
 
-Here are some of the most common trigger mechanisms:
+## Triggering the Service
 
-- `Target-Based Triggers`
-    - `WantedBy and RequiredBy:` These directives in the **[Install]** section of the service file specify the target units that should start this service when the target is reached.
-        - `WantedBy=multi-user.target:` The service will start when the system reaches the multi-user mode.
-        - `RequiredBy=some.target:` The service cannot start unless the specified target is active.
-- `Dependency Triggers`
-    - `After= and Before=:` Specify order dependencies between services. A service defined with After= will start only after the specified service has started, while **Before=** ensures it starts before the specified service.
-    - `Requires= and Wants=:` These create dependencies, where **Requires=** specifies that the service cannot start unless the required service is active, while Wants= is a softer requirement.
+In `systemd`, services can be triggered to start in various ways based on different events or conditions:
 
-- `Timer Triggers`
-    - `Timers:` Instead of cron jobs, you can use systemd timers to trigger services at scheduled intervals.
-              Timer units have a **.timer** extension and specify when to start the associated service.
-              
-      `Example:` A timer unit that starts a backup service every hour.
-      
-      ```shell
-      [Timer]
-      OnCalendar=*-*-* 00:00:00
-      ```
-- `Path Triggers`
-    - `PathUnits:` These can be used to monitor filesystem events. When a specified file or directory is modified, created, or deleted, a service can be triggered.
-      
-      `Example:` A service can be set to start when a specific configuration file is modified.
-      
-      ```shell
-      [Path]
-      PathChanged=/etc/custom_service/config.conf
-      ```
-- `Socket Activation`
-    - `Socket Units:` **systemd** can create socket units that listen for incoming connections. When a connection is received, the associated service is started automatically.
-      This is common in server applications where the service does not need to be running until it receives a request.
-      
-      ```shell
-      [Socket]
-      ListenStream=8080
-      ```
-- `Notification-Based Triggers`
-    - `Type=notify:` Services that use this type can send a notification to systemd when they are fully started. This allows systemd to wait for the service to be fully operational before proceeding with dependent services.
-- `Manual Triggers`
-    - `Manual Start/Stop:` Services can be started or stopped manually using systemctl commands `(e.g., systemctl start myservice)`. This is often used during development or testing.
+- **Target-Based Triggers:**
+  - **`WantedBy=` and `RequiredBy=`:** Directives in the `[Install]` section that specify which target units should start this service when the target is reached.
+  - **`WantedBy=multi-user.target`:** Starts the service when the system reaches multi-user mode.
+  - **`RequiredBy=some.target`:** Prevents the target from completing unless the specified service starts successfully.
+- **Dependency Triggers:**
+  - **`After=` and `Before=`:** Specify ordering dependencies between services. A service with `After=` starts after the listed unit, while `Before=` ensures it starts before the listed unit.
+  - **`Requires=` and `Wants=`:** Define strength of dependency—`Requires=` stops this service if the dependency fails, whereas `Wants=` is a softer requirement.
+- **Timer Triggers:** Instead of cron jobs, you can use `systemd` timers to trigger services at scheduled intervals. Timer units use a `.timer` extension and specify when to start the associated service (for example, hourly backups):
 
+```ini:/etc/systemd/system/custom_logger.timer
+[Timer]
+OnCalendar=*-*-* 00:00:00
+```
 
-## Managing Service state
- A service's state can be managed using the following commands as needed:
+- **Path Triggers:** `Path` units monitor filesystem events so a service is triggered when a specified file or directory is modified, created, or deleted:
+
+```ini:/etc/systemd/system/custom_logger.path
+[Path]
+PathChanged=/etc/custom_service/config.conf
+```
+
+- **Socket Activation:** `systemd` can create socket units that listen for incoming connections and start the associated service automatically when a connection arrives. This is common for server applications that do not need to stay running until a request comes in:
+
+```ini:/etc/systemd/system/custom_logger.socket
+[Socket]
+ListenStream=8080
+```
+
+- **Notification-Based Triggers:** Services configured with `Type=notify` send a readiness notification to `systemd` once fully started, allowing `systemd` to wait before starting dependent services.
+- **Manual Triggers:** Services can be started or stopped manually using `systemctl` commands (e.g., `systemctl start myservice`), commonly used during development or testing.
+
+---
+
+## Managing Service State
+
+A service's state can be managed using the following commands:
 
 ```shell
 # Displays the current status of the custom_logger service, including whether it is active, inactive, or failed.
@@ -270,30 +262,34 @@ sudo systemctl is-enabled custom_logger
 sudo systemctl list-units --type=service --state=active
 ```
 
-## Logging with journalctl
+---
 
-`journalctl` is a command-line tool used to view logs collected by systemd's journal service, allowing you to access system and service logs.
+## Logging with `journalctl`
 
-```shell 
+`journalctl` is a command-line tool used to view logs collected by `systemd`'s journal service, giving you access to system and service logs.
+
+```shell
 # Displays the logs for the custom_logger service.
 sudo journalctl -u custom_logger
 ```
 
 ![logs](/static/images/blog/mastering-linux-services/p5.png)
 
-```shell 
+```shell
 # Follows the logs of the custom_logger service in real-time.
 sudo journalctl -u custom_logger -f
 ```
 
-```shell 
+```shell
 # Displays the logs for the custom_logger service since November 1, 2024, at 12:00 PM.
 sudo journalctl -u custom_logger --since "2024-11-01 12:00:00"
 ```
 
+---
+
 ## Using Environment Variables
 
- ```shell:custom_logger.service
+```ini:/etc/systemd/system/custom_logger.service
 [Unit]
 Description=Custom Shell Logger Service
 
@@ -305,39 +301,38 @@ EnvironmentFile=/custom_service.env
 
 [Install]
 WantedBy=multi-user.target
- ```
+```
 
-```shell 
+```shell
 # Sets the file permissions of /etc/custom_service.env to be readable and writable by the owner, and readable by others.
 chmod 644 /etc/custom_service.env
 ```
 
- ```shell
- # Shows the environment variables set for the custom_logger service.
- sudo systemctl show custom_logger --property=Environment
+```shell
+# Shows the environment variables set for the custom_logger service.
+sudo systemctl show custom_logger --property=Environment
 ```
+
+---
 
 ## Resource Control
 
-Resource control allows you to manage and limit the resources (CPU, memory, I/O, etc.) that a service can use. This is particularly useful when you want to prevent a single service from consuming too many system resources and affecting the overall performance of your server.
+Resource control lets you manage and limit the resources (CPU, memory, I/O, etc.) that a service can consume—preventing a single service from exhausting system resources and degrading overall server performance.
 
-- Resource Control Directives
-    These are the most common directives you can use in a service file to control resources:
+### Resource Control Directives
 
-    - `CPU Limits:`
-      - `CPUQuota=`: Limit the CPU usage of a service as a percentage of a single CPU. For example, CPUQuota=50% means the service can use up to 50% of one CPU core.
-      - `CPUShares=:` Controls the relative weight of CPU time a service gets compared to others. Higher values mean more CPU time.
+- **CPU Limits:**
+  - **`CPUQuota=`:** Limits CPU usage as a percentage of a single CPU (for example, `CPUQuota=50%` caps usage at 50% of one CPU core).
+  - **`CPUShares=`:** Controls the relative weight of CPU time a service gets compared to others (higher values receive more CPU time).
+- **Memory Limits:**
+  - **`MemoryLimit=`:** Sets the maximum amount of RAM a service can use (for example, `MemoryLimit=500M` restricts the service to 500 MB).
+- **I/O Limits:**
+  - **`IOReadBandwidthMax=`:** Limits maximum read bandwidth for a service (e.g., `IOReadBandwidthMax=/dev/sda 10M`).
+  - **`IOWriteBandwidthMax=`:** Limits maximum write bandwidth for a service.
+- **Task Limits:**
+  - **`TasksMax=`:** Sets the maximum number of tasks (threads or processes) that a service can create.
 
-    - `Memory Limits:`
-      - `MemoryLimit=:` Sets the maximum amount of RAM a service can use. For example, MemoryLimit=500M restricts the service to use up to 500 MB of memory.
-
-    - `I/O Limits:`
-      - `IOReadBandwidthMax=:` Limits the maximum read bandwidth for a service (e.g., IOReadBandwidthMax=/dev/sda 10M).
-      - `IOWriteBandwidthMax=:` Limits the maximum write bandwidth for a service.
-    - `Task Limits:`
-      - `TasksMax=:` Sets the maximum number of tasks (threads or processes) that a service can create.
-
- ```shell:custom_logger.service
+```ini:/etc/systemd/system/custom_logger.service
 [Unit]
 Description=Custom Shell Logger Service
 
@@ -351,18 +346,20 @@ MemoryLimit=1G
 
 [Install]
 WantedBy=multi-user.target
- ```
-
- ```shell 
- # Displays the CPU quota, memory limit, and maximum number of tasks for the custom_service service.
- sudo systemctl show custom_service -p CPUQuota,MemoryLimit,TasksMax
 ```
+
+```shell
+# Displays the CPU quota, memory limit, and maximum number of tasks for the custom_service service.
+sudo systemctl show custom_service -p CPUQuota,MemoryLimit,TasksMax
+```
+
+---
 
 ## Service Types
 
-The `Type` directive in the `[Service]` section specifies how systemd should start and manage a service. 
+The `Type` directive in the `[Service]` section specifies how `systemd` should start and manage a service.
 
-```shell:custom_logger.service
+```ini:/etc/systemd/system/custom_logger.service
 [Unit]
 Description=Custom Shell Logger Service
 
@@ -371,18 +368,17 @@ Type=simple
 ExecStart=/home/amit/personal/blog-content/mastering-linux-services/log_message.sh
 User=amit
 
-
 [Install]
 WantedBy=multi-user.target
- ```
+```
 
- | **Service Type** | **Behavior**                                                                                     | **Use Case**                     |
-|------------------|--------------------------------------------------------------------------------------------------|----------------------------------|
-| `simple`         | Starts the service and considers it active immediately.                                          | Foreground processes             |
-| `forking`        | Waits for the service to fork and exit the parent process before marking it active.              | Traditional Unix daemons         |
-| `oneshot`        | Runs a command once and exits, usually with `RemainAfterExit=yes`.                               | Initialization tasks             |
-| `notify`         | Waits for a notification from the service to indicate readiness.                                 | Complex startup services         |
-| `dbus`           | Waits for the service to acquire a specific D-Bus name.                                          | D-Bus services                   |
-| `idle`           | Delays service startup until all other jobs have finished during boot.                           | Non-critical services            |
+| Service Type | Behavior                                                                            | Use Case                 |
+| ------------ | ----------------------------------------------------------------------------------- | ------------------------ |
+| `simple`     | Starts the service and considers it active immediately.                             | Foreground processes     |
+| `forking`    | Waits for the service to fork and exit the parent process before marking it active. | Traditional Unix daemons |
+| `oneshot`    | Runs a command once and exits, usually with `RemainAfterExit=yes`.                  | Initialization tasks     |
+| `notify`     | Waits for a notification from the service to indicate readiness.                    | Complex startup services |
+| `dbus`       | Waits for the service to acquire a specific D-Bus name.                             | D-Bus services           |
+| `idle`       | Delays service startup until all other jobs have finished during boot.              | Non-critical services    |
 
 <strong>Thanks for reading!</strong>

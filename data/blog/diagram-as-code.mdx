@@ -9,26 +9,25 @@ summary: 'A quick guide for software and infrastructure engineers to generate ma
 
 ## Introduction
 
-Historically, whenever I used to discuss any existing architecture with an engineer, their architecture diagram would never be in sync with the current state. It is a cumbersome process to build and they have low maintainability. 
-Thus, wouldn't it be better if we could `write code for it?`
+Historically, whenever I discussed any existing architecture with an engineer, their architecture diagram was never in sync with the current state. Diagrams are cumbersome to build manually and have low maintainability. Wouldn't it be better if we could _write code for it?_
 
-We are creating infrastructure with code, and it is working amazingly! So why not diagrams? Through code, we could gain all the collaborative features through Git.
+We are already creating infrastructure with code, and it works amazingly! So why not diagrams? Through code, we gain all the collaborative features of Git—version history, pull requests, and easy updates.
 
-There are multiple libraries out there which provide us with the capability. So, I am going to look into one of the popular ones, [diagrams](https://github.com/mingrammer/diagrams), which currently has [34 thousand stars](https://github.com/mingrammer/diagrams). It supports all major `cloud providers`, `Kubernetes`, `flow chart`s, `saas products`, `custom icons`, etc. 
-Documentation is also available [here](https://diagrams.mingrammer.com/).
+There are multiple libraries that provide this capability. In this post, we'll look at one of the popular ones: [diagrams](https://github.com/mingrammer/diagrams), which currently has [34 thousand stars](https://github.com/mingrammer/diagrams). It supports all major cloud providers, Kubernetes, flowcharts, SaaS products, custom icons, and more. Documentation is also available [here](https://diagrams.mingrammer.com/).
 
+---
 
 ## Setup
 
-I did not want to install a bunch of packages on my host machine, so I ended up creating a `Dockerfile` which runs through a `Compose` file with a source directory attached to the container as a `bind mount`. 
-Since image generation is not always an ongoing process, every time we run `docker compose up`, it runs our code, generates the file then the container stops. 
-The generated diagram file is visible to us in our file system through the bind mount. 
+I did not want to install a bunch of packages on my host machine, so I ended up creating a `Dockerfile` that runs through a Compose file with a source directory attached to the container as a **bind mount**.
 
-[Here](https://github.com/mythLabs/blog-content/tree/main/diagram-as-code) is the source code of the setup.
+Since image generation is not a long-running process, every time we run `docker compose up`, it runs our Python script, generates the image file, and exits. The generated diagram is immediately visible on our host filesystem through the bind mount.
 
-```yaml:dockerfile
+Check out the full [source code for this setup](https://github.com/mythLabs/blog-content/tree/main/diagram-as-code) on GitHub.
+
+```dockerfile:Dockerfile
 FROM python:3.9.19
-WORKDIR app
+WORKDIR /app
 RUN apt update && apt install graphviz -y
 RUN pip install diagrams
 ```
@@ -36,22 +35,27 @@ RUN pip install diagrams
 ```yaml:compose.yaml
 version: "3.8"
 services:
-diagrambuilder:
+  diagrambuilder:
     build: .
     volumes:
-    - ./src:/app
-    command: ["python","/app/diagram.py"]
+      - ./src:/app
+    command: ["python", "/app/diagram.py"]
 ```
+
+---
+
 ## Usage
 
-Let's first write a simple file and generate some diagrams.
+### Basic AWS Diagram
+
+Let's first write a simple file and generate a diagram:
 
 ```python:diagram.py
 from diagrams import Diagram
 from diagrams.aws.compute import EC2
 from diagrams.aws.mobile import APIGateway
 
-with Diagram("Simple Diagram",show=False):
+with Diagram("Simple Diagram", show=False):
     c1 = EC2("web")
     api = APIGateway("API Gateway")
 
@@ -62,28 +66,27 @@ Now run `docker compose up`, and you will see a new image generated in the `src`
 
 ![aws](/static/images/blog/diagram-as-code/01.png)
 
-So, we import all the functionality from the Python diagram package. We are using the AWS modules to import nodes (such as EC2, API Gateway) to display stuff.
+Here, we import the required nodes from the Python `diagrams` package—specifically using the AWS modules (`EC2` and `APIGateway`) to render the architecture.
 
-There are four building blocks.
+### Four Building Blocks
 
-- <strong>Diagram: </strong>
-    In the global diagram context, global configuration is done at this level, such as diagram image format, size, etc.
-- <strong>Nodes: </strong>
-    These are the objects that actually display a system component, like EC2, API Gateway in the above example.
-- <strong>Clusters: </strong>
-    They are used to group multiple nodes together, such as multiple EC2 instances in a VPC.
-- <strong>Edges: </strong>
-    These are the edges between nodes. They can be bidirectional and dotted if required.
+There are four core building blocks in `diagrams`:
 
+- **Diagram:** Sets up the global diagram context where overall configuration is defined, such as image format, title, and direction.
+- **Nodes:** The objects that represent individual system components, such as `EC2` and `APIGateway` in the example above.
+- **Clusters:** Containers used to group multiple nodes together, such as grouping multiple EC2 instances inside a VPC.
+- **Edges:** The connections between nodes, which can be directional, bidirectional, colored, or dotted as needed.
 
-Let's create the same diagram on Azure and Google Cloud.
+### Multi-Cloud Examples (Azure and GCP)
+
+Let's create the same diagram on Azure and Google Cloud:
 
 ```python:diagram.py
 from diagrams import Diagram
 from diagrams.azure.compute import AppServices
 from diagrams.azure.integration import APIManagement
 
-with Diagram("Simple Diagram",show=False):
+with Diagram("Simple Diagram", show=False):
     c1 = AppServices("web")
     api = APIManagement("API Gateway")
 
@@ -97,7 +100,7 @@ from diagrams import Diagram
 from diagrams.gcp.compute import ComputeEngine
 from diagrams.gcp.api import APIGateway
 
-with Diagram("Simple Diagram",show=False):
+with Diagram("Simple Diagram", show=False):
     c1 = ComputeEngine("web")
     api = APIGateway("API Gateway")
 
@@ -106,17 +109,18 @@ with Diagram("Simple Diagram",show=False):
 
 ![gcp](/static/images/blog/diagram-as-code/03.png)
 
-Now, let's create a new diagram that will utilize all the concepts.
+### Complete AWS Architecture Example
+
+Now, let's create a more realistic diagram that combines **Diagrams**, **Nodes**, **Clusters**, and **Edges**:
 
 ```python:diagram.py
-# diagram.py
 from diagrams import Cluster, Diagram, Edge
 from diagrams.aws.compute import EC2
 from diagrams.aws.database import RDS
 from diagrams.aws.network import ELB, CF, ALB, Endpoint
 from diagrams.aws.mobile import APIGateway
-from diagrams.aws.compute import Lambda, ECS ,EC2
-from diagrams.aws.security import WAF, ACM 
+from diagrams.aws.compute import Lambda, ECS, EC2
+from diagrams.aws.security import WAF, ACM
 from diagrams.aws.general import Client
 
 with Diagram("API Architecture", show=False, direction="LR"):
@@ -124,7 +128,7 @@ with Diagram("API Architecture", show=False, direction="LR"):
     with Cluster("AWS Cloud"):
         cf = CF("AWS Cloudfront")
         acm = ACM("SSL Certificates")
-        waf=WAF("WAF")
+        waf = WAF("WAF")
         with Cluster("API VPC"):
             with Cluster("Public subnet"):
                 alb = acm - ALB("Load Balancer")
@@ -133,16 +137,19 @@ with Diagram("API Architecture", show=False, direction="LR"):
                 endp = Endpoint("VPC endpoint")
         api = APIGateway("Private API")
         with Cluster("Compute VPC"):
-            handlers = [Lambda("Lambda"),ECS("ECS"),EC2("EC2")]
+            handlers = [Lambda("Lambda"), ECS("ECS"), EC2("EC2")]
 
         Client >> cf >> alb >> endp >> api >> handlers
 ```
 
-This is the diagram that gets generated.
+This is the diagram that gets generated:
 
 ![api](/static/images/blog/diagram-as-code/04.png)
 
-This package may not be able to generate all types of diagrams, but you can find some other tools that are available for very specific cases. There are multiple options available to make your life easier.
+<Callout type="note" title="Knowing the Limitations">
+  This package may not be able to generate every type of diagram, especially fine-grained custom
+  layouts, though other diagram-as-code tools exist for specialized use cases. Even so, it covers
+  most cloud and system architecture needs cleanly in code.
+</Callout>
 
-<strong>Thanks for reading!</strong>
-
+**Thanks for reading!**

@@ -11,18 +11,19 @@ summary: 'Lets go into the details of Docker Compose and learn to use it effecti
 
 The more I use it, the more I love it.
 
-[Docker Compose](https://docs.docker.com/compose) is a tool for `defining and managing multi-container Docker applications`. It allows you to define the `services`, `networks`, and `volumes` in a YAML file, making it easy to configure and deploy complex applications with multiple interconnected components.
+[Docker Compose](https://docs.docker.com/compose) is a tool for **defining and managing multi-container Docker applications**. It allows you to define `services`, `networks`, and `volumes` in a YAML file, making it easy to configure and run complex applications with multiple interconnected components.
 
-I have used Docker Compose for everything from debugging and testing to developing and for multiple Proof of Concepts (POCs). Although it's not recommended for production as there are better tools like` Kubernetes`, `Docker Swarm`, etc.
+I have used Docker Compose for everything from debugging and testing to local development and Proof of Concepts (POCs)—though it's not recommended for large-scale production, where orchestrators like Kubernetes or Docker Swarm are a better fit.
 
-Let's learn about all of its concepts.
+Let's walk through its core concepts.
 
+---
 
-## Basic
+## Basics
 
-We would need to write the configuration of our setup in a [YAML file](https://github.com/mythLabs/blog-content/blob/main/docker-compose/01.compose.yaml), and the Docker Compose CLI will create the environment from it.
+We define our setup in a [YAML file](https://github.com/mythLabs/blog-content/blob/main/docker-compose/01.compose.yaml), and the Docker Compose CLI creates the environment from it.
 
-Let's create a very simple file and run it. We will deploy only one service, which will be an Nginx server.
+Let's start with a simple file that deploys a single Nginx service:
 
 ```yaml:01.compose.yaml
 services:
@@ -32,33 +33,39 @@ services:
       - "8080:80"
 ```
 
-Here, services can contain multiple different Docker images running as services, which are exposed using the service name to each other. For example, if there was a service named `backend`, then the frontend server would use `backend` as the hostname to connect to it.
+Under `services`, we can define multiple containers that discover one another using their service names. For example, if there were a service named `backend`, the `frontend` service could reach it using `backend` as the hostname. Ports are exposed to the host with the `ports` key.
 
-And it is exposed with the `ports` key.
+Run it in the foreground:
 
-Run command: `docker compose -f 01.compose.yaml up`
+```bash
+docker compose -f 01.compose.yaml up
+```
 
 ![Compose up](/static/images/blog/docker-compose-makes-life-easier/01.png)
 
-We can see it pulls the image and runs it, but in the foreground. 
+We can see it pulls the image and starts it in the foreground. To run it in the background (detached mode):
 
-To run it in the background in daemon mode: `docker compose -f 01.compose.yaml up -d`
+```bash
+docker compose -f 01.compose.yaml up -d
+```
 
 ![Compose d](/static/images/blog/docker-compose-makes-life-easier/02.png)
 
-To stop it: `docker compose -f 01.compose.yaml down`
+To stop and clean it up:
+
+```bash
+docker compose -f 01.compose.yaml down
+```
 
 ![Compose stop](/static/images/blog/docker-compose-makes-life-easier/03.png)
 
+---
+
 ## Sample Usage
 
-The full app code is [here](https://github.com/mythLabs/blog-content/tree/main/docker-compose/01.redis-app).
+The full app code is [here](https://github.com/mythLabs/blog-content/tree/main/docker-compose/01.redis-app) (also covered in the official [Docker Compose getting started guide](https://docs.docker.com/compose/gettingstarted/)).
 
-Let's create an actual environment where we will have a frontend server, a Redis server, and both will communicate with each other. We will delve into multiple advanced concepts too.
-
-This code is available in the official Docker docs as [well](https://docs.docker.com/compose/gettingstarted/).
-
-We create a Flask server that connects to a Redis server and displays data from Redis on a webpage. In the `server.py` file, you can see that for connecting to Redis, the value for the host is set to `redis`. Here, this means that through Docker Compose, we will create a service named redis, and our Flask app will connect using its name as the host.
+Let's build a real environment with a Flask frontend server and a Redis server communicating with each other. In `server.py`, the Redis host is set to `redis`—meaning our Flask app connects directly using the Redis service name as the hostname:
 
 ```python:server.py
 import time
@@ -67,7 +74,7 @@ import redis
 from flask import Flask
 
 app = Flask(__name__)
-cache = redis.Redis(host='redis', port=6379) #connecting to service named redis
+cache = redis.Redis(host='redis', port=6379)  # Connecting to service named "redis"
 
 def get_hit_count():
     retries = 5
@@ -86,7 +93,6 @@ def hello():
     return 'Hello World! I have been seen {} times.\n'.format(count)
 ```
 
-
 ```yaml:compose.yaml
 services:
   web:
@@ -95,31 +101,34 @@ services:
       - "8000:5000"
   redis:
     image: "redis:alpine"
-``` 
+```
 
-We see a `build` section above instead of an image, so instead of downloading an image from a [remote registry](https://hub.docker.com/_/redis) or using a cached image if built through Compose, we can use the command `docker-compose build`.
+Notice the `build` section above instead of an `image`: rather than pulling a prebuilt image from a [remote registry](https://hub.docker.com/_/redis), Compose builds from the local `Dockerfile` using `docker-compose build`.
 
-FYI, if you don't pass a Compose YAML file with `-f`, it will default to using any file in the root named `docker-compose.yaml`.
+<Callout type="note" title="Default Compose File Lookup">
+  If you don't pass a Compose YAML file with `-f`, Docker Compose automatically looks for a file
+  named `compose.yaml` or `docker-compose.yaml` in the current directory.
+</Callout>
 
-Now you can see the app is exposed on `http://localhost:8000/`, and on each refresh, it fetches data from Redis.
+Now the app is available on `http://localhost:8000/`, and on each refresh it increments and reads the counter from Redis:
 
 ![Compose app](/static/images/blog/docker-compose-makes-life-easier/04.png)
 
-Thus, we have set up inter-service communication and can add multiple services and make them communicate with each other. We will improve this particular Compose file, server.py, to learn about more advanced concepts.
+With inter-service communication working, we can expand this `compose.yaml` and `server.py` to explore more advanced features. First, here are a few essential Compose commands to know:
 
-At this point, a few Compose commands should be known:
+- `docker-compose pull` — Pulls fresh Docker images
+- `docker-compose build` — Builds or rebuilds services
+- `docker-compose down` — Stops and removes containers and networks
+- `docker-compose events` — Streams real-time events from containers
+- `docker-compose watch` — Watches the build context and rebuilds/syncs containers when files change
 
-- `docker-compose pull` -> pulls fresh Docker images
-- `docker-compose build` -> Build or rebuild services
-- `docker-compose down` -> Stop and remove containers, networks
-- `docker-compose events` -> Receive real-time events from containers.
-- `docker-compose watch` -> Watch the build context for services and rebuild/refresh containers when files are updated
+---
 
-## Environment variables
+## Environment Variables
 
 The full app code is [here](https://github.com/mythLabs/blog-content/tree/main/docker-compose/02.redis-app).
 
-We can use environment variables on two fronts to make things highly flexible: at the Compose file level and at the container level. Let's check it out.
+We can use environment variables on two fronts to keep configurations flexible: at the Compose file level (interpolation) and inside the container.
 
 ```diff-yaml:compose.yaml
 services:
@@ -133,29 +142,33 @@ services:
 +    image: "redis:${REDIS_TAG}"
 ```
 
-Here, we are using an environment variable `REDIS_TAG` to make the Compose file configurable and passing `ENVKEY` into the container for its use. We can also make the value for `ENVKEY` dynamic and use it in code.
+Here, `REDIS_TAG` parameterizes the Compose file itself, while `ENVKEY` is passed into the `web` container for the app to use. We can also load values dynamically from a file—for example, `compose-env.txt` containing `REDIS_TAG=alpine`:
 
-We have created a new file named `compose-env.txt` containing just a key-value pair.
+```bash
+docker compose --env-file compose-env.txt up
+```
 
-Run it using:- `docker compose --env-file compose-env.txt up`
-
-I am printing the `ENVKEY` here at the end.
+Printing `ENVKEY` in the app confirms the variable was injected:
 
 ![Compose env](/static/images/blog/docker-compose-makes-life-easier/05.png)
 
-We have multiple ways to transfer environment variables to it, and there is an order of precedence among them. Check them [here](https://docs.docker.com/compose/environment-variables/envvars-precedence/).
+Compose supports multiple ways to pass environment variables, with a defined order of precedence—see the [environment variable precedence docs](https://docs.docker.com/compose/environment-variables/envvars-precedence/).
+
+---
 
 ## Secrets
 
 The full app code is [here](https://github.com/mythLabs/blog-content/tree/main/docker-compose/03.redis-app).
 
-A secret is any piece of data, such as a password, certificate, or API key, that should not be transmitted over a network or stored unencrypted in a Dockerfile or your application’s source code.
+A secret is any sensitive piece of data—such as a password, certificate, or API key—that should not be transmitted over a network or stored unencrypted in a Dockerfile or application source code.
 
-> But why do we need this ?
+<Callout type="warning" title="Why Not Use Environment Variables for Secrets?">
+  If you inject passwords and API keys as environment variables, you risk unintentional exposure.
+  Environment variables are often accessible to all processes inside a container, hard to audit, and
+  can easily leak into debug logs or error dumps without your knowledge.
+</Callout>
 
-If you inject passwords and API keys as environment variables, you risk unintentional information exposure. Environment variables are often accessible to all processes, and tracking access can be challenging. Additionally, they may be inadvertently printed in logs when debugging errors without your knowledge.
-
-Let's create a file called `secret.txt` containing a key-value pair. In actual use, this file should be populated using some third-party vault.
+Let's create a file called `secret.txt` containing a secret value (in production, this should be populated from a dedicated secrets vault):
 
 ```diff-yaml:compose.yaml
 services:
@@ -174,19 +187,21 @@ services:
 +    file: ./secret.txt
 ```
 
-We create a separate entity called `secrets` that holds the file path to the secret, and we attach this secret to our web service. Inside the service, this will create a file named `app_secret` at /run/secrets/app_secret, and we can read this file and use its content.
+We declare a top-level `secrets` entry pointing to `./secret.txt` and attach it to the `web` service. Inside the container, Compose mounts it as `/run/secrets/app_secret`, which the app can read directly from disk.
 
-As shown below, I am just reading the file and printing it on the UI.
+Below, the app reads `/run/secrets/app_secret` and prints it on the page:
 
-![Compose env](/static/images/blog/docker-compose-makes-life-easier/06.png)
+![Compose secrets](/static/images/blog/docker-compose-makes-life-easier/06.png)
+
+---
 
 ## Service Profiles
 
 The full app code is [here](https://github.com/mythLabs/blog-content/tree/main/docker-compose/04.redis-app).
 
-Profiles help selectively start services, achieved by assigning each service to zero or more profiles. If unassigned, the service is always started; however, if assigned, it is only started if the profile is activated.
+Profiles let you selectively start services by assigning each service to zero or more profiles. Services without a profile always start; services with a profile only start when that profile is activated.
 
-This feature enables us to define multiple services in a single docker-compose.yml file that should only be started in specific scenarios, such as debugging or development tasks.
+This lets you keep debugging, admin, or stack-specific services in a single `compose.yaml` without spinning up everything every time:
 
 ```diff-yaml:compose.yaml
 services:
@@ -209,17 +224,22 @@ secrets:
   app_secret:
     file: ./secret.txt
 ```
-We see that there is a new key, `profiles` taking string arrays. 
 
-We start the app by using the `--profile` argument in the following run command: `docker compose --env-file compose-env.txt --profile webapp up`
+Here, `profiles` accepts an array of profile names. Start only the `webapp` services using `--profile`:
 
-It will only start services that are profiled as `webapp` and if there is any service without a profile, there is no need to create two separate compose files.
+```bash
+docker compose --env-file compose-env.txt --profile webapp up
+```
+
+This starts `web` and `redis` (plus any unprofiled services) while skipping `api`—avoiding the need to maintain separate Compose files.
+
+---
 
 ## Hot Reloads
 
 The full app code is [here](https://github.com/mythLabs/blog-content/tree/main/docker-compose/05.redis-app).
 
-While using `Bind mount`, a file or directory on the host machine is mounted into a container. The file or directory is referenced by its absolute path on the host machine. Thus, any changes made to the file on our file system are reflected in the container.
+With a **bind mount**, a file or directory on the host machine is mounted directly into a container, so any edits on your host filesystem appear immediately inside the container:
 
 ```diff-yaml:compose.yaml
 services:
@@ -245,9 +265,9 @@ secrets:
     file: ./secret.txt
 ```
 
-Above, using the `volume` key, the root directory from where docker-compose is executed is mounted into the `/code` path inside the container. However, Docker may not be aware if a file needs to be compiled or if some other process needs to be done on file change to run the app.
+Above, `volumes` mounts the project root into `/code` inside the container. However, a plain bind mount doesn't know whether a file change requires recompiling or restarting the container.
 
-Docker provides us with a `watch` feature. Watch tracks files for changes on the host and will `sync` or `rebuild` the container on change.
+For that, Docker Compose provides `develop.watch`, which monitors host files and automatically runs `sync` or `rebuild` actions on change:
 
 ```diff-yaml:compose.yaml
 services:
@@ -262,9 +282,9 @@ services:
     profiles: [webapp]
 +   develop:
 +     watch:
-+       - action: rebuild 
++       - action: rebuild
 +         path: server.py
-+       - action: sync 
++       - action: sync
 +         path: .
 +         target: ./code
   redis:
@@ -277,29 +297,36 @@ secrets:
   app_secret:
     file: ./secret.txt
 ```
-Here, we are using the keyword `watch`. It can either rebuild the container or sync the files with the container. The path is the host path, and the target is the path inside the container.
 
-We run it using:- `docker compose --env-file compose-env.txt --profile webapp watch`
+Here, `watch` either rebuilds the container (`rebuild`) or syncs files (`sync`) from the host `path` to the container `target`. Start watch mode with:
+
+```bash
+docker compose --env-file compose-env.txt --profile webapp watch
+```
 
 ![Compose watch](/static/images/blog/docker-compose-makes-life-easier/07.png)
 
-when we perform any changes in server.py it rebuilds and for secret.txt it syncs.
+When we modify `server.py`, Compose rebuilds the container; when we edit `secret.txt`, it syncs the change:
 
 ![Compose sync](/static/images/blog/docker-compose-makes-life-easier/08.png)
 
-## Start up order
+---
+
+## Startup Order
 
 The full app code is [here](https://github.com/mythLabs/blog-content/blob/main/docker-compose/06.redis-app/compose.yaml).
 
-With multiple services running and communicating with each other, some dependencies are bound to happen. For example, in our case, if for some reason Redis fails to start, the web server won't work alone. We need to make Compose aware that the `webapp` is dependent on Redis, which can be determined by using `depends_on`, `links`, `volumes_from`, etc.
+When multiple services depend on each other, startup order matters. In our app, if Redis hasn't started yet, the web server can't function properly. We tell Compose about this dependency using `depends_on` (alongside options like `links` or `volumes_from`).
+
+---
 
 ## Networking
 
 Here is the secret sauce of inter-service communication.
 
-By default, Compose sets up a single network for your app. Each container for a service joins the default network and is both reachable by other containers on that network and discoverable by the service's name. We are already doing this in all the above examples.
+By default, Compose creates a single shared network for your app. Every container joins that default network and becomes reachable and discoverable by its service name—which is how `web` reached `redis` earlier.
 
-We can use something called `links` to give an alias by which a service is reachable from another service.
+You can also use `links` to define an explicit hostname alias for another service:
 
 ```diff-yaml:compose.yaml
 services:
@@ -312,13 +339,11 @@ services:
     image: postgres
 ```
 
-The web can access the database service with the database.
+Now `web` can reach the `db` service using `database` as its hostname.
 
-### Custom network
+### Custom Networks
 
-We can specify our own custom networks with the `networks` key. It allows us to create more complex network structures and specify custom network drivers and options. We can also use it to connect services to externally-created networks.
-
-We can create service-level isolations, for example.
+You can define custom networks with the top-level `networks` key to isolate traffic between tiers, configure custom network drivers/options, or attach to external networks:
 
 ```diff-yaml:compose.yaml
 services:
@@ -337,9 +362,9 @@ services:
       - redis
     develop:
       watch:
-        - action: rebuild 
+        - action: rebuild
           path: server.py
-        - action: sync 
+        - action: sync
           path: ./secret.txt
           target: /run/secrets/app_secret
   redis:
@@ -363,11 +388,13 @@ networks:
     driver: some-custom-driver2
 ```
 
+---
+
 ## Handling Multiple Compose Files
 
 The full app code is [here](https://github.com/mythLabs/blog-content/tree/main/docker-compose/07.redis-app).
 
-For a complex microservice with multiple environments, we could possibly have multiple Compose files. To keep things `DRY` (Don't Repeat Yourself), we can use multiple different files together. We can create three types of relationships between them: `EXTEND`, `MERGE`, and `INCLUDE`.
+For complex microservices across multiple environments, you may need multiple Compose files. To keep things DRY (Don't Repeat Yourself), Compose supports three ways to compose files together: `extends`, merging (`-f` / overrides), and `include`.
 
 ### Extend
 
@@ -393,9 +420,9 @@ services:
       - redis
     develop:
       watch:
-        - action: rebuild 
+        - action: rebuild
           path: server.py
-        - action: sync 
+        - action: sync
           path: ./secret.txt
           target: /run/secrets/app_secret
   redis:
@@ -410,13 +437,13 @@ secrets:
     file: ./secret.txt
 ```
 
-We create a new Compose file called common-compose.yaml and use configuration from it in our main Compose file.
+We create a shared file (`common-compose.yaml`) and reuse its service definition in our main Compose file via `extends`.
 
 ### Merge
 
-Docker Compose lets you merge and override a set of Compose files together to create a composite Compose file.
+Docker Compose lets you merge and override multiple Compose files into one combined configuration.
 
-By default, Compose reads two files: a compose.yml and an optional `compose.override.yml` file. By convention, the compose.yml contains your base configuration. The override file can contain configuration overrides for existing services or entirely new services.
+By default, Compose reads `compose.yml` alongside an optional `compose.override.yml` file. By convention, `compose.yml` holds your base setup while the override file adds environment-specific overrides or extra services.
 
 ```diff-yaml:merge-compose.yaml
 services:
@@ -428,22 +455,27 @@ services:
       - ENVKEY=DEV
       - LOGGER=FALSE
 ```
-On running command:-  `docker compose -f compose.yaml -f merge-compose.yaml --env-file compose-env.txt --profile webapp up`
 
-The first file provided as input gets data from all the files after it and is merged into a single file that is used to create the environment.
+Run with multiple `-f` flags:
+
+```bash
+docker compose -f compose.yaml -f merge-compose.yaml --env-file compose-env.txt --profile webapp up
+```
+
+The base file is merged with each subsequent `-f` file in order to produce the final configuration.
 
 ### Include
 
-With the `include` directive, you can include a separate full Compose file directly in your local Compose file.
+With the `include` directive, you can pull a separate full Compose file directly into your local Compose file:
 
 ```diff-yaml:include-compose.yaml
 + include:
-+   - extend-compose.yaml  #with redis declared
++   - extend-compose.yaml  # with redis declared
 services:
   serviceA:
     build: .
     depends_on:
-      - redis #use redis directly as if it was declared in this Compose file
+      - redis  # use redis directly as if it were declared in this Compose file
 ```
 
-<strong>Thanks for reading!</strong>
+**Thanks for reading!**

@@ -2,7 +2,7 @@
 title: 'Kubernetes networking concepts'
 date: '2024-09-14'
 lastmod: '2024-09-14'
-tags: ['kubernetes']
+tags: ['kubernetes', 'networking']
 draft: false
 summary: 'A thorough breakdown of Kubernetes networking—pod communication, kube-proxy, CNI plugins, overlay networks, Services, and Ingress—for cluster operators.'
 ---
@@ -11,243 +11,299 @@ summary: 'A thorough breakdown of Kubernetes networking—pod communication, kub
 
 **Kubernetes networking** ensures seamless communication between containers, services, and users within and outside the cluster, enabling connectivity across distributed environments for orchestrated containerized applications.
 
-This blog explores how Kubernetes manages networking and its key components and requires some prior knowledge of Kubernetes and its workloads.
+This blog explores how Kubernetes manages networking and its key components, and assumes some prior knowledge of Kubernetes and its workloads.
 
-*In this blog i will be using [minikube](https://minikube.sigs.k8s.io/docs/start/?arch=%2Fwindows%2Fx86-64%2Fstable%2F.exe+download) to setup a single node cluster as it [supports calico CNI](https://docs.tigera.io/calico/latest/getting-started/kubernetes/minikube) too.*
-*yamls can be found on [my github](https://github.com/mythLabs/blog-content/tree/main/kubernetes-networking-concepts).*
+<Callout type="note" title="Lab Setup & Repository">
 
-Starting minikube kubernetes cluster with below command enables calico as CNI.
+In this blog, I will be using [Minikube](https://minikube.sigs.k8s.io/docs/start/?arch=%2Fwindows%2Fx86-64%2Fstable%2F.exe+download) to set up a single-node cluster because it [supports Calico CNI](https://docs.tigera.io/calico/latest/getting-started/kubernetes/minikube). All YAML manifests can be found on [my GitHub](https://github.com/mythLabs/blog-content/tree/main/kubernetes-networking-concepts).
+
+</Callout>
+
+Starting a Minikube Kubernetes cluster with the command below enables Calico as the CNI plugin:
+
 ```bash
 minikube start --network-plugin=cni --cni=calico
 ```
 
 ![k8s architecture](/static/images/blog/kubernetes-networking-concepts/p1.png)
 
+---
 
+## Kubernetes Networking: The "Flat Network"
 
-## Kubernetes Networking: The 'flat network'
-   The Kubernetes networking model follows these key principles:
-    - Every pod is assigned its own IP address.
-    - Containers within the same pod share the IP address and can communicate with each other seamlessly.
-    - All pods in a cluster can communicate with each other directly using pod IP addresses, without requiring [Network Address Translation (NAT)](https://en.wikipedia.org/wiki/Network_address_translation).
-    - Network policies are used to isolate and control communication between pods.
+The Kubernetes networking model follows these key principles:
 
-  This model treats each pod similarly to a **virtual machine (VM)**, where the processes inside the VM resemble containers within a pod. This parallel helps in planning the migration of applications to Kubernetes.
+- Every pod is assigned its own IP address.
+- Containers within the same pod share the IP address and can communicate with each other seamlessly over `localhost`.
+- All pods in a cluster can communicate with each other directly using pod IP addresses, without requiring [Network Address Translation (NAT)](https://en.wikipedia.org/wiki/Network_address_translation).
+- Network policies are used to isolate and control communication between pods.
 
-  This Kubernetes networking design is often referred to as a **"flat network,"** where all pods can communicate directly across the cluster without the need for NAT, complex routing, or hierarchical subnetting. 
-  
-  By assigning each pod a unique IP address that is reachable cluster-wide, this design simplifies communication and removes traditional network complexities like IP masquerading. This flat networking model supports the scalable orchestration of containerized applications.
+This model treats each pod similarly to a **virtual machine (VM)**, where the processes inside the VM resemble containers within a pod. This parallel helps when planning the migration of applications to Kubernetes.
 
-  > Unique IPs assigned by calico
-    ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p9.png)
+This Kubernetes networking design is often referred to as a **"flat network"**, where all pods can communicate directly across the cluster without the need for NAT, complex routing, or hierarchical subnetting.
+
+By assigning each pod a unique IP address that is reachable cluster-wide, this design simplifies communication and removes traditional network complexities like IP masquerading. This flat networking model supports the scalable orchestration of containerized applications.
+
+Unique IPs assigned by Calico:
+
+![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p9.png)
+
+---
 
 ## Kube-Proxy: Service-Level Networking
-It is a critical networking component in Kubernetes responsible for managing network traffic within a cluster.
-Key functions:
-  - **Service Load Balancing:** It helps distribute traffic to the correct backend for services and operates at **Layer 4**, dealing with IP and port.
-  - **Network Traffic Routing:** A kube-proxy component runs on every node. It ensures that when traffic is sent to a service's virtual IP **(ClusterIP)**, it is routed to one of the pods associated with that service.
-  - It updates routing rules in real time as pods are scheduled or removed from the node.
 
-> Kube-proxy pod deployed
+`kube-proxy` is a critical networking component in Kubernetes responsible for managing service-level network traffic within a cluster.
+
+**Key functions:**
+
+- **Service Load Balancing:** Distributes traffic to the correct backend pods for Services and operates at **Layer 4**, dealing with IP addresses and ports.
+- **Network Traffic Routing:** A `kube-proxy` instance runs on every node. When traffic is sent to a Service's virtual IP (**ClusterIP**), it routes the connection to one of the backing pods.
+- **Dynamic Rule Updates:** Updates routing rules in real time as pods are scheduled or removed from nodes.
+
+`kube-proxy` pod deployed in `kube-system`:
+
 ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p10.png)
 
+---
+
 ## Container Network Interface (CNI)
-It is a specification for building libraries that configure networking for container runtimes.
 
-A CNI plugin is responsible for setting up **network interfaces in containers and configuring IP addresses, routing, DNS, and other network-related settings**. The CNI specification defines how container runtimes (like Docker, Kubernetes) should integrate with networking plugins, ensuring that container network setups are modular and pluggable.
+The **Container Network Interface (CNI)** is a specification for building libraries that configure networking for container runtimes.
 
-#### Why do we need it
-  - **Pod Networking:** CNI plugins handle the network setup for each pod. This includes assigning IP addresses to pods and ensuring pods can communicate with each other as well as external networks.
-  - **Modular and Extensible:** Kubernetes is designed to support various networking solutions via the CNI interface. Users can choose from several CNI-compatible plugins, such as [Calico](https://www.tigera.io/project-calico/), [Flannel](https://github.com/flannel-io/flannel), [Cilium](https://cilium.io/) or [azure-cni](https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview), based on their networking requirements (e.g., policy enforcement, security, scalability).
-  - **Network Policy Enforcement:** Some plugins, like Calico, not only handle pod networking but also enforce network policies to control traffic between pods, services, and external networks. This ensures security and compliance in multi-tenant environments.
+A CNI plugin is responsible for setting up **network interfaces in containers and configuring IP addresses, routing, DNS, and other network-related settings**. The CNI specification defines how container runtimes (such as containerd, CRI-O, or Docker) integrate with networking plugins, ensuring container network setups remain modular and pluggable.
 
-> Calico pods deployed
+### Why Do We Need It?
+
+- **Pod Networking:** CNI plugins handle the network setup for each pod, including assigning IP addresses and ensuring pods can communicate with each other and external networks.
+- **Modular and Extensible:** Kubernetes supports diverse networking solutions via CNI. Teams can choose plugins such as [Calico](https://www.tigera.io/project-calico/), [Flannel](https://github.com/flannel-io/flannel), [Cilium](https://cilium.io/), or [Azure CNI](https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview) based on policy, security, and scale requirements.
+- **Network Policy Enforcement:** Some plugins, like Calico, not only handle pod networking but also enforce NetworkPolicies to control traffic between pods, services, and external networks—essential for security and compliance in multi-tenant clusters.
+
+Calico pods deployed:
+
 ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p11.png)
 
-## kube-proxy VS CNI 
+---
 
-| Feature    | CNI | Kube-proxy
-| -------- | ------- | ------- |
-| **Responsibility**  | Configures pod network interfaces and IPs | Manages traffic routing and load balancing between services and pods |
-| **Level of Operation** | Pod-level networking (IP assignment, routing) | Service-level networking (routing traffic to services) |
-| **Layer of Operation**    | Layer 3 (IP addressing and routing)    | Layer 4 (Transport layer, IP and port-based routing) |
-| **Handles Traffic**    | Pod-to-pod communication    | Service-to-pod and external-to-service communication |
-| **Network Isolation**    | Manages network namespaces for pods    | Provides no network isolation but routes traffic via IP tables or IPVS |
-| **Plugins**    | Pluggable (Calico, Flannel, Weave, etc.)    | Core Kubernetes component, not pluggable |
+## `kube-proxy` vs. CNI
+
+| Feature                | CNI                                           | `kube-proxy`                                                         |
+| ---------------------- | --------------------------------------------- | -------------------------------------------------------------------- |
+| **Responsibility**     | Configures pod network interfaces and IPs     | Manages traffic routing and load balancing between Services and pods |
+| **Level of Operation** | Pod-level networking (IP assignment, routing) | Service-level networking (routing traffic to Services)               |
+| **Layer of Operation** | Layer 3 (IP addressing and routing)           | Layer 4 (Transport layer, IP and port-based routing)                 |
+| **Handles Traffic**    | Pod-to-pod communication                      | Service-to-pod and external-to-service communication                 |
+| **Network Isolation**  | Manages network namespaces for pods           | Provides no network isolation; routes traffic via `iptables` or IPVS |
+| **Plugins**            | Pluggable (Calico, Flannel, Weave, etc.)      | Core Kubernetes component, not pluggable                             |
+
+---
 
 ## Overlay Networks in Kubernetes
-  An Overlay Network in Kubernetes is a virtual network that allows pods to communicate as if they are on the same subnet, even when they are spread across different nodes or subnets. 
-  
-  It runs on top of the physical or host network by encapsulating pod traffic within the underlying network packets, enabling seamless communication between pods across nodes. Each pod is assigned a unique IP address, and the overlay network abstracts the complexity of the physical network, ensuring connectivity between all pods regardless of node location.
 
-  ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p2.png)
+An **Overlay Network** in Kubernetes is a virtual network that allows pods to communicate as if they are on the same subnet, even when they are spread across different nodes or underlying subnets.
 
-  #### How it works
-- When a pod on one node wants to communicate with a pod on another node, the overlay network encapsulates the traffic with an additional header (e.g., VXLAN) and sends it over the physical network.
-- Upon reaching the destination node, the overlay network removes the additional header and delivers the packet to the target pod as if both pods were on the same network.
-- This process creates a virtual, flat network across nodes, abstracting the underlying physical infrastructure and simplifying networking complexities.
+It runs on top of the physical or host network by encapsulating pod traffic within host-level packets, enabling seamless communication across nodes. Each pod gets a unique IP address, and the overlay abstracts away the underlying physical network topology.
 
+![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p2.png)
+
+### How It Works
+
+- When a pod on one node wants to communicate with a pod on another node, the overlay network encapsulates the packet with an additional header (e.g., VXLAN) and sends it over the physical network.
+- Upon reaching the destination node, the overlay network strips the outer header and delivers the original packet to the target pod as if both pods were on the same local network.
+- This creates a virtual flat network across nodes, abstracting physical infrastructure and simplifying cluster networking.
+
+---
 
 ## Kubenet: A Basic CNI Plugin
-  Kubenet is a basic network plugin used by Kubernetes to manage pod networking and is one of the default networking implementations in Kubernetes clusters. It provides essential connectivity for pods but has limited functionality compared to advanced Container Network Interface (CNI) plugins like Calico or Flannel.
 
-  #### Key Features
-- **Pod-to-Pod Communication:** Kubenet assigns IP addresses to pods and facilitates direct communication between pods on the same node. For inter-node communication, it uses Network Address Translation [(NAT)](https://en.wikipedia.org/wiki/Network_address_translation) to route traffic.
-- **Overlay Networking:** It creates an overlay network with a CIDR block for each node, allowing direct communication between pods on the same node while routing traffic between nodes through the overlay network.
-- **Bridge and veth Pairs:** Kubenet uses a Linux bridge for local networking and virtual Ethernet (veth) pairs to connect pods to the bridge, providing each pod with a virtual network interface.
-- **IP Tables for Traffic Routing:** IP table rules are set up to forward traffic between the node's network and the pod's network and to manage inter-node communication using NAT.
+**Kubenet** is a basic network plugin used by Kubernetes to manage pod networking and was historically one of the default implementations. It provides essential pod connectivity with limited features compared to full CNI plugins like Calico or Flannel.
 
-  #### Advantages
-- **Simplicity:** Kubenet is lightweight and easy to set up, making it suitable for smaller or less complex clusters where advanced features are not required.
-- **Basic Pod Networking:** It provides fundamental pod-to-pod communication without the need for complex CNI plugins.
-- **Compatibility:** Kubenet works across various Kubernetes environments, especially where advanced networking features like network policies or encryption are not needed.
+### Key Features
 
-  #### Limitations
-- **No Support for Network Policies:** Kubenet does not support network policies, limiting the ability to control or restrict traffic between pods or nodes.
-- **Scalability:** It is less suitable for large clusters or complex environments due to its reliance on NAT for inter-node communication, which can become inefficient as the cluster grows.
-- **No Encryption:** Traffic between pods is not encrypted with Kubenet, making it less suitable for security-sensitive environments where encryption is needed.
-- **Less Control over Networking:** Kubenet offers fewer options for customizing the networking stack compared to more advanced CNI plugins.
+- **Pod-to-Pod Communication:** Assigns IP addresses to pods and handles direct communication on the same node. For inter-node traffic, it uses [Network Address Translation (NAT)](https://en.wikipedia.org/wiki/Network_address_translation).
+- **Overlay Networking:** Allocates a CIDR block per node and routes traffic between nodes.
+- **Bridge and `veth` Pairs:** Uses a Linux bridge for local networking and virtual Ethernet (`veth`) pairs to attach pods to the bridge.
+- **IP Tables for Traffic Routing:** Sets up `iptables` rules to forward traffic between the node network and pod network and manage inter-node NAT.
 
-## Calico: An Advance CNI Plugin
-  [Calico](https://www.tigera.io/project-calico/) is a popular Container Network Interface (CNI) plugin for Kubernetes that provides advanced networking features, network security, and policy enforcement. It is widely used in production environments due to its flexibility, scalability, and powerful capabilities beyond basic networking.
-  
-  ![calico logo](/static/images/blog/kubernetes-networking-concepts/p3.png)
-  
-  #### Advantages
-- **Network Policy Enforcement:** Calico supports detailed Kubernetes NetworkPolicies for controlling traffic based on IPs, ports, and protocols, enabling a zero-trust security model.
-- **High Performance and Scalability:** Utilizes native **Layer 3** routing for better performance and lower latency compared to overlay networks. Integrates with BGP for direct routing across large networks or multi-cloud setups, and is optimized for large clusters.
-- **Security Features:** Enforces security policies at both pod and node levels, extends security based on workload identity, and supports encryption for secure communication.
-- **Integration with Service Meshes:** Works well with service meshes like Istio, managing **Layer 3** and **Layer 4** networking while Istio handles **Layer 7** traffic, providing a comprehensive solution for microservice communication and security.
-  
-## Kubenet vs calico
+### Advantages
 
-| Feature    | Calico | Kubenet
-| -------- | ------- | ------- |
-|**Networking Model**|L3 routing with optional overlays (IP-in-IP, VXLAN)|Uses basic Linux bridge and veth pair setup with NAT for pod-to-pod communication|
-|**Network Policies**|Supports fine-grained Kubernetes NetworkPolicies for security|No support for network policies; limited to basic networking|
-|**Scalability**|Highly scalable, designed for large clusters with thousands of nodes and pods|Suitable for small, less complex clusters; can struggle with large-scale environments|
-|**Performance**|High performance with native L3 routing; can use BGP for optimal routing|Uses NAT, which introduces overhead and is less efficient for large clusters|
-|**Cross-Node Communication**|Uses L3 routing (or encapsulation like VXLAN) to route traffic between nodes|Relies on Network Address Translation (NAT) for inter-node communication|
-|**Observability and Monitoring**|Provides detailed flow logs, metrics, and integration with monitoring tools like Prometheus|Limited to basic IP tables setup; lacks built-in monitoring or logging features|
-|**Security Features**|Supports encryption, workload identity, and host protection|Lacks built-in security features or traffic encryption|
-|**Use of Overlays**|Can work with or without overlays|Uses NAT without overlays|
-|**Multi-Cloud/Hybrid Support**|Excellent support for multi-cloud and hybrid environments using BGP and advanced routing|Not designed for multi-cloud or complex hybrid network setups|
-|**Encryption**|Can provide encrypted traffic between nodes or across networks|No support for encryption between nodes|
-  
-  #### When to Use Each
-- **Calico:** Choose Calico if you need a scalable, production-grade network solution with network policies, security, and performance, especially in large or hybrid cloud environments.
-- **Kubenet:** Opt for Kubenet when working with small or simple Kubernetes clusters, where ease of setup is a priority and advanced networking features like policies or encryption are not needed.
+- **Simplicity:** Lightweight and easy to set up, suitable for small or simple clusters without advanced networking needs.
+- **Basic Pod Networking:** Delivers fundamental pod-to-pod connectivity out of the box.
+- **Compatibility:** Works across environments where network policies or traffic encryption aren't required.
+
+### Limitations
+
+- **No Support for Network Policies:** Cannot restrict or isolate traffic between pods or namespaces via Kubernetes NetworkPolicies.
+- **Scalability:** Less suitable for large clusters due to NAT overhead on inter-node traffic.
+- **No Encryption:** Inter-pod traffic is unencrypted, making it unsuitable for strict security requirements.
+- **Less Control Over Networking:** Offers fewer customization options than modern CNI plugins.
+
+---
+
+## Calico: An Advanced CNI Plugin
+
+[Calico](https://www.tigera.io/project-calico/) is a widely adopted Container Network Interface (CNI) plugin for Kubernetes that provides high-performance networking, network security, and policy enforcement for production clusters.
+
+![calico logo](/static/images/blog/kubernetes-networking-concepts/p3.png)
+
+### Advantages
+
+- **Network Policy Enforcement:** Supports detailed Kubernetes NetworkPolicies for controlling traffic by IP, port, and protocol, enabling a zero-trust security model.
+- **High Performance and Scalability:** Uses native **Layer 3** routing for lower latency compared to encapsulated overlays, integrates with BGP across large or multi-cloud networks, and scales to large clusters.
+- **Security Features:** Enforces policies at both pod and node levels, applies workload-identity rules, and supports encryption for data in transit.
+- **Integration with Service Meshes:** Pairs well with service meshes like Istio—handling **Layer 3** and **Layer 4** networking while Istio manages **Layer 7** traffic.
+
+---
+
+## Kubenet vs. Calico
+
+| Feature                          | Calico                                                                        | Kubenet                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Networking Model**             | L3 routing with optional overlays (IP-in-IP, VXLAN)                           | Basic Linux bridge and `veth` pair setup with NAT         |
+| **Network Policies**             | Supports fine-grained Kubernetes NetworkPolicies for security                 | No support for NetworkPolicies; basic networking only     |
+| **Scalability**                  | Highly scalable; designed for large clusters with thousands of nodes and pods | Best for small, simple clusters; struggles at large scale |
+| **Performance**                  | High performance with native L3 routing and optional BGP                      | Relies on NAT, introducing overhead at scale              |
+| **Cross-Node Communication**     | Uses L3 routing (or encapsulation like VXLAN) between nodes                   | Relies on Network Address Translation (NAT) between nodes |
+| **Observability and Monitoring** | Provides flow logs, metrics, and Prometheus integration                       | Limited to basic `iptables`; lacks built-in observability |
+| **Security Features**            | Supports encryption, workload identity, and host protection                   | No built-in security policies or traffic encryption       |
+| **Use of Overlays**              | Works with or without overlays                                                | Uses NAT without overlays                                 |
+| **Multi-Cloud/Hybrid Support**   | Strong support via BGP and advanced routing                                   | Not designed for multi-cloud or hybrid topologies         |
+| **Encryption**                   | Supports encrypted traffic between nodes                                      | No node-to-node encryption                                |
+
+### When to Use Each
+
+- **Calico:** Choose Calico when you need a scalable, production-grade network solution with NetworkPolicies, security, and performance—especially in large or hybrid cloud environments.
+- **Kubenet:** Opt for Kubenet only for small, simple clusters where minimal setup matters and policy enforcement or encryption isn't needed.
+
+---
 
 ## Services
-Kubernetes Services provide a way of abstracting access to a group of pods as a network service. The group of pods 
-backing each service is usually defined using a label selector
+
+Kubernetes **Services** abstract access to a dynamic group of pods as a stable network endpoint. The pods backing a Service are matched using a label selector.
+
 ![k8s services](/static/images/blog/kubernetes-networking-concepts/p4.png)
 
-There are three main types of Kubernetes services:
-  - **Cluster IP:** which is the usual way of accessing a service from inside the cluster
-  - **Node port:** which is the most basic way of accessing a service from outside the cluster
-  - **Load balancer:** which uses an external load balancer as a more sophisticated way to access a service from
-  outside the cluster.
+There are three main types of Kubernetes Services:
 
-#### Cluster IP
-  The default service type is ClusterIP. This allows a service to be accessed within the cluster via a virtual IP address,
-  known as the service Cluster IP. The Cluster IP for a service is discoverable through Kubernetes DNS.
-  ![k8s clusterip](/static/images/blog/kubernetes-networking-concepts/p5.png)
-  **For example**, the DNS name `my-svc.my-namespace.svc.cluster-domain.example` and Cluster IP address remain constant for the lifetime of a service, even as the backing pods are created or destroyed and their numbers change.
+- **`ClusterIP`:** The default way to access a Service from inside the cluster.
+- **`NodePort`:** The most basic way to expose a Service outside the cluster via node ports.
+- **`LoadBalancer`:** Provisions an external cloud or hardware load balancer for external access.
 
-  In a typical Kubernetes deployment, kube-proxy runs on every node, handling connections to Cluster IP addresses and load balancing across the pods backing each service. 
-  
-  It uses **DNAT (Destination Network Address Translation)** to map the Cluster IP to the selected pod. Response packets then undergo reverse NAT to return to the pod that initiated the connection.
+```mermaid:Kubernetes Traffic Flow: Client to Pod
+flowchart LR
+    Client["External Client"] --> Ingress["Ingress Controller (Layer 7 HTTP/HTTPS)"]
+    Ingress --> Service["Service ClusterIP / NodePort (Layer 4 via kube-proxy)"]
+    Service --> Pod["Target Pod (CNI Flat Network IP)"]
+```
 
-  ```yaml:clusterIP-service.yaml
-  apiVersion: v1
-  kind: Service
-  metadata:
-    name: nginx-service
-  spec:
-    selector:
-      app: nginx
-    ports:
+### ClusterIP Services
+
+The default Service type is `ClusterIP`. It exposes the Service internally on a stable virtual IP address, discoverable via Kubernetes DNS.
+
+![k8s clusterip](/static/images/blog/kubernetes-networking-concepts/p5.png)
+
+For example, the DNS name `my-svc.my-namespace.svc.cluster-domain.example` and its ClusterIP remain constant for the lifetime of the Service, even as backing pods are created, destroyed, or scaled.
+
+In a typical cluster, `kube-proxy` runs on every node, watching Service endpoints and using **DNAT (Destination Network Address Translation)** to map the ClusterIP to a selected backend pod. Return packets undergo reverse NAT back to the calling pod.
+
+```yaml:clusterIP-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  selector:
+    app: nginx
+  ports:
     - protocol: TCP
       port: 80
       targetPort: 80
-    type: ClusterIP
-  ```
+  type: ClusterIP
+```
 
-#### Node port services:
-  A NodePort in Kubernetes reserves a port on each node to enable external access to services. kube-proxy manages these connections, distributing traffic across the pods behind the service. 
-  
-  It uses Network Address Translation (NAT) to map the node's IP and port to the service's pod and port, and translates the source IP from the client to the node IP, ensuring response traffic returns through the same node to reverse the NAT.
-  
-  ![k8s nodeport](/static/images/blog/kubernetes-networking-concepts/p6.png)
-  When using NodePort, the source IP is translated to the node's IP, so network policies for the pods can't see the original client IP. This means policies can only filter traffic based on the destination protocol and port, not the client IP. 
-  
-  To keep the original client IP, you can use **externalTrafficPolicy**, or use **Calico's eBPF dataplane**, which handles services natively without kube-proxy, preserving the client IP.
+### NodePort Services
 
-  ```yaml:nodeport-service.yaml
-  apiVersion: v1
-  kind: Service
-  metadata:
-    name: nginx-service
-  spec:
-    selector:
-      app: nginx
-    ports:
+A `NodePort` Service reserves a static port on every cluster node to enable external access. `kube-proxy` distributes incoming traffic across the backing pods.
+
+It uses NAT to map the node's IP and port to the pod's IP and port, translating the client's source IP to the node IP so return traffic flows back through the same node.
+
+![k8s nodeport](/static/images/blog/kubernetes-networking-concepts/p6.png)
+
+Because `NodePort` translates the source IP to the node's IP by default, pod NetworkPolicies cannot inspect the original client IP—they can only filter on destination protocol and port.
+
+To preserve the original client IP, set `externalTrafficPolicy: Local` or use **Calico's eBPF dataplane**, which handles Services natively without `kube-proxy`.
+
+```yaml:nodeport-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  selector:
+    app: nginx
+  ports:
     - protocol: TCP
       port: 80
       targetPort: 80
-      nodePort: 30007  # Optional: specify a custom NodePort (range: 30000-32767)
-    type: NodePort
-  ```
+      nodePort: 30007 # Optional: specify a custom NodePort (range: 30000-32767)
+  type: NodePort
+```
 
-####  Load balancer services:
-  Services of type LoadBalancer use an external network load balancer (NLB) to expose Kubernetes services. The NLB, which varies by cloud provider or hardware, assigns a dedicated IP to the service and distributes traffic across nodes using the service’s NodePort.
-  ![k8s Loadbalancer](/static/images/blog/kubernetes-networking-concepts/p7.png)
-  Although most NLBs preserve the client’s source IP, the traffic goes through a NodePort, which means the backing pods cannot see the client IP. This affects network policies similarly to NodePort services. 
-  
-  To retain the client IP, configure **externalTrafficPolicy** or use **Calico’s eBPF dataplane**, which bypasses kube-proxy and preserves the source IP.
-  ```yaml:loadbalancer-service.yaml
-  apiVersion: v1
-  kind: Service
-  metadata:
-    name: nginx-service
-  spec:
-    selector:
-      app: nginx
-    ports:
+### LoadBalancer Services
+
+Services of type `LoadBalancer` provision an external network load balancer (NLB) through your cloud provider or metal infrastructure, assigning a dedicated external IP and routing traffic across nodes via the Service's `NodePort`.
+
+![k8s Loadbalancer](/static/images/blog/kubernetes-networking-concepts/p7.png)
+
+Although most NLBs preserve the client's source IP, forwarding through a `NodePort` still hides the original client IP from backing pods under default `kube-proxy` SNAT. As with `NodePort`, configure `externalTrafficPolicy: Local` or use **Calico's eBPF dataplane** to retain the client source IP.
+
+```yaml:loadbalancer-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  selector:
+    app: nginx
+  ports:
     - protocol: TCP
       port: 80
       targetPort: 80
-    type: LoadBalancer
-  ```
+  type: LoadBalancer
+```
+
+---
 
 ## Ingress in Kubernetes
 
-  Kubernetes Ingress extends Kubernetes Services to provide **application-layer (Layer 7) load balancing**, directing HTTP and HTTPS requests based on domains or URLs to specific services. Ingress can also handle SSL/TLS termination before routing traffic to the services.
-  ![k8s ingress](/static/images/blog/kubernetes-networking-concepts/p8.png)
-  Ingress implementation relies on the Ingress Controller, which manages Ingress resources and configures the necessary load balancers to handle traffic. Unlike **Kubernetes services that operate at the network layer (L3-4), ingress load balancers function at the application layer (L5-7)**, inspecting HTTP/HTTPS requests. 
-  
-  Since the load balancer terminates incoming connections, traffic to service pods is forwarded through new connections, meaning network policies can only restrict access to the load balancer, not the original clients.
+Kubernetes **Ingress** extends Services to provide **application-layer (Layer 7) load balancing**, routing HTTP and HTTPS requests by hostname or URL path to backend Services and optionally handling SSL/TLS termination.
 
-  #### How Ingress Works
+![k8s ingress](/static/images/blog/kubernetes-networking-concepts/p8.png)
 
-- **Ingress Resource:** A Kubernetes API object defining routing rules to specify which services receive traffic based on incoming requests.
-- **Ingress Controller:** Manages Ingress resources by configuring load balancing, routing, and SSL/TLS termination. **Examples** include **NGINX, Traefik, HAProxy**, and cloud-specific controllers like **AWS ALB** or **Google Cloud Load Balancer**.
-- **Ingress Load Balancer:** Configured by the Ingress Controller to manage traffic based on defined rules. It terminates client connections, inspects requests, and forwards them to the appropriate service in the cluster.
+Ingress relies on an **Ingress Controller**, which watches `Ingress` resources and configures the underlying proxy/load balancer. Unlike **Kubernetes Services (Layer 3–4), Ingress load balancers operate at the application layer (Layer 7)**, inspecting HTTP/HTTPS headers and paths.
 
-Ingress is generally installed using **HELM** but i'll talk about HELM in another blog, so i'll use yaml directly to install nginx-ingress.
+Because the Ingress load balancer terminates client TLS/TCP connections and opens new backend connections to pods, pod NetworkPolicies see traffic coming from the Ingress Controller rather than the original external clients.
+
+### How Ingress Works
+
+- **Ingress Resource:** A Kubernetes API object defining routing rules (hosts, paths, TLS certificates) mapped to backend Services.
+- **Ingress Controller:** Watches Ingress resources and programs load balancing, routing, and TLS termination. Examples include **NGINX, Traefik, HAProxy**, and cloud controllers like **AWS ALB** or **Google Cloud Load Balancer**.
+- **Ingress Load Balancer:** Configured by the controller to terminate client connections, inspect HTTP requests, and forward traffic to the target Service.
+
+Ingress controllers are commonly installed using **Helm**, though we can also apply the official NGINX Ingress YAML directly:
 
 ```bash
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
 ```
 
-> A bunch of resources are created.
+A set of controller resources is created:
+
 ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p12.png)
 
-> A controller pod is created.
+The Ingress Controller pod starts running in `ingress-nginx`:
+
 ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p13.png)
 
-Now we can create a ingress config to traffic direction.
+Now we can create an `Ingress` resource to route traffic to `nginx-service`:
 
 ```yaml:ingress-conf.yaml
 apiVersion: networking.k8s.io/v1
@@ -259,156 +315,162 @@ metadata:
     nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
   rules:
-  - host: example.com
-    http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: nginx-service
-            port:
-              number: 80
+    - host: example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nginx-service
+                port:
+                  number: 80
 ```
+
+---
 
 ## Egress in Kubernetes
 
-  Unlike ingress traffic, Kubernetes lacks a dedicated Egress resource to manage outgoing traffic. Instead, `egress handling is determined by the network implementation or CNI plugin in use`, and can be further influenced by a service mesh if one is deployed.
+Unlike ingress traffic, Kubernetes lacks a dedicated `Egress` API resource for managing outbound traffic. Instead, egress handling is determined by the network implementation or CNI plugin in use, and can be further shaped by a service mesh if one is deployed.
 
-  There are two key aspects of egress traffic management to consider when selecting a networking or service mesh solution:
+There are two key aspects of egress traffic management to consider when selecting a networking or service mesh solution:
 
-- **Restricting egress traffic**: Controlling which external destinations can be accessed from within the cluster.
-- **Egress gateways**: Dedicated nodes or proxies that centralize and control outbound traffic.
+- **Restricting egress traffic:** Controlling which external destinations pods can reach from inside the cluster.
+- **Egress gateways:** Dedicated nodes or proxies that centralize and control outbound traffic.
 
-  #### Restricting egress traffic
+### Restricting Egress Traffic
 
-  Restricting outgoing connections from a Kubernetes cluster is achieved using Network Policy, which defines egress rules and often employs a default deny policy. Policies need to specify external resources by IP addresses, which can change, requiring updates. This limitation can be addressed using Calico Network Sets or domain name support in **Calico Enterprise**.
+Restricting outgoing connections from a cluster is achieved using `NetworkPolicy` egress rules—often paired with a default-deny baseline. Standard Kubernetes policies require specifying external destinations by IP/CIDR, which can drift as external IPs change; solutions like Calico Network Sets or domain-name rules in **Calico Enterprise** address this limitation.
 
-  Service meshes, like Istio, can also control external access, with Calico integrating to enforce network policies. 
+Service meshes like Istio can also enforce outbound access controls alongside CNI network policies.
 
-  ### Egress gateways
-Egress gateways route all outbound traffic through one or more gateways, performing SNAT so external services see traffic as coming from the gateway. This enhances security by consolidating connections through known IP addresses and integrating with perimeter firewalls. 
+### Egress Gateways
 
-Egress gateways are not native to Kubernetes but are provided by some network implementations and service meshes, like Calico Enterprise, which also allows mapping namespaces or pods to specific gateways for better security control.
+Egress gateways route all outbound traffic through dedicated gateway nodes, performing SNAT so external services see requests originating from predictable gateway IPs—making it straightforward to integrate with external allowlists and perimeter firewalls.
+
+Egress gateways are not built into core Kubernetes, but are provided by CNI plugins and service meshes such as Calico Enterprise, which can also map specific namespaces or pods to distinct egress gateways.
+
+---
 
 ## Network Policies
 
-Network policy is the primary tool for securing a Kubernetes network. It allows you to easily restrict the network traffic in
-your cluster so only the traffic that you want to flow is allowed.
+**NetworkPolicy** is the primary tool for securing a Kubernetes cluster network, letting you restrict pod communication so only explicitly permitted traffic flows.
 
-The main features of Kubernetes network policies are:
-  - Policies are namespace scoped (i.e. you create them within the context of a specific namespace just like,
-for example, pods)
-  -  Policies are applied to pods using label selectors
-  - Policy rules can specify the traffic that is allowed to/from other pods, namespaces, or CIDRs
-  - Policy rules can specify protocols (TCP, UDP, SCTP), named ports or port numbers
+The main characteristics of Kubernetes NetworkPolicies are:
 
-  ```yaml:network-policy.yaml
-  apiVersion: networking.k8s.io/v1
-  kind: NetworkPolicy
-  metadata:
-    name: allow-frontend-to-backend
-    namespace: default
-  spec:
-    podSelector:
-      matchLabels:
-        app: backend
-    policyTypes:
+- Policies are **namespace-scoped** (created inside a specific namespace, just like pods).
+- Policies select target pods using **label selectors**.
+- Policy rules can restrict ingress/egress traffic to or from other pods, namespaces, or CIDR blocks.
+- Rules can filter by protocol (`TCP`, `UDP`, `SCTP`), named ports, or port numbers.
+
+```yaml:network-policy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-backend
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
     - Ingress
-    ingress:
+  ingress:
     - from:
-      - podSelector:
-          matchLabels:
-            app: frontend
-  ```
+        - podSelector:
+            matchLabels:
+              app: frontend
+```
 
-  *above policy only allows traffic into pods with backend label from pods with frontend label.*
+The policy above only allows ingress traffic into pods labeled `app: backend` from pods labeled `app: frontend`.
 
-  > Network-policy is created.
-  ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p14.png)
+NetworkPolicy created:
 
+![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p14.png)
 
-   #### Default deny approach
-  To ensure best practices, you can define default deny network policies. These policies block all traffic to/from a pod unless explicitly allowed by another policy. This approach forces teams to define network policies for new pods.
+### Default-Deny Approach
 
-  Using a **Calico GlobalNetworkPolicy** can simplify this by avoiding the need to create policies for each new namespace. You can also include exceptions, such as allowing DNS access.
+As a security best practice, define **default-deny** network policies that block all ingress and egress traffic to pods unless explicitly allowed by another policy. This ensures teams consciously declare required communication paths for new workloads.
 
-  **For example,** you can use the following policy to default-deny all pod traffic except DNS queries to kube-dns/CoreDNS:
-  ```yaml:calico-network-policy.yaml
-    apiVersion: projectcalico.org/v3
-    kind: GlobalNetworkPolicy
-    metadata:
-      name: default-app-policy
-    spec:
-      namespaceSelector:
-        matchExpressions:
-        - key: projectcalico.org/name
-          operator: NotIn
-          values:
+Using a **Calico `GlobalNetworkPolicy`** simplifies this across namespaces without repeating policies in every new namespace, while still permitting essential exceptions like DNS:
+
+```yaml:calico-network-policy.yaml
+apiVersion: projectcalico.org/v3
+kind: GlobalNetworkPolicy
+metadata:
+  name: default-app-policy
+spec:
+  namespaceSelector:
+    matchExpressions:
+      - key: projectcalico.org/name
+        operator: NotIn
+        values:
           - kubesystem
           - calico-system
-      types:
-      - Ingress
-      - Egress
-      egress:
-      - action: Allow
-        protocol: UDP
-        destination:
-          selector: k8s-app == "kube-dns"
-        ports:
+  types:
+    - Ingress
+    - Egress
+  egress:
+    - action: Allow
+      protocol: UDP
+      destination:
+        selector: k8s-app == "kube-dns"
+      ports:
         - protocol: UDP
           port: 53
-  ```
-  *`As you can judge from kind and apiVersion, this type of policy is available only if we use calico as CNI`*
+```
 
+<Callout type="note" title="Calico CNI Required">
+
+As shown by `apiVersion: projectcalico.org/v3` and `kind: GlobalNetworkPolicy`, this policy resource is available only when using **Calico** as your cluster's CNI plugin.
+
+</Callout>
+
+---
 
 ## DNS in Kubernetes
 
-DNS in Kubernetes, managed primarily by **CoreDNS**, provides essential functionality for service discovery and internal communication. It allows services and pods to resolve and connect to each other using DNS names, facilitating dynamic and scalable network communication within the cluster.
+DNS in Kubernetes—managed primarily by **CoreDNS**—powers service discovery and internal communication, allowing pods and Services to resolve each other by name rather than fragile IP addresses.
 
 ### CoreDNS
-CoreDNS is the default DNS server in Kubernetes (replacing kube-dns). It provides DNS-based service discovery and name resolution within the cluster.
-Configuration: CoreDNS is configured via a ConfigMap called coredns in the kube-system namespace. This configuration can be customized to meet specific needs.
 
- - **Service DNS Names** Kubernetes automatically creates DNS records for services. The DNS format for a service is `<service-name>.<namespace>.svc.cluster.local`. For example, a service named my-service in the default namespace would have the DNS name `my-service.default.svc.cluster.local`.
- - **Pod DNS Names:** Pods can be addressed by their DNS names, which follow the format `<pod-ip-address>.<namespace>.pod.cluster.local`. However, this is less commonly used than service DNS names.
- - **Service Discovery:** Pods and services use DNS names to discover and connect to other services. When a service is created, Kubernetes updates CoreDNS with the service’s DNS record.
- - **Internal Communication:** Within a Kubernetes cluster, applications can use DNS names to communicate with other services. For instance, an application can connect to a database service using its DNS name rather than an IP address.
+**CoreDNS** is the default DNS server in Kubernetes (replacing `kube-dns`). It is configured via a `ConfigMap` named `coredns` in the `kube-system` namespace, which can be customized for upstream resolvers, rewrites, or caching.
 
-> code-dns pods deployed.
-  ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p15.png)
+- **Service DNS Names:** Kubernetes automatically creates DNS records for Services in the format `<service-name>.<namespace>.svc.cluster.local` (for example, `my-service.default.svc.cluster.local`).
+- **Pod DNS Names:** Pods also receive DNS records in the format `<pod-ip-address>.<namespace>.pod.cluster.local`, though Service DNS names are far more commonly used.
+- **Service Discovery:** When a Service is created, Kubernetes registers its DNS record in CoreDNS automatically.
+- **Internal Communication:** Applications inside the cluster connect to dependencies (such as databases or internal APIs) by Service DNS name rather than hardcoding IPs.
 
-  Now lets try to access a service with its dns name.
-  
-  > We have two deployments of nginx, one in default namespace and other in app namespace.
-  ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p16.png)
+CoreDNS pods deployed in `kube-system`:
 
-  We will try to connect to nginx pod in app namespace from nginx pod in default namespace.
+![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p15.png)
 
-  > We exec inside nginx pod and perform a curl request to another pod with DNS format url and get result as nginx's index pages.
-  ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p17.png)
+Now let's test resolving and accessing a Service by its DNS name. We have two Nginx deployments—one in the `default` namespace and another in the `app` namespace:
 
+![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p16.png)
+
+We `exec` into the Nginx pod in `default` and run a `curl` request against the Service's cross-namespace DNS name in `app`, receiving the Nginx index page:
+
+![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p17.png)
+
+---
 
 ## Multi-Cluster Networking in Kubernetes
 
-Multi-Cluster Networking in Kubernetes involves connecting and managing multiple Kubernetes clusters to enable communication and workload distribution across them. Here’s a brief overview:
+**Multi-Cluster Networking** connects and manages workloads across multiple Kubernetes clusters so services can discover and communicate with one another across cluster boundaries.
 
-#### Key Concepts
-  - **Inter-Cluster Communication:** Facilitates communication between services or applications running in different Kubernetes clusters. This can be achieved through various methods, including network overlays, VPNs, or service mesh technologies.
+### Key Concepts
 
-  - **Service Discovery:** Services in one cluster need to discover and connect to services in another cluster. Solutions often involve using global DNS or service mesh features that provide cross-cluster service discovery.
-
-  - **Network Overlays:** Technologies like CNI plugins (e.g., Calico, Cilium) or service meshes (e.g., Istio, Linkerd) extend networking capabilities across clusters, allowing pods to communicate as if they were in the same cluster.
-
-  - **Egress and Ingress:** Managing traffic between clusters requires handling egress (outbound traffic) and ingress (inbound traffic) effectively. This might involve setting up external load balancers or gateways to route traffic between clusters.
-
-  - **Security and Policy:** Ensuring secure communication between clusters involves configuring firewalls, network policies, and encryption. Tools like Calico and Istio can enforce security policies across clusters.
+- **Inter-Cluster Communication:** Connects applications running in separate clusters via network overlays, VPNs, or service mesh gateways.
+- **Service Discovery:** Enables services in one cluster to locate and reach services in another using global DNS or cross-cluster service mesh registries.
+- **Network Overlays:** CNI plugins (such as Calico or Cilium Cluster Mesh) and service meshes (such as Istio or Linkerd) extend connectivity across clusters so pods communicate securely across boundaries.
+- **Egress and Ingress:** Routing cross-cluster traffic cleanly requires coordinating external load balancers, ingress gateways, and egress controls.
+- **Security and Policy:** Protecting multi-cluster traffic relies on mTLS encryption, firewalls, and consistent network policies enforced by tools like Calico or Istio.
 
 ### Use Cases
-  - **Disaster Recovery:** Multi-cluster setups can enhance resilience by distributing workloads across clusters in different geographic locations, providing high availability and disaster recovery capabilities.
 
-  - **Geographic Distribution:** Deploying applications closer to users by leveraging clusters in different regions or countries to reduce latency and improve performance.
+- **Disaster Recovery:** Distributing workloads across geographically separate clusters for high availability and failover.
+- **Geographic Distribution:** Serving users from clusters closer to their region to reduce latency.
+- **Resource Optimization:** Balancing workloads and capacity across multiple clusters to control infrastructure costs.
 
-  - **Resource Optimization:** Distributing workloads across clusters to balance resource utilization and manage costs effectively.
-
-<strong>Thanks for reading!</strong>
+**Thanks for reading!**

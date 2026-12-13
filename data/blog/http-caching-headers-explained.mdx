@@ -37,7 +37,7 @@ Many caching bugs happen when a header intended for a user's browser accidentall
 
 When a client or proxy makes a `GET` or `HEAD` request, a cache follows this lifecycle:
 
-```mermaid
+```mermaid:HTTP Cache Lookup and Validation Lifecycle
 flowchart TD
     Req["GET /styles.css"] --> Lookup{"Stored response matching URL + Vary?"}
     Lookup -- No --> Fetch["Fetch from origin"]
@@ -130,7 +130,7 @@ When a cached response is stale (or marked `no-cache`), the client doesn't neces
 
 ### How Conditional Requests Work
 
-```mermaid
+```mermaid:Conditional Request and 304 Not Modified Flow
 sequenceDiagram
     participant Browser
     participant Origin
@@ -198,7 +198,11 @@ An `ETag` (Entity Tag) is an opaque identifier representing a specific version o
 
 If both `If-None-Match` (`ETag`) and `If-Modified-Since` (`Last-Modified`) are present in a request, **`If-None-Match` takes precedence** per RFC 9111.
 
-> **Write preconditions:** The inverse headers—`If-Match` and `If-Unmodified-Since`—are used on `PUT`, `PATCH`, or `DELETE` requests to implement optimistic concurrency control. If the resource changed since you read it, the server rejects the write with `412 Precondition Failed`.
+<Callout type="note" title="Write Preconditions">
+  The inverse headers—`If-Match` and `If-Unmodified-Since`—are used on `PUT`, `PATCH`, or `DELETE`
+  requests to implement optimistic concurrency control. If the resource changed since you read it,
+  the server rejects the write with `412 Precondition Failed`.
+</Callout>
 
 ---
 
@@ -216,10 +220,12 @@ Vary: Accept-Encoding, Origin
 
 With `Vary: Accept-Encoding`, a CDN keeps separate cached entries for `Accept-Encoding: br`, `Accept-Encoding: gzip`, and uncompressed clients, preventing a Brotli-compressed file from being served to a client that only understands `gzip`.
 
-**Common `Vary` pitfalls:**
+<Callout type="warning" title="Common Vary Pitfalls">
 
 - **`Vary: *`**: Treats every request as unique and effectively disables shared caching.
 - **`Vary: User-Agent` or `Vary: Cookie`**: Explodes cache cardinality because there are thousands of distinct `User-Agent` strings and unique user cookies, crushing CDN hit rates. Normalize headers at the edge (e.g., `device-type: mobile | desktop`) instead.
+
+</Callout>
 
 ---
 
@@ -239,7 +245,7 @@ CDN-Cache-Control: max-age=86400, stale-while-revalidate=3600
 
 Many CDNs also support vendor-specific variants (e.g., `Cloudflare-CDN-Cache-Control`) and the older `Surrogate-Control` header (used by Fastly/Varnish).
 
-```mermaid
+```mermaid:Browser and CDN Multi-Tier Caching Flow
 flowchart LR
     Browser["Browser Cache (max-age=60)"] -->|"Cache miss after 60s"| CDN["CDN Edge Cache (CDN-Cache-Control max-age=86400)"]
     CDN -->|"Cache hit for 24h (adds Age header)"| Browser

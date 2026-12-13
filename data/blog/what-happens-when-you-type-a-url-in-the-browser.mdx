@@ -44,7 +44,7 @@ This post walks through those steps in order. You do not need networking or back
 
 ## The 30-Second Mental Model
 
-```mermaid
+```mermaid:Request Journey from Browser to Database
 flowchart LR
     B["Browser"] -->|"1. Lookup"| D["DNS"]
     B -->|"2. TCP/QUIC + TLS"| C["CDN Edge"]
@@ -88,15 +88,14 @@ Useful rules:
 - International domain names are converted to a special ASCII form (**Punycode**) before DNS.
 - If you omit the path, the browser uses `/`.
 
-<details>
-<summary><strong>Go deeper — URL edge cases</strong></summary>
+<DeepDive title="Go deeper — URL edge cases">
 
 - **Percent-encoding** — Spaces and special characters become `%20`, etc.; double-encoding breaks some servers.
 - **IPv6 addresses** — Written in brackets: `https://[2001:db8::1]/`.
 - **Public suffix** — Cookies treat `blog.example.co.uk` differently from `example.co.uk` (shared hosting rules).
 - **Omnibox** — Address bar may run safe-browsing checks and prefer HTTPS when possible.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -122,15 +121,14 @@ If you visited the site moments ago, the browser may reuse the same **TCP** conn
 
 Only when nothing reusable exists does the browser do a full DNS lookup and new connection.
 
-<details>
-<summary><strong>Go deeper — caches and prefetch</strong></summary>
+<DeepDive title="Go deeper — caches and prefetch">
 
 - **Partitioned cache** — Cached files from one site may not apply when the same URL is opened in another context (privacy feature).
 - **Back/forward cache (bfcache)** — Going **Back** may restore the page from memory without reloading.
 - **Preconnect / prefetch** — Pages can warm up DNS and connections before you click a link.
 - **Connection limits** — Browsers limit parallel connections per site; HTTP/2 and HTTP/3 multiplex many requests on one connection.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -146,7 +144,7 @@ Only when nothing reusable exists does the browser do a full DNS lookup and new 
 
 Many sites use a **CNAME**: the name you type points to another name (often a **CDN**), and the resolver follows that chain until it gets IPs.
 
-```mermaid
+```mermaid:DNS CNAME Resolution Chain
 flowchart LR
     Host["news.example.com"] -->|"CNAME"| CDN["d123.cloudfront.net"]
     CDN -->|"A / AAAA"| IP["203.0.113.10"]
@@ -163,8 +161,7 @@ DNS answers are cached at the browser, OS, and resolver with a **TTL** (time to 
 - **NXDOMAIN** — Name does not exist (typo or dead domain).
 - **SERVFAIL** — Resolver or server error (you may see “DNS probe finished” style errors in the browser).
 
-<details>
-<summary><strong>Go deeper — DNS</strong></summary>
+<DeepDive title="Go deeper — DNS">
 
 - **DoH / DoT** — Encrypt DNS queries to the resolver (privacy; same answers).
 - **DNSSEC** — Cryptographically signed DNS (extra tamper protection).
@@ -172,7 +169,7 @@ DNS answers are cached at the browser, OS, and resolver with a **TTL** (time to 
 - **Split DNS** — VPN or corporate networks may return different IPs than the public internet.
 - **HTTPS DNS records** — Can advertise HTTP/3 and other hints.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -188,7 +185,7 @@ The famous **three-way handshake**:
 2. Server: “OK, I’m ready” (`SYN-ACK`)
 3. Client: “Thanks, let’s go” (`ACK`)
 
-```mermaid
+```mermaid:TCP Three-Way Handshake and TLS Setup
 sequenceDiagram
     participant Client as Browser
     participant Server as Server / CDN
@@ -209,15 +206,14 @@ Only then does application data (like HTTPS) flow. Distance to the server (**RTT
 
 **HTTP/3** uses **QUIC** over UDP instead of TCP. Encryption is built in, repeat visits can connect faster, and one slow file is less likely to block others on the same connection. If UDP is blocked, the browser falls back to TCP + HTTP/2.
 
-<details>
-<summary><strong>Go deeper — transport</strong></summary>
+<DeepDive title="Go deeper — transport">
 
 - **Slow start / congestion control** — TCP ramps send speed based on network conditions.
 - **Keep-alive** — Reuses TCP for multiple requests.
 - **TCP Fast Open, Nagle, PMTU** — Tuning and edge cases that affect latency.
 - **QUIC connection IDs** — Helpful when switching Wi‑Fi to mobile without full reconnect.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -241,15 +237,14 @@ If anything fails, you see a certificate warning or error—not a normal page.
 | Load balancer  | Same idea at the company’s front door.                         |
 | App server     | Encryption all the way to nginx/Node/etc.                      |
 
-<details>
-<summary><strong>Go deeper — TLS</strong></summary>
+<DeepDive title="Go deeper — TLS">
 
 - **TLS 1.3** — Fewer round trips; modern ciphers with forward secrecy.
 - **Session resumption** — Faster repeat visits via tickets/PSK.
 - **ALPN** — Chooses HTTP/2 vs HTTP/1.1 during the handshake.
 - **Certificate Transparency, ECH, mTLS** — Enterprise and privacy extensions.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -276,15 +271,14 @@ What matters for beginners:
 
 With **HTTP/2** (and HTTP/3), many requests (HTML, CSS, images) can share **one connection** as separate **streams** instead of opening dozens of connections.
 
-<details>
-<summary><strong>Go deeper — HTTP</strong></summary>
+<DeepDive title="Go deeper — HTTP">
 
 - **Conditional requests** — `If-None-Match` / `If-Modified-Since` for cache validation.
 - **Redirects** — 301/302 chains add extra round trips.
 - **Sec-Fetch-\*** headers — Browser tells the server how the request was initiated (security).
 - **POST body limits** — Large uploads may be rejected with **413** at a proxy.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -315,15 +309,14 @@ The edge fetches from **origin** (your servers), may cache the response for next
 
 **Cache key** — What goes into the key (path, query string, headers) explains “why my deploy still shows the old page” (forgot to **purge** CDN cache).
 
-<details>
-<summary><strong>Go deeper — CDN</strong></summary>
+<DeepDive title="Go deeper — CDN">
 
 - **Origin shield** — Mid-tier cache to protect origin from many edge misses.
 - **Surrogate-Key / cache tags** — Purge groups of URLs at once.
 - **Stale-while-revalidate** — Serve slightly old content while refreshing in background.
 - **Negative caching** — Sometimes 404/5xx are cached briefly (misconfig can hurt).
 
-</details>
+</DeepDive>
 
 ---
 
@@ -342,14 +335,13 @@ Common features: **health checks** (ping `/health`), **sticky sessions** (same u
 
 See also: [Layer 4 Vs Layer 7 Load Balancer](/blog/layer-4-vs-layer-7-load-balancer) for a longer comparison.
 
-<details>
-<summary><strong>Go deeper — load balancing</strong></summary>
+<DeepDive title="Go deeper — load balancing">
 
 - **Algorithms** — Round robin, least connections, consistent hash.
 - **X-Forwarded-For / PROXY protocol** — Preserve real client IP behind the LB.
 - **Kubernetes readiness** — Pods removed from rotation while shutting down.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -374,13 +366,12 @@ upstream app_servers {
 
 If the app is too slow, the proxy may return **504 Gateway Timeout** even though the app is still working.
 
-<details>
-<summary><strong>Go deeper — reverse proxy</strong></summary>
+<DeepDive title="Go deeper — reverse proxy">
 
 - **Worker processes and upstream keepalive** — Handle many clients efficiently.
 - **Envoy / service mesh** — Retries, circuit breaking, outlier detection.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -398,14 +389,13 @@ Typical order:
 
 If too many requests arrive at once, you may see **503 Service Unavailable** or long waits.
 
-<details>
-<summary><strong>Go deeper — application runtime</strong></summary>
+<DeepDive title="Go deeper — application runtime">
 
 - **Event loop vs thread pool** — How concurrency works in Node vs Java.
 - **DB connection pool** — Must match worker count or threads block waiting for DB.
 - **401 vs 403** — Not logged in vs not allowed.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -413,7 +403,7 @@ If too many requests arrive at once, you may see **503 Service Unavailable** or 
 
 **Plain English:** Before querying the **database**, the app often checks **Redis** or **Memcached**—“do we already have article 42 in memory?”
 
-```mermaid
+```mermaid:Cache-Aside Pattern with Redis
 flowchart LR
     App["App Server"] -->|"1. GET article:42"| Redis{"Redis Cache"}
     Redis -->|"Hit: return immediately"| App
@@ -430,14 +420,13 @@ Patterns you will hear about:
 
 Images and large files usually live in **object storage** (S3, GCS) and are served via CDN URLs in the HTML—not from the app’s local disk.
 
-<details>
-<summary><strong>Go deeper — origin cache</strong></summary>
+<DeepDive title="Go deeper — origin cache">
 
 - **Cache stampede** — Many requests miss at once when a key expires; mitigated with singleflight/locking.
 - **Hot keys** — Viral content overloads one Redis shard.
 - **Align CDN TTL with Redis** — Avoid confusing “stale at edge, fresh at origin” behaviour.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -458,14 +447,13 @@ Reads sometimes go to a **read replica** (copy of data) to spread load; copies c
 
 Other systems (search, analytics, queues) often run **asynchronously**—not blocking your page view.
 
-<details>
-<summary><strong>Go deeper — database</strong></summary>
+<DeepDive title="Go deeper — database">
 
 - **N+1 queries** — ORM loads related rows one-by-one; fix with joins/eager load.
 - **EXPLAIN ANALYZE** — See if queries use indexes.
 - **PgBouncer, statement timeouts** — Capacity and safety knobs.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -490,14 +478,13 @@ set-cookie: session_id=...; HttpOnly; Secure
 
 **Compression** makes HTML smaller; **chunked** responses can start sending before the whole page is generated (streaming).
 
-<details>
-<summary><strong>Go deeper — response path</strong></summary>
+<DeepDive title="Go deeper — response path">
 
 - **103 Early Hints** — Start loading CSS/fonts before final 200.
 - **Security headers** — CSP, HSTS, X-Frame-Options.
 - **Mis-cached personalized HTML** — Dangerous if `Cache-Control: public` on user-specific pages.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -516,7 +503,7 @@ Tags like `<link rel="stylesheet">`, `<script src="...">`, and `<img src="...">`
 3. **Paint** — Fill in pixels
 4. **Composite** — GPU layers for smooth scrolling/animations
 
-```mermaid
+```mermaid:Critical Rendering Path from HTML to Pixels
 flowchart LR
     HTML["HTML"] --> DOM["DOM"]
     CSS["CSS"] --> CSSOM["CSSOM"]
@@ -532,14 +519,13 @@ JavaScript may call **`fetch('/api/...')`** for more data—that is another trip
 
 For security basics, see [Browser-Enforced Security](/blog/browser-enforced-security).
 
-<details>
-<summary><strong>Go deeper — rendering</strong></summary>
+<DeepDive title="Go deeper — rendering">
 
 - **Preload scanner** — Starts fetching assets before the parser reaches their tags.
 - **Core Web Vitals** — LCP, CLS, INP measure load and interactivity.
 - **SPA navigation** — After first load, client routers may fetch JSON instead of full HTML.
 
-</details>
+</DeepDive>
 
 ---
 
@@ -558,16 +544,18 @@ Not a promise—just typical orders of magnitude for a global site on a **cache 
 | Download HTML   | Depends on size  | Compression helps                         |
 | Parse + paint   | 10–500+ ms       | Device and page complexity                |
 
-Open **DevTools → Network** in Chrome or Firefox: the waterfall shows which phase dominates. **Server-Timing** headers (when present) split time inside the server (DB vs rendering).
+<Callout type="tip" title="Inspecting Timing in DevTools">
+  Open **DevTools → Network** in Chrome or Firefox: the waterfall shows which phase dominates.
+  `Server-Timing` headers (when present) split time inside the server (DB vs rendering).
+</Callout>
 
-<details>
-<summary><strong>Go deeper — measuring in production</strong></summary>
+<DeepDive title="Go deeper — measuring in production">
 
 - **Navigation Timing API** — `performance.getEntriesByType('navigation')`
 - **Server-Timing**, **trace IDs** (`X-Request-ID`, W3C `traceparent`)
 - **RUM** — Real-user monitoring aggregates LCP by country/network
 
-</details>
+</DeepDive>
 
 ---
 
@@ -589,7 +577,7 @@ Open **DevTools → Network** in Chrome or Firefox: the waterfall shows which ph
 
 One URL triggers a **chain of caches and handoffs**:
 
-```mermaid
+```mermaid:Full Chain of Caches and Handoffs
 flowchart LR
     BC["Browser Cache"] --> SW["Service Worker"]
     SW --> DNS["DNS Cache"]

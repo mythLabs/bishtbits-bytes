@@ -23,21 +23,21 @@
   ],
   "smaller-faster-docker-images-node-go": [
     {
-      "slug": "dockerfile-best-practices",
-      "sharedTags": [
-        "docker"
-      ]
-    },
-    {
       "slug": "Multi-stage-docker-builds",
       "sharedTags": [
         "docker"
       ]
     },
     {
-      "slug": "quality-docker-starters-with-docker-init",
+      "slug": "dockerfile-best-practices",
       "sharedTags": [
         "docker"
+      ]
+    },
+    {
+      "slug": "building-kubernetes-operator",
+      "sharedTags": [
+        "go"
       ]
     }
   ],
@@ -50,13 +50,14 @@
       ]
     },
     {
-      "slug": "cors",
+      "slug": "configuring-nginx",
       "sharedTags": [
+        "networking",
         "web"
       ]
     },
     {
-      "slug": "browser-enforced-security",
+      "slug": "cors",
       "sharedTags": [
         "web"
       ]
@@ -76,13 +77,20 @@
       ]
     },
     {
-      "slug": "browser-enforced-security",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": [
         "security"
       ]
     }
   ],
   "what-happens-when-you-type-a-url-in-the-browser": [
+    {
+      "slug": "configuring-nginx",
+      "sharedTags": [
+        "networking",
+        "web"
+      ]
+    },
     {
       "slug": "http-caching-headers-explained",
       "sharedTags": [
@@ -91,15 +99,10 @@
       ]
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "layer-4-vs-layer-7-load-balancer",
       "sharedTags": [
+        "networking",
         "system-design"
-      ]
-    },
-    {
-      "slug": "cors",
-      "sharedTags": [
-        "web"
       ]
     }
   ],
@@ -119,8 +122,9 @@
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "layer-4-vs-layer-7-load-balancer",
       "sharedTags": [
+        "scaling",
         "system-design"
       ]
     }
@@ -134,13 +138,13 @@
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": [
-        "web"
+        "security"
       ]
     },
     {
-      "slug": "http-caching-headers-explained",
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "web"
       ]
@@ -183,9 +187,9 @@
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": [
-        "web"
+        "security"
       ]
     }
   ],
@@ -197,13 +201,13 @@
       ]
     },
     {
-      "slug": "kubernetes-networking-concepts",
+      "slug": "aws-sso-eks-terminal-setup-guide",
       "sharedTags": [
         "kubernetes"
       ]
     },
     {
-      "slug": "helm-charts-templating",
+      "slug": "helm-charts-basics",
       "sharedTags": [
         "kubernetes"
       ]
@@ -245,7 +249,7 @@
       ]
     },
     {
-      "slug": "kubernetes-networking-concepts",
+      "slug": "understanding-kubernetes-statefulsets",
       "sharedTags": [
         "kubernetes"
       ]
@@ -265,7 +269,7 @@
       ]
     },
     {
-      "slug": "helm-charts-templating",
+      "slug": "helm-charts-basics",
       "sharedTags": [
         "kubernetes"
       ]
@@ -275,19 +279,21 @@
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
-        "networking"
-      ]
-    },
-    {
-      "slug": "layer-4-vs-layer-7-load-balancer",
-      "sharedTags": [
-        "networking"
+        "networking",
+        "web"
       ]
     },
     {
       "slug": "http-caching-headers-explained",
       "sharedTags": [
-        "networking"
+        "networking",
+        "web"
+      ]
+    },
+    {
+      "slug": "cors",
+      "sharedTags": [
+        "web"
       ]
     }
   ],
@@ -343,7 +349,7 @@
       "sharedTags": []
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "cors",
       "sharedTags": []
     }
   ],
@@ -375,11 +381,11 @@
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "sql-vs-nosql",
       "sharedTags": []
     },
     {
-      "slug": "mastering-linux-services",
+      "slug": "building-kubernetes-operator",
       "sharedTags": []
     }
   ],
@@ -391,15 +397,15 @@
       ]
     },
     {
-      "slug": "browser-enforced-security",
-      "sharedTags": [
-        "security"
-      ]
-    },
-    {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "networking"
+      ]
+    },
+    {
+      "slug": "aws-sso-eks-terminal-setup-guide",
+      "sharedTags": [
+        "security"
       ]
     }
   ],
@@ -425,21 +431,23 @@
   ],
   "layer-4-vs-layer-7-load-balancer": [
     {
-      "slug": "sql-vs-nosql",
+      "slug": "understanding_rate_limiting_algos",
       "sharedTags": [
+        "system-design",
         "scaling"
       ]
     },
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
-        "networking"
+        "networking",
+        "system-design"
       ]
     },
     {
-      "slug": "load-testing-with-locust",
+      "slug": "sql-vs-nosql",
       "sharedTags": [
-        "scaling"
+        "system-design"
       ]
     }
   ],
@@ -449,11 +457,11 @@
       "sharedTags": []
     },
     {
-      "slug": "understanding_rate_limiting_algos",
+      "slug": "http-caching-headers-explained",
       "sharedTags": []
     },
     {
-      "slug": "http-caching-headers-explained",
+      "slug": "understanding_rate_limiting_algos",
       "sharedTags": []
     }
   ],
@@ -479,13 +487,13 @@
   ],
   "create-deploy-utilize-custom-python-package": [
     {
-      "slug": "diagram-as-code",
+      "slug": "subprocesses-in-python",
       "sharedTags": [
         "python"
       ]
     },
     {
-      "slug": "subprocesses-in-python",
+      "slug": "diagram-as-code",
       "sharedTags": [
         "python"
       ]
@@ -499,21 +507,21 @@
   ],
   "diagram-as-code": [
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
-      "sharedTags": [
-        "system-design"
-      ]
-    },
-    {
       "slug": "sql-vs-nosql",
       "sharedTags": [
         "system-design"
       ]
     },
     {
-      "slug": "distributed-systems-explained",
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "system-design"
+      ]
+    },
+    {
+      "slug": "create-deploy-utilize-custom-python-package",
+      "sharedTags": [
+        "python"
       ]
     }
   ],
@@ -525,13 +533,13 @@
       ]
     },
     {
-      "slug": "dockerfile-best-practices",
+      "slug": "docker-compose-makes-life-easier",
       "sharedTags": [
         "docker"
       ]
     },
     {
-      "slug": "docker-compose-makes-life-easier",
+      "slug": "dockerfile-best-practices",
       "sharedTags": [
         "docker"
       ]
@@ -565,13 +573,13 @@
       ]
     },
     {
-      "slug": "diagram-as-code",
+      "slug": "load-testing-with-locust",
       "sharedTags": [
         "python"
       ]
     },
     {
-      "slug": "load-testing-with-locust",
+      "slug": "diagram-as-code",
       "sharedTags": [
         "python"
       ]
@@ -579,19 +587,19 @@
   ],
   "load-testing-with-locust": [
     {
+      "slug": "understanding_rate_limiting_algos",
+      "sharedTags": [
+        "scaling"
+      ]
+    },
+    {
       "slug": "layer-4-vs-layer-7-load-balancer",
       "sharedTags": [
         "scaling"
       ]
     },
     {
-      "slug": "sql-vs-nosql",
-      "sharedTags": [
-        "scaling"
-      ]
-    },
-    {
-      "slug": "diagram-as-code",
+      "slug": "subprocesses-in-python",
       "sharedTags": [
         "python"
       ]
@@ -605,11 +613,11 @@
       ]
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": []
     },
     {
-      "slug": "http-caching-headers-explained",
+      "slug": "sql-vs-nosql",
       "sharedTags": []
     }
   ],
@@ -627,7 +635,7 @@
       ]
     },
     {
-      "slug": "quality-docker-starters-with-docker-init",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": [
         "docker"
       ]
@@ -647,7 +655,7 @@
       ]
     },
     {
-      "slug": "quality-docker-starters-with-docker-init",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": [
         "docker"
       ]

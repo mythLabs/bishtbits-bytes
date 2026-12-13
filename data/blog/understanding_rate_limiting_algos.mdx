@@ -2,7 +2,7 @@
 title: 'Understanding Rate Limiting Algorithms'
 date: '2026-03-04'
 lastmod: '2026-03-04'
-tags: ['system-design', 'distributed-system']
+tags: ['system-design', 'distributed-system', 'scaling']
 draft: false
 summary: 'Token Bucket, Leaky Bucket, Fixed Window, Sliding Window Log, Sliding Window Counter — explained simply with real-world examples.'
 ---
@@ -29,7 +29,7 @@ The bucket has a **maximum capacity**, so tokens don't pile up forever.
 
 Think of it like a **Delhi Metro Smart Card**. Your card gets topped up automatically — say, ₹20 every hour, up to a max of ₹200. Every metro ride costs ₹30. If your balance is ₹0, the turnstile won't let you through. But if you haven't travelled in a while, the balance has accumulated and you can make several trips back-to-back without worrying.
 
-> **Burst-friendly:** If you haven't made requests in a while, tokens accumulate and you can fire off a burst of requests.
+**Burst-friendly:** If you haven't made requests in a while, tokens accumulate and you can fire off a burst of requests.
 
 ### How It Works
 
@@ -68,7 +68,7 @@ Picture a **bucket with a small hole at the bottom**. Water (requests) pours in 
 
 Think of a **chai tapri (roadside tea stall) with one bhaiya**. No matter how many people show up, bhaiya makes exactly one cup of chai per minute. People queue up patiently. If the line gets too long (bucket overflows), he tells newcomers to come back later.
 
-> **Smooth output:** Unlike token bucket, leaky bucket enforces a perfectly **steady outflow rate**, regardless of bursty input.
+**Smooth output:** Unlike token bucket, leaky bucket enforces a perfectly **steady outflow rate**, regardless of bursty input.
 
 ### How It Works
 
@@ -102,7 +102,7 @@ Divide time into **fixed windows** (e.g., each minute). Keep a counter per windo
 
 Imagine a **marriage banquet with a fixed thali limit per session**. The caterer allows 10 refills per sitting. At 3:00 PM the session resets and your refill count goes back to zero — it doesn't matter that you had 10 refills at 2:59 PM.
 
-> **Simplest algorithm to implement**, but has a notorious edge-case: the "boundary burst" problem.
+**Simplest algorithm to implement**, but has a notorious edge-case: the "boundary burst" problem.
 
 ### How It Works
 
@@ -145,7 +145,7 @@ Instead of fixed time buckets, keep a **log (list) of timestamps** for every req
 
 Think of a **IRCTC tatkal booking window at a railway station**. The clerk keeps a written log of every ticket issued with the exact time. When someone new comes to book, he crosses out all entries older than one hour, counts the remaining ones, and only proceeds if the hourly quota isn't exhausted. No estimation — he goes by the exact log, entry by entry.
 
-> **No boundary burst problem.** The window is always anchored to _right now_, not to a fixed clock tick.
+**No boundary burst problem.** The window is always anchored to _right now_, not to a fixed clock tick.
 
 ### How It Works
 
@@ -305,8 +305,13 @@ Each instance only sees its own slice. The user effectively gets **3× the allow
 
 The most common fix is to move the counter out of each instance's memory and into a **shared store like Redis**.
 
-```text
-User request → Any instance → Increment counter in Redis → Allow or Reject
+```mermaid:Centralized Rate Limiting with Redis
+flowchart LR
+    Req["User Request"] --> Inst["Any App Instance"]
+    Inst -->|"INCR + EXPIRE (Lua)"| Redis["Central Redis Store"]
+    Redis --> Decision{"Within Limit?"}
+    Decision -- Yes --> Allow["Allow Request"]
+    Decision -- No --> Reject["429 Too Many Requests"]
 ```
 
 Redis's atomic operations (`INCR`, `EXPIRE`, Lua scripts) ensure that no two instances double-count the same request.
@@ -328,10 +333,11 @@ return count
 
 Route each user's requests to the **same server instance** consistently, using consistent hashing on the user ID or IP at the load balancer level.
 
-```text
-User A → always → Instance 1
-User B → always → Instance 2
-User C → always → Instance 3
+```mermaid:Consistent Hashing with Sticky Sessions
+flowchart LR
+    UA["User A"] -->|"Consistent Hash"| I1["Instance 1"]
+    UB["User B"] -->|"Consistent Hash"| I2["Instance 2"]
+    UC["User C"] -->|"Consistent Hash"| I3["Instance 3"]
 ```
 
 Now each instance owns its users exclusively and local in-memory counters are accurate again.
@@ -359,8 +365,12 @@ t=110ms → Instance B reads global=5 → allows up to 5 more
 
 In Kubernetes environments, rate limiting is often offloaded to a **sidecar proxy** (like Envoy) or a **service mesh** (like Istio). Each pod has a sidecar that intercepts requests and communicates with a central rate limit service.
 
-```text
-Request → Envoy Sidecar → Rate Limit Service (centralised) → Allow/Deny → App Container
+```mermaid:Sidecar Rate Limiting with Envoy
+flowchart LR
+    Req["Request"] --> Envoy["Envoy Sidecar"]
+    Envoy --> RLS["Central Rate Limit Service"]
+    RLS -- Allow --> App["App Container"]
+    RLS -- Deny --> Reject["429 Too Many Requests"]
 ```
 
 This keeps rate limiting logic completely out of application code and centralises policy management.
@@ -379,7 +389,10 @@ This keeps rate limiting logic completely out of application code and centralise
 | **Local + periodic sync**  | Approximate | None           | Medium     | High-throughput, tolerance for brief overruns |
 | **Sidecar / service mesh** | High        | Low            | High       | Kubernetes-native microservices               |
 
-> In most systems, **Redis with atomic Lua scripts** is the pragmatic default. It's battle-tested, simple to reason about, and handles the distributed counter problem cleanly.
+<Callout type="tip" title="The Pragmatic Default: Redis + Lua">
+  In most systems, **Redis with atomic Lua scripts** is the pragmatic default. It's battle-tested,
+  simple to reason about, and handles the distributed counter problem cleanly.
+</Callout>
 
 ---
 
