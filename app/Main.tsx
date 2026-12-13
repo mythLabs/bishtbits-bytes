@@ -23,9 +23,6 @@ export default function Home({ posts }) {
         <div className="border-b border-gray-200 pb-8 pt-6 dark:border-gray-800 xl:flex xl:items-center xl:justify-between xl:gap-10">
           <div className="min-w-0">
             <div className="max-w-2xl space-y-3">
-              <p className="font-mono text-xs font-medium uppercase tracking-widest text-gray-600 dark:text-gray-400">
-                Engineering Notes
-              </p>
               <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
                 Think in systems,{' '}
                 <span className="text-primary-600 dark:text-primary-400">not syntax.</span>
@@ -48,7 +45,7 @@ export default function Home({ posts }) {
             </div>
           </div>
 
-          <aside className="mt-6 flex items-start gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 xl:mt-0 xl:w-80 xl:shrink-0 xl:p-5">
+          <aside className="mt-6 flex items-center gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 xl:mt-0 xl:w-80 xl:shrink-0 xl:p-5">
             <Image
               src="/static/images/profile.jpg"
               alt={siteMetadata.author}
@@ -64,10 +61,10 @@ export default function Home({ posts }) {
               <p className="text-xs font-medium text-primary-600 dark:text-primary-400">
                 Writing software since 2016
               </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                Welcome! Sharing clear mental models on how production systems actually work.
+              <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                Welcome to my Engineering Notes
               </p>
-              <div className="mt-2.5 flex items-center gap-2 text-xs font-medium">
+              <div className="mt-2 flex items-center gap-2 text-xs font-medium">
                 <Link
                   href="/about"
                   className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
