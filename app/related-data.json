@@ -1,4 +1,26 @@
 {
+  "sql-vs-nosql": [
+    {
+      "slug": "understanding_rate_limiting_algos",
+      "sharedTags": [
+        "system-design",
+        "distributed-system"
+      ]
+    },
+    {
+      "slug": "distributed-systems-explained",
+      "sharedTags": [
+        "distributed-system",
+        "system-design"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "system-design"
+      ]
+    }
+  ],
   "smaller-faster-docker-images-node-go": [
     {
       "slug": "Multi-stage-docker-builds",
@@ -69,19 +91,26 @@
       ]
     },
     {
-      "slug": "understanding_rate_limiting_algos",
+      "slug": "sql-vs-nosql",
       "sharedTags": [
         "system-design"
       ]
     },
     {
-      "slug": "diagram-as-code",
+      "slug": "cors",
       "sharedTags": [
-        "system-design"
+        "web"
       ]
     }
   ],
   "understanding_rate_limiting_algos": [
+    {
+      "slug": "sql-vs-nosql",
+      "sharedTags": [
+        "system-design",
+        "distributed-system"
+      ]
+    },
     {
       "slug": "distributed-systems-explained",
       "sharedTags": [
@@ -91,12 +120,6 @@
     },
     {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
-      "sharedTags": [
-        "system-design"
-      ]
-    },
-    {
-      "slug": "diagram-as-code",
       "sharedTags": [
         "system-design"
       ]
@@ -125,6 +148,13 @@
   ],
   "distributed-systems-explained": [
     {
+      "slug": "sql-vs-nosql",
+      "sharedTags": [
+        "system-design",
+        "distributed-system"
+      ]
+    },
+    {
       "slug": "understanding_rate_limiting_algos",
       "sharedTags": [
         "system-design",
@@ -133,12 +163,6 @@
     },
     {
       "slug": "diagram-as-code",
-      "sharedTags": [
-        "system-design"
-      ]
-    },
-    {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "system-design"
       ]
@@ -319,7 +343,7 @@
       "sharedTags": []
     },
     {
-      "slug": "dockerfile-best-practices",
+      "slug": "sql-vs-nosql",
       "sharedTags": []
     }
   ],
@@ -401,7 +425,7 @@
   ],
   "layer-4-vs-layer-7-load-balancer": [
     {
-      "slug": "load-testing-with-locust",
+      "slug": "sql-vs-nosql",
       "sharedTags": [
         "scaling"
       ]
@@ -413,23 +437,23 @@
       ]
     },
     {
-      "slug": "configuring-nginx",
+      "slug": "load-testing-with-locust",
       "sharedTags": [
-        "networking"
+        "scaling"
       ]
     }
   ],
   "git-rebase-and-merge": [
+    {
+      "slug": "sql-vs-nosql",
+      "sharedTags": []
+    },
     {
       "slug": "understanding_rate_limiting_algos",
       "sharedTags": []
     },
     {
       "slug": "http-caching-headers-explained",
-      "sharedTags": []
-    },
-    {
-      "slug": "docker-compose-makes-life-easier",
       "sharedTags": []
     }
   ],
@@ -481,13 +505,13 @@
       ]
     },
     {
-      "slug": "distributed-systems-explained",
+      "slug": "sql-vs-nosql",
       "sharedTags": [
         "system-design"
       ]
     },
     {
-      "slug": "understanding_rate_limiting_algos",
+      "slug": "distributed-systems-explained",
       "sharedTags": [
         "system-design"
       ]
@@ -561,13 +585,13 @@
       ]
     },
     {
-      "slug": "diagram-as-code",
+      "slug": "sql-vs-nosql",
       "sharedTags": [
-        "python"
+        "scaling"
       ]
     },
     {
-      "slug": "subprocesses-in-python",
+      "slug": "diagram-as-code",
       "sharedTags": [
         "python"
       ]
@@ -581,11 +605,11 @@
       ]
     },
     {
-      "slug": "http-caching-headers-explained",
+      "slug": "sql-vs-nosql",
       "sharedTags": []
     },
     {
-      "slug": "understanding-kubernetes-statefulsets",
+      "slug": "http-caching-headers-explained",
       "sharedTags": []
     }
   ],
