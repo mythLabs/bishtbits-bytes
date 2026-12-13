@@ -16,11 +16,11 @@ const Header = () => {
       <div className="min-w-0">
         <Link href="/" aria-label={siteMetadata.headerTitle} className="group block">
           <div className="flex items-center">
-            <div className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 transition-colors duration-200 group-hover:border-primary-500/50 dark:border-gray-800 dark:group-hover:border-primary-400/50 sm:h-11 sm:w-11">
+            <div className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 transition-colors duration-200 group-hover:border-primary-500/50 dark:border-gray-800 dark:group-hover:border-primary-400/50 sm:mr-3 sm:h-11 sm:w-11">
               <BrandLogo />
             </div>
             {typeof siteMetadata.headerTitle === 'string' ? (
-              <div className="truncate font-display text-lg font-semibold sm:text-2xl">
+              <div className="truncate font-display text-base font-semibold sm:text-2xl">
                 {siteMetadata.headerTitle}
               </div>
             ) : (
@@ -29,7 +29,7 @@ const Header = () => {
           </div>
         </Link>
       </div>
-      <div className="flex shrink-0 items-center space-x-1 leading-5 sm:space-x-6">
+      <div className="flex shrink-0 items-center space-x-0.5 leading-5 sm:space-x-6">
         <HeaderNavLinks />
         <SearchButton />
         <ThemeSwitch />

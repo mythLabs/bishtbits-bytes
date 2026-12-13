@@ -88,6 +88,10 @@ const MobileNav = () => {
     setNavShow((status) => !status)
   }
 
+  if (pathname === '/' || headerNavLinks.length === 0) {
+    return null
+  }
+
   return (
     <>
       <button

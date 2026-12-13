@@ -2,7 +2,9 @@
 
 import { usePathname } from 'next/navigation'
 import headerNavLinks from '@/data/headerNavLinks'
+import siteMetadata from '@/data/siteMetadata'
 import Link from './Link'
+import SocialIcon from './social-icons'
 
 const isCurrentPath = (pathname: string, href: string) => {
   if (href === '/') return pathname === '/'
@@ -12,6 +14,15 @@ const isCurrentPath = (pathname: string, href: string) => {
 
 const HeaderNavLinks = () => {
   const pathname = usePathname()
+
+  if (pathname === '/') {
+    return (
+      <div className="flex items-center gap-0.5 sm:gap-2">
+        <SocialIcon kind="mail" href={`mailto:${siteMetadata.email}`} size={5} />
+        <SocialIcon kind="linkedin" href={siteMetadata.linkedin} size={5} />
+      </div>
+    )
+  }
 
   return (
     <>

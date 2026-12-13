@@ -1,3 +1,4 @@
+import Image from '@/components/Image'
 import Link from '@/components/Link'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
@@ -19,31 +20,72 @@ export default function Home({ posts }) {
   return (
     <>
       <div>
-        <div className="border-b border-gray-200 pb-8 pt-6 dark:border-gray-800">
-          <div className="max-w-2xl space-y-3">
-            <p className="font-mono text-xs font-medium uppercase tracking-widest text-gray-600 dark:text-gray-400">
-              Engineering Notes
-            </p>
-            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
-              Think in systems,{' '}
-              <span className="text-primary-600 dark:text-primary-400">not syntax.</span>
-            </h1>
-            <p className="text-base leading-7 text-gray-600 dark:text-gray-300 sm:text-lg">
-              Friendly deep dives into architecture, containers, networking, and Linux—focused on
-              how things really behave underneath.
-            </p>
+        <div className="border-b border-gray-200 pb-8 pt-6 dark:border-gray-800 xl:flex xl:items-center xl:justify-between xl:gap-10">
+          <div className="min-w-0">
+            <div className="max-w-2xl space-y-3">
+              <p className="font-mono text-xs font-medium uppercase tracking-widest text-gray-600 dark:text-gray-400">
+                Engineering Notes
+              </p>
+              <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
+                Think in systems,{' '}
+                <span className="text-primary-600 dark:text-primary-400">not syntax.</span>
+              </h1>
+              <p className="text-base leading-7 text-gray-600 dark:text-gray-300 sm:text-lg">
+                Friendly deep dives into architecture, containers, networking, and Linux—focused on
+                how things really behave underneath.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-5">
+              {TOPIC_LINKS.map((topic) => (
+                <Link
+                  key={topic.href}
+                  href={topic.href}
+                  className="rounded-md border border-gray-200 px-2.5 py-1 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400"
+                >
+                  {topic.label}
+                </Link>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2 pt-5">
-            {TOPIC_LINKS.map((topic) => (
-              <Link
-                key={topic.href}
-                href={topic.href}
-                className="rounded-md border border-gray-200 px-2.5 py-1 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400"
-              >
-                {topic.label}
-              </Link>
-            ))}
-          </div>
+
+          <aside className="mt-6 flex items-start gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 xl:mt-0 xl:w-80 xl:shrink-0 xl:p-5">
+            <Image
+              src="/static/images/profile.jpg"
+              alt={siteMetadata.author}
+              width={64}
+              height={64}
+              priority
+              className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-amber-500/30 dark:ring-amber-400/30 sm:h-16 sm:w-16"
+            />
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-gray-900 dark:text-gray-100">
+                Hey, I&apos;m Amit
+              </p>
+              <p className="text-xs font-medium text-primary-600 dark:text-primary-400">
+                Writing software since 2016
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                Welcome! Sharing clear mental models on how production systems actually work.
+              </p>
+              <div className="mt-2.5 flex items-center gap-2 text-xs font-medium">
+                <Link
+                  href="/about"
+                  className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
+                >
+                  About me &rarr;
+                </Link>
+                <span aria-hidden="true" className="text-gray-400 dark:text-gray-600">
+                  &middot;
+                </span>
+                <Link
+                  href="/blog"
+                  className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+                >
+                  {posts.length} articles
+                </Link>
+              </div>
+            </div>
+          </aside>
         </div>
 
         {!posts.length && <p className="py-8 text-gray-500 dark:text-gray-400">No posts found.</p>}

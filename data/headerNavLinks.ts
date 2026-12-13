@@ -1,4 +1,9 @@
-const headerNavLinks = [
+export interface HeaderNavLink {
+  href: string
+  title: string
+}
+
+const headerNavLinks: HeaderNavLink[] = [
   { href: '/', title: 'Home' },
   { href: '/blog', title: 'Blog' },
   { href: '/about', title: 'About' },
