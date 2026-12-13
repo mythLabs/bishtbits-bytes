@@ -37,7 +37,7 @@ export default function Home({ posts }) {
                 <Link
                   key={topic.href}
                   href={topic.href}
-                  className="rounded-md border border-gray-200 px-2.5 py-1 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400"
+                  className="inline-flex min-h-[36px] items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400 sm:min-h-0 sm:px-2.5 sm:py-1"
                 >
                   {topic.label}
                 </Link>
@@ -45,7 +45,10 @@ export default function Home({ posts }) {
             </div>
           </div>
 
-          <aside className="mt-6 flex items-center gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 xl:mt-0 xl:w-80 xl:shrink-0 xl:p-5">
+          <aside
+            aria-label="About the author"
+            className="mt-6 flex items-center gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 xl:mt-0 xl:w-80 xl:shrink-0 xl:p-5"
+          >
             <Image
               src="/static/images/profile.jpg"
               alt={siteMetadata.author}
@@ -85,10 +88,10 @@ export default function Home({ posts }) {
           </aside>
         </div>
 
-        {!posts.length && <p className="py-8 text-gray-500 dark:text-gray-400">No posts found.</p>}
+        {!posts.length && <p className="py-8 text-gray-600 dark:text-gray-400">No posts found.</p>}
 
         {featuredPost && (
-          <article className="my-8 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-6 transition hover:border-amber-500/40 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-amber-400/40 sm:p-8">
+          <article className="group relative my-8 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-6 transition hover:border-amber-500/40 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-amber-400/40 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:p-8">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-gray-600 dark:text-gray-400">
                 <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
@@ -118,12 +121,12 @@ export default function Home({ posts }) {
               <h2 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
                 <Link
                   href={`/blog/${featuredPost.slug}`}
-                  className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
+                  className="stretched-link text-gray-900 after:absolute after:inset-0 focus-visible:outline-none group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400"
                 >
                   {featuredPost.title}
                 </Link>
               </h2>
-              <div className="flex flex-wrap gap-2">
+              <div className="relative z-10 flex flex-wrap gap-2">
                 {featuredPost.tags?.map((tag) => (
                   <Tag key={tag} text={tag} />
                 ))}
@@ -131,6 +134,12 @@ export default function Home({ posts }) {
               <p className="prose max-w-none text-gray-600 dark:text-gray-300">
                 {featuredPost.summary}
               </p>
+              <div className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-primary-600 dark:text-primary-400">
+                <span>Read article</span>
+                <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+                  &rarr;
+                </span>
+              </div>
             </div>
           </article>
         )}
@@ -145,15 +154,15 @@ export default function Home({ posts }) {
                 const { slug, date, lastmod, title, summary, tags, readingTime } = post
                 const isUpdated = hasUpdatedDate(date, lastmod)
                 return (
-                  <li key={slug} className="py-6">
-                    <article>
+                  <li key={slug} className="py-2">
+                    <article className="group relative -mx-3 rounded-xl px-3 py-4 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-4 sm:px-4">
                       <div className="space-y-2 lg:grid lg:grid-cols-4 lg:items-baseline lg:space-y-0">
                         <dl className="space-y-1">
                           <dt className="sr-only">Published on</dt>
                           <dd className="text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
                             <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
                             {isUpdated && (
-                              <span className="ml-2 text-xs text-gray-500 dark:text-gray-400 lg:ml-0 lg:block">
+                              <span className="ml-2 text-xs text-gray-600 dark:text-gray-400 lg:ml-0 lg:block">
                                 Updated{' '}
                                 <time dateTime={lastmod}>
                                   {formatDate(lastmod, siteMetadata.locale)}
@@ -170,12 +179,12 @@ export default function Home({ posts }) {
                             <h3 className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
                               <Link
                                 href={`/blog/${slug}`}
-                                className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
+                                className="stretched-link text-gray-900 after:absolute after:inset-0 focus-visible:outline-none group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400"
                               >
                                 {title}
                               </Link>
                             </h3>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="relative z-10 flex flex-wrap gap-2">
                               {tags?.map((tag) => (
                                 <Tag key={tag} text={tag} />
                               ))}
@@ -184,6 +193,15 @@ export default function Home({ posts }) {
                           <p className="prose max-w-none text-gray-600 dark:text-gray-400">
                             {summary}
                           </p>
+                          <div className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 dark:text-primary-400">
+                            <span>Read article</span>
+                            <span
+                              aria-hidden="true"
+                              className="transition-transform group-hover:translate-x-1"
+                            >
+                              &rarr;
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -198,11 +216,12 @@ export default function Home({ posts }) {
         <div className="flex justify-end pt-4 text-base font-medium leading-6">
           <Link
             href="/blog"
-            className="group inline-flex items-center gap-1 text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
-            aria-label="All posts"
+            className="group inline-flex min-h-[44px] items-center gap-1 text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300 sm:min-h-0"
           >
             <span>All posts ({posts.length})</span>
-            <span className="transition-transform group-hover:translate-x-1">&rarr;</span>
+            <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+              &rarr;
+            </span>
           </Link>
         </div>
       )}

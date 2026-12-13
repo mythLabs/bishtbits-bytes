@@ -4,15 +4,15 @@ date: '2026-12-04'
 lastmod: '2026-12-04'
 tags: ['docker', 'go']
 draft: false
-summary: 'Every modern technique to shrink Docker image sizes and speed up builds for Node.js 26 LTS and Go 1.27—covering BuildKit cache mounts, COPY --link, COPY --exclude, BUILDPLATFORM cross-compilation, zstd compression, Distroless, DHI, and remote CI caching without deprecated flags.'
+summary: 'Shrink Node.js 26 and Go 1.27 Docker images and speed up builds with BuildKit cache mounts, COPY --link, zstd, Distroless, and remote CI caching.'
 ---
 
 ## Introduction
 
 Slow Docker builds burn CI minutes on every pull request, and bloated container images waste registry storage and bandwidth on every push. Fixing both comes down to treating **image size** and **build speed** as two distinct engineering targets:
 
-- **Smaller images** are about *what ends up inside* the final OCI layers (minimal runtime bases, zero build tools, stripped binaries, production-only dependencies, and `zstd` layer compression).
-- **Faster builds** are about *what BuildKit can skip, cache, or parallelize* (tiny build contexts, cache mounts, decoupled `--link` layers, native `$BUILDPLATFORM` compilation, and remote CI cache backends).
+- **Smaller images** are about _what ends up inside_ the final OCI layers (minimal runtime bases, zero build tools, stripped binaries, production-only dependencies, and `zstd` layer compression).
+- **Faster builds** are about _what BuildKit can skip, cache, or parallelize_ (tiny build contexts, cache mounts, decoupled `--link` layers, native `$BUILDPLATFORM` compilation, and remote CI cache backends).
 
 > New to Dockerfiles? Start with [Dockerfile Best Practices](/blog/dockerfile-best-practices) and [Multi-Stage and Multi-Platform Docker Builds](/blog/Multi-stage-docker-builds) first, then use this post as your full optimization playbook.
 
@@ -41,7 +41,7 @@ flowchart LR
 
 Compilers, package managers, `git`, header files, TypeScript compilers, and test runners belong in builder stages—never in the image you ship to production.
 
-- **For Go:** Compile the binary in `golang:1.27-*`, then copy *only* the single binary into `scratch`, Distroless, or a Docker Hardened Image (`dhi.io`).
+- **For Go:** Compile the binary in `golang:1.27-*`, then copy _only_ the single binary into `scratch`, Distroless, or a Docker Hardened Image (`dhi.io`).
 - **For Node.js:** Install dev dependencies and compile TypeScript/bundles in a build stage, install production dependencies in an isolated stage (or bundle into a single JS file), and copy only the runtime artifacts into the final stage.
 
 ---
@@ -50,20 +50,23 @@ Compilers, package managers, `git`, header files, TypeScript compilers, and test
 
 Base image choice is usually the single biggest size win.
 
-| Base Image | Approximate Base Size | C Library / Shell | Best For (Node.js 26 & Go 1.27) |
-| --- | --- | --- | --- |
-| `node:26-bookworm` / `golang:1.27` | 900 MB – 1.1 GB | `glibc` + full Debian + build tools | **Builder stages only** (never prod runtime) |
-| `node:26-bookworm-slim` | ~220 MB | `glibc` + minimal Debian | Node apps with prebuilt/native `glibc` addons |
-| `node:26-alpine` | ~130 MB | `musl` + `sh` + `apk` | Small Node services without `glibc`-only native deps |
-| `dhi.io/node:26` (Docker Hardened) | Ultra-minimal | Stripped shell, non-root default | Hardened Node prod runtimes with minimal CVEs |
-| `gcr.io/distroless/static-debian12:nonroot` | ~2 MB | None (no shell, no `glibc`) | Static Go binaries (`CGO_ENABLED=0`) |
-| `gcr.io/distroless/cc-debian12:nonroot` | ~20 MB | `glibc` + `libgcc` (no shell) | Go binaries that require `CGO_ENABLED=1` |
-| `scratch` | 0 MB | None | Pure static Go binaries (bring your own CA certs/tzdata if needed) |
+| Base Image                                  | Approximate Base Size | C Library / Shell                   | Best For (Node.js 26 & Go 1.27)                                    |
+| ------------------------------------------- | --------------------- | ----------------------------------- | ------------------------------------------------------------------ |
+| `node:26-bookworm` / `golang:1.27`          | 900 MB – 1.1 GB       | `glibc` + full Debian + build tools | **Builder stages only** (never prod runtime)                       |
+| `node:26-bookworm-slim`                     | ~220 MB               | `glibc` + minimal Debian            | Node apps with prebuilt/native `glibc` addons                      |
+| `node:26-alpine`                            | ~130 MB               | `musl` + `sh` + `apk`               | Small Node services without `glibc`-only native deps               |
+| `dhi.io/node:26` (Docker Hardened)          | Ultra-minimal         | Stripped shell, non-root default    | Hardened Node prod runtimes with minimal CVEs                      |
+| `gcr.io/distroless/static-debian12:nonroot` | ~2 MB                 | None (no shell, no `glibc`)         | Static Go binaries (`CGO_ENABLED=0`)                               |
+| `gcr.io/distroless/cc-debian12:nonroot`     | ~20 MB                | `glibc` + `libgcc` (no shell)       | Go binaries that require `CGO_ENABLED=1`                           |
+| `scratch`                                   | 0 MB                  | None                                | Pure static Go binaries (bring your own CA certs/tzdata if needed) |
 
 <Callout type="warning" title="Watch out for Alpine musl & scratch CA certs">
-Two common gotchas when shrinking bases:
-1. **`scratch` has no root CA certificates or timezone data.** If your Go service makes HTTPS calls, copy `/etc/ssl/certs/ca-certificates.crt` from the builder (or import `time/tzdata` / `golang.org/x/crypto/x509roots/fallback`)—or use `gcr.io/distroless/static-debian12:nonroot`, which includes CA certs and `tzdata` in ~2 MB.
-2. **Alpine uses `musl` libc.** Native Node addons compiled against `glibc` or heavy DNS-heavy workloads can behave differently under `musl`; use `-bookworm-slim` when compatibility matters.
+  Two common gotchas when shrinking bases: 1. **`scratch` has no root CA certificates or timezone
+  data.** If your Go service makes HTTPS calls, copy `/etc/ssl/certs/ca-certificates.crt` from the
+  builder (or import `time/tzdata` / `golang.org/x/crypto/x509roots/fallback`)—or use
+  `gcr.io/distroless/static-debian12:nonroot`, which includes CA certs and `tzdata` in ~2 MB. 2.
+  **Alpine uses `musl` libc.** Native Node addons compiled against `glibc` or heavy DNS-heavy
+  workloads can behave differently under `musl`; use `-bookworm-slim` when compatibility matters.
 </Callout>
 
 ---
@@ -115,7 +118,7 @@ README.md
 
 ### 6. Clean Package Caches in the Same Layer (or Never Write Them)
 
-Deleting `/var/lib/apt/lists/*` in a *subsequent* `RUN` instruction does **not** shrink your image—the previous layer still holds the deleted bytes.
+Deleting `/var/lib/apt/lists/*` in a _subsequent_ `RUN` instruction does **not** shrink your image—the previous layer still holds the deleted bytes.
 
 - **Best option:** Use `RUN --mount=type=cache` so package manager caches live outside image layers completely.
 - **When installing OS packages:** Combine install and cleanup in one `RUN` using `--no-install-recommends` (Debian) or `--no-cache` (Alpine), and use **BuildKit heredocs** (`RUN <<EOF`) instead of fragile `&& \` chains:
@@ -144,7 +147,7 @@ docker buildx build \
   --push .
 ```
 
-Adding **`SOURCE_DATE_EPOCH`** + **`rewrite-timestamp=true`** normalizes file modification timestamps across layers—so rebuilding identical Go or Node output doesn't generate new layer SHA digests and re-push unchanged layers. *(Modern container registries, Docker Engine, and containerd support `zstd` layers; only fall back to `gzip` if you must push to legacy infrastructure.)*
+Adding **`SOURCE_DATE_EPOCH`** + **`rewrite-timestamp=true`** normalizes file modification timestamps across layers—so rebuilding identical Go or Node output doesn't generate new layer SHA digests and re-push unchanged layers. _(Modern container registries, Docker Engine, and containerd support `zstd` layers; only fall back to `gzip` if you must push to legacy infrastructure.)_
 
 ---
 
@@ -166,7 +169,7 @@ docker buildx imagetools inspect ghcr.io/mythlabs/api:1.0.0
 
 ### 1. Order Instructions From Least-Changed to Most-Changed
 
-BuildKit invalidates a layer—and every instruction below it—the moment an input changes. Keep `FROM`, system packages, and lockfile dependency installs *above* `COPY . .` so editing application code never re-installs dependencies.
+BuildKit invalidates a layer—and every instruction below it—the moment an input changes. Keep `FROM`, system packages, and lockfile dependency installs _above_ `COPY . .` so editing application code never re-installs dependencies.
 
 ---
 
@@ -177,11 +180,17 @@ Even with proper instruction ordering, adding **one** new package to `package-lo
 `--mount=type=cache` attaches a persistent BuildKit-managed cache directory across builds without writing a single byte of that cache into your final image:
 
 - **Go cache mounts:** Persist both module downloads (`/go/pkg/mod`) and compiled build artifacts (`/root/.cache/go-build` via `GOCACHE`). In multi-arch builds, isolate `GOCACHE` per architecture with `id=go-build-${TARGETARCH}` so concurrent `amd64` and `arm64` compiles never thrash each other's object cache.
-- **Node.js cache mounts:** Persist `/root/.npm` for npm, or `/pnpm/store` for pnpm. If you use **pnpm**, `pnpm fetch --frozen-lockfile` reads *only* `pnpm-lock.yaml` (so editing `scripts` or `version` in `package.json` won't re-download packages), followed by `pnpm install --frozen-lockfile --offline`. *(Note: Node.js 25/26 unbundled Corepack, so install `pnpm` explicitly via `npm install -g pnpm` or a standalone binary if needed.)*
+- **Node.js cache mounts:** Persist `/root/.npm` for npm, or `/pnpm/store` for pnpm. If you use **pnpm**, `pnpm fetch --frozen-lockfile` reads _only_ `pnpm-lock.yaml` (so editing `scripts` or `version` in `package.json` won't re-download packages), followed by `pnpm install --frozen-lockfile --offline`. _(Note: Node.js 25/26 unbundled Corepack, so install `pnpm` explicitly via `npm install -g pnpm` or a standalone binary if needed.)_
 - **APT cache mounts:** If you must `apt-get install`, pass `sharing=locked` (`--mount=type=cache,target=/var/cache/apt,sharing=locked`) and remove `/etc/apt/apt.conf.d/docker-clean`—without `sharing=locked`, concurrent multi-arch builds crash on `apt`'s lockfile.
 
 <Callout type="note" title="Cache mounts do not travel in type=gha or type=registry">
-BuildKit's remote caches (`--cache-to type=gha,mode=max` or `type=registry,mode=max`) export **image layers**, not `--mount=type=cache` volumes. On ephemeral CI runners (`ubuntu-latest`), a cache hit still skips unchanged install layers via `mode=max`, but when a lockfile changes, `--mount=type=cache` starts empty unless you run a persistent/remote BuildKit builder (`--driver remote`), a persistent self-hosted runner, or extract/restore the mount with `buildkit-cache-dance`. Even on ephemeral runners, keeping `--mount=type=cache` keeps caches out of your image layers and speeds up local builds.
+  BuildKit's remote caches (`--cache-to type=gha,mode=max` or `type=registry,mode=max`) export
+  **image layers**, not `--mount=type=cache` volumes. On ephemeral CI runners (`ubuntu-latest`), a
+  cache hit still skips unchanged install layers via `mode=max`, but when a lockfile changes,
+  `--mount=type=cache` starts empty unless you run a persistent/remote BuildKit builder (`--driver
+  remote`), a persistent self-hosted runner, or extract/restore the mount with
+  `buildkit-cache-dance`. Even on ephemeral runners, keeping `--mount=type=cache` keeps caches out
+  of your image layers and speeds up local builds.
 </Callout>
 
 ---
@@ -208,7 +217,7 @@ Three modern BuildKit features eliminate unnecessary `COPY` invalidations and di
   ```dockerfile
   COPY --link --exclude=**/*.test.ts --exclude=docs/ . .
   ```
-- **`RUN --mount=type=bind`:** If a stage only *reads* files to compile a binary (like `go build` or `npm run build`), bind-mount the build context directly during `RUN` instead of creating an extra `COPY` layer:
+- **`RUN --mount=type=bind`:** If a stage only _reads_ files to compile a binary (like `go build` or `npm run build`), bind-mount the build context directly during `RUN` instead of creating an extra `COPY` layer:
   ```dockerfile
   RUN --mount=type=bind,target=. \
       --mount=type=cache,target=/go/pkg/mod \
@@ -226,7 +235,7 @@ Building `linux/amd64` + `linux/arm64` images on Apple Silicon laptops or x86 CI
 With **`FROM --platform=$BUILDPLATFORM`**, BuildKit runs the compiler natively on your host CPU and cross-compiles for `$TARGETOS` / `$TARGETARCH`:
 
 - **Go** cross-compiles natively out of the box (`GOOS=$TARGETOS GOARCH=$TARGETARCH`).
-- **Pure-JS Node builds** (`tsc`, `esbuild`, `vite`, `next build`) emit platform-independent JavaScript—so you can run the build stage on `$BUILDPLATFORM` and `COPY --link` the compiled JS output into the target-architecture `node:26-alpine` runtime stage! *(Only native C/C++ addons built with `node-gyp` need to compile on the target platform.)*
+- **Pure-JS Node builds** (`tsc`, `esbuild`, `vite`, `next build`) emit platform-independent JavaScript—so you can run the build stage on `$BUILDPLATFORM` and `COPY --link` the compiled JS output into the target-architecture `node:26-alpine` runtime stage! _(Only native C/C++ addons built with `node-gyp` need to compile on the target platform.)_
 
 ---
 
@@ -260,7 +269,9 @@ Ephemeral CI runners start with an empty local BuildKit cache on every job. To k
    - **OCI Registry (ECR, GHCR, GAR):** `--cache-from type=registry,ref=ghcr.io/org/app:buildcache --cache-to type=registry,ref=ghcr.io/org/app:buildcache,mode=max`
 
 <Callout type="tip" title="Do not forget mode=max">
-The default cache export mode (`mode=min`) only exports layers belonging to the final image stage. For multi-stage Go and Node builds, that drops your entire builder dependency cache unless you set `mode=max`.
+  The default cache export mode (`mode=min`) only exports layers belonging to the final image stage.
+  For multi-stage Go and Node builds, that drops your entire builder dependency cache unless you set
+  `mode=max`.
 </Callout>
 
 ---

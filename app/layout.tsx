@@ -111,11 +111,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Analytics />
         <SpeedInsights />
         <ThemeProviders>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#faf9f6] focus:px-3.5 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-600 focus:shadow-lg focus:ring-2 focus:ring-primary-500 dark:focus:bg-[#141210] dark:focus:text-primary-400"
+          >
+            Skip to main content
+          </a>
           <SectionContainer>
             <div className="flex min-h-screen flex-col justify-between font-sans">
               <SearchProvider searchConfig={siteMetadata.search as SearchConfig}>
                 <Header />
-                <main className="mb-auto">{children}</main>
+                <main id="main-content" tabIndex={-1} className="mb-auto focus:outline-none">
+                  {children}
+                </main>
               </SearchProvider>
               <Footer />
             </div>

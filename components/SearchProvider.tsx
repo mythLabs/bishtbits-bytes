@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { slug } from 'github-slugger'
 import {
@@ -35,7 +35,10 @@ function RenderResults() {
 
   if (!results.length) {
     return (
-      <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400">
+      <div
+        role="status"
+        className="block border-t border-gray-100 px-4 py-8 text-center text-gray-600 dark:border-gray-800 dark:text-gray-400"
+      >
         No results for your search...
       </div>
     )
@@ -65,7 +68,7 @@ function RenderResults() {
                 <div className="block">
                   {item.subtitle && (
                     <div
-                      className={`${active ? 'text-gray-200' : 'text-gray-500 dark:text-gray-400'} text-xs`}
+                      className={`${active ? 'text-gray-200' : 'text-gray-600 dark:text-gray-400'} text-xs`}
                     >
                       {item.subtitle}
                     </div>
@@ -102,6 +105,7 @@ function RenderResults() {
 
 function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
   const router = useRouter()
+  const pathname = usePathname()
   const { theme, setTheme, resolvedTheme } = useTheme()
   const { isOpen, query } = useKBar((state) => ({
     isOpen: state.visualState !== VisualState.hidden,
@@ -112,6 +116,10 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
   const [loadError, setLoadError] = useState(false)
 
   const isDark = theme === 'dark' || resolvedTheme === 'dark'
+
+  const isArticlePage = Boolean(
+    pathname?.startsWith('/blog/') && !pathname.startsWith('/blog/page')
+  )
 
   const baseActions = useMemo<Action[]>(() => {
     const tagCounts = tagData as Record<string, number>
@@ -137,6 +145,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         name: 'Home',
         keywords: 'home index landing',
         section: 'Navigation',
+        shortcut: ['g', 'h'],
         perform: () => router.push('/'),
       },
       {
@@ -144,6 +153,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         name: 'All Posts',
         keywords: 'blog articles archive posts',
         section: 'Navigation',
+        shortcut: ['g', 'b'],
         perform: () => router.push('/blog'),
       },
       {
@@ -151,6 +161,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         name: 'Tags',
         keywords: 'tags topics categories',
         section: 'Navigation',
+        shortcut: ['g', 't'],
         perform: () => router.push('/tags'),
       },
       {
@@ -158,8 +169,47 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         name: 'About',
         keywords: 'about author bio',
         section: 'Navigation',
+        shortcut: ['g', 'a'],
         perform: () => router.push('/about'),
       },
+      {
+        id: 'action:copy-url',
+        name: 'Copy current page URL',
+        keywords: 'copy link share url clipboard',
+        section: 'Actions',
+        perform: () => {
+          if (typeof window !== 'undefined') {
+            navigator.clipboard?.writeText(window.location.href).catch(() => {})
+          }
+        },
+      },
+      {
+        id: 'action:print',
+        name: 'Print / Save as PDF',
+        keywords: 'print pdf export save',
+        section: 'Actions',
+        perform: () => {
+          if (typeof window !== 'undefined') {
+            window.print()
+          }
+        },
+      },
+      ...(isArticlePage
+        ? [
+            {
+              id: 'action:focus-mode',
+              name: 'Toggle focus mode',
+              keywords: 'focus reader mode distraction free zen',
+              section: 'Actions',
+              shortcut: ['g', 'f'],
+              perform: () => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('toggle-reader-focus'))
+                }
+              },
+            },
+          ]
+        : []),
       {
         id: 'action:theme',
         name: isDark ? 'Switch to light mode' : 'Switch to dark mode',
@@ -169,7 +219,7 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
       },
       ...topicActions,
     ]
-  }, [isDark, router, setTheme])
+  }, [isArticlePage, isDark, router, setTheme])
 
   const allActions = useMemo(() => [...postActions, ...baseActions], [postActions, baseActions])
 
@@ -216,11 +266,16 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
     <KBarPortal>
       <KBarPositioner className="z-50 overflow-y-auto bg-gray-300/50 !p-4 !pt-[max(2rem,10vh)] backdrop-blur backdrop-filter dark:bg-black/50">
         <KBarAnimator className="w-full max-w-xl">
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-[#faf9f6] dark:border-gray-800 dark:bg-gray-900">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command palette and search"
+            className="overflow-hidden rounded-2xl border border-gray-200 bg-[#faf9f6] dark:border-gray-800 dark:bg-gray-900"
+          >
             <div className="flex items-center space-x-3 p-4">
               <span className="block w-5 shrink-0">
                 <svg
-                  className="text-gray-500 dark:text-gray-300"
+                  className="text-gray-600 dark:text-gray-300"
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -237,23 +292,30 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
               </span>
               <KBarSearch
                 defaultPlaceholder="Search articles & topics..."
-                className="h-8 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-500 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-400"
+                aria-label="Search articles and topics"
+                className="h-9 w-full border-0 bg-transparent p-0 text-gray-700 placeholder-gray-600 focus:outline-none focus:ring-0 dark:text-gray-200 dark:placeholder-gray-400 sm:h-8"
               />
               <button
                 type="button"
                 aria-label="Close search"
                 onClick={() => query.toggle()}
-                className="inline-flex h-8 shrink-0 items-center justify-center rounded border border-gray-300 px-2 text-xs font-medium tracking-wide text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded border border-gray-300 px-2.5 text-xs font-medium tracking-wide text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 sm:h-8 sm:px-2"
               >
                 ESC
               </button>
             </div>
             {showLoading ? (
-              <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400">
+              <div
+                role="status"
+                className="block border-t border-gray-100 px-4 py-8 text-center text-gray-600 dark:border-gray-800 dark:text-gray-400"
+              >
                 Loading...
               </div>
             ) : loadError ? (
-              <div className="block border-t border-gray-100 px-4 py-8 text-center text-gray-500 dark:border-gray-800 dark:text-gray-400">
+              <div
+                role="alert"
+                className="block border-t border-gray-100 px-4 py-8 text-center text-gray-600 dark:border-gray-800 dark:text-gray-400"
+              >
                 Unable to load search index. Close and reopen to try again.
               </div>
             ) : (

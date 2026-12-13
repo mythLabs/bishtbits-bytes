@@ -32,7 +32,7 @@ const SocialIcon = ({ kind, href, size = 8 }: SocialIconProps) => {
 
   return (
     <a
-      className="inline-flex rounded p-1.5 text-gray-700 transition hover:text-primary-500 dark:text-gray-200 dark:hover:text-primary-400"
+      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1.5 text-gray-700 transition hover:text-primary-500 dark:text-gray-200 dark:hover:text-primary-400 sm:min-h-0 sm:min-w-0"
       href={href}
       {...(isMail ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
     >

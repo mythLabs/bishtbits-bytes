@@ -23,13 +23,13 @@
   ],
   "smaller-faster-docker-images-node-go": [
     {
-      "slug": "Multi-stage-docker-builds",
+      "slug": "dockerfile-best-practices",
       "sharedTags": [
         "docker"
       ]
     },
     {
-      "slug": "dockerfile-best-practices",
+      "slug": "Multi-stage-docker-builds",
       "sharedTags": [
         "docker"
       ]
@@ -525,25 +525,19 @@
       ]
     },
     {
-      "slug": "docker-compose-makes-life-easier",
+      "slug": "dockerfile-best-practices",
       "sharedTags": [
         "docker"
       ]
     },
     {
-      "slug": "dockerfile-best-practices",
+      "slug": "docker-compose-makes-life-easier",
       "sharedTags": [
         "docker"
       ]
     }
   ],
   "docker-compose-makes-life-easier": [
-    {
-      "slug": "dockerfile-best-practices",
-      "sharedTags": [
-        "docker"
-      ]
-    },
     {
       "slug": "smaller-faster-docker-images-node-go",
       "sharedTags": [
@@ -552,6 +546,12 @@
     },
     {
       "slug": "quality-docker-starters-with-docker-init",
+      "sharedTags": [
+        "docker"
+      ]
+    },
+    {
+      "slug": "dockerfile-best-practices",
       "sharedTags": [
         "docker"
       ]
@@ -641,13 +641,13 @@
       ]
     },
     {
-      "slug": "docker-compose-makes-life-easier",
+      "slug": "Multi-stage-docker-builds",
       "sharedTags": [
         "docker"
       ]
     },
     {
-      "slug": "Multi-stage-docker-builds",
+      "slug": "quality-docker-starters-with-docker-init",
       "sharedTags": [
         "docker"
       ]

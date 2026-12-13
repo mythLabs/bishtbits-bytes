@@ -4,7 +4,7 @@ date: '2023-12-12'
 lastmod: '2023-12-12'
 tags: ['docker']
 draft: false
-summary: 'In this exploration, delve into Dockerfile best practices—essential guidelines that empower you to build containers that are not only robust but also optimized for performance and security. These best practices will pave the way for a smoother and more effective containerized development process.'
+summary: 'Practical Dockerfile best practices to build smaller, faster, more secure containers—covering layer caching, base images, and clean production builds.'
 ---
 
 ## Introduction
@@ -62,7 +62,7 @@ The size is 1.11 GB, which is significant and considered an anti-pattern.
 
 The official Node.js registry on [Docker Hub](https://hub.docker.com/_/node/) provides us with multiple flavors of Node, and we can choose any one of them.
 
-Let's update our base to `node:18.17.1-alpine`. 
+Let's update our base to `node:18.17.1-alpine`.
 
 ```dockerfile
 From node:18.17.1-alpine
@@ -84,9 +84,10 @@ Docker images use a layered file system, where each command run through the Dock
   RUN npm install
   CMD [ "node", "app.js" ]
 ```
+
 In the 02.dockerfile, we copy everything from the source directly and install packages again, which is a time-consuming process. However, in real-world scenarios, we often change our source code more frequently than we add or update packages. So, the question arises: why install packages again and again?
 
-So, we will copy only the package*.json files and install packages earlier in the build step. The higher the frequency of changes, the lower it should be in the build step.
+So, we will copy only the package\*.json files and install packages earlier in the build step. The higher the frequency of changes, the lower it should be in the build step.
 
 ```diff-js:dockerfile:03.dockerfile
   From node:18.17.1-alpine
@@ -97,6 +98,7 @@ So, we will copy only the package*.json files and install packages earlier in th
 + COPY data.json  .
   CMD [ "node", "app.js" ]
 ```
+
 > let me explain
 
 `WORKDIR`: This sets the working directory for future commands, essentially changing the current directory.

@@ -88,7 +88,7 @@ const MobileNav = () => {
     setNavShow((status) => !status)
   }
 
-  if (pathname === '/' || headerNavLinks.length === 0) {
+  if (headerNavLinks.length === 0) {
     return null
   }
 
@@ -154,7 +154,7 @@ const MobileNav = () => {
                 </svg>
               </button>
             </div>
-            <nav className="mt-6 pb-10">
+            <nav aria-label="Mobile navigation" className="mt-6 pb-10">
               {headerNavLinks.map((link) => {
                 const isCurrent =
                   link.href === '/'

@@ -1,11 +1,10 @@
 import { ReactNode } from 'react'
 import { CoreContent, formatDate, hasUpdatedDate } from '@/lib/content'
 import type { RelatedPostSummary } from '@/lib/related'
-import type { Post, Author } from '#site/content'
+import type { Post } from '#site/content'
 import TOCInline from '@/components/TOCInline'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
-import Image from '@/components/Image'
 import Tag, { formatTag } from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
@@ -28,21 +27,13 @@ interface PostLink {
 
 interface LayoutProps {
   content: CoreContent<Post>
-  authorDetails: CoreContent<Author>[]
   next?: PostLink
   prev?: PostLink
   related?: RelatedPostSummary[]
   children: ReactNode
 }
 
-export default function PostLayout({
-  content,
-  authorDetails,
-  next,
-  prev,
-  related,
-  children,
-}: LayoutProps) {
+export default function PostLayout({ content, next, prev, related, children }: LayoutProps) {
   const { filePath, path, date, lastmod, title, tags, readingTime, toc } = content
   const basePath = path.split('/')[0]
   const tocItems: TocItem[] = Array.isArray(toc) ? (toc as unknown as TocItem[]) : []
@@ -51,9 +42,9 @@ export default function PostLayout({
   return (
     <>
       <ReadingProgress />
-      <ScrollTopAndComment />
+      <ScrollTopAndComment tocItems={tocItems} />
       <article>
-        <div className="xl:divide-y xl:divide-gray-200 xl:dark:divide-gray-700">
+        <div className="reader-shell xl:divide-y xl:divide-gray-200 xl:dark:divide-gray-700">
           <header className="pt-6 xl:pb-6">
             <div className="space-y-1 text-center">
               <dl className="space-y-1">
@@ -86,49 +77,12 @@ export default function PostLayout({
               <ReaderControls />
             </div>
           </header>
-          <div className="reader-grid grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 dark:divide-gray-700 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0">
-            <dl className="reader-sidebar pb-10 pt-6 xl:border-b xl:border-gray-200 xl:pt-11 xl:dark:border-gray-700 print:hidden">
-              <dt className="sr-only">Authors</dt>
-              <dd>
-                <ul className="flex flex-wrap justify-center gap-4 sm:space-x-12 xl:block xl:space-x-0 xl:space-y-8">
-                  {authorDetails.map((author) => (
-                    <li className="flex items-center space-x-2" key={author.slug}>
-                      {author.avatar && (
-                        <Image
-                          src={author.avatar}
-                          width={38}
-                          height={38}
-                          alt={author.name}
-                          className="h-10 w-10 rounded-full object-cover"
-                        />
-                      )}
-                      <dl className="whitespace-nowrap text-sm font-medium leading-5">
-                        <dt className="sr-only">Name</dt>
-                        <dd className="text-gray-900 dark:text-gray-100">{author.name}</dd>
-                        {author.twitter && (
-                          <>
-                            <dt className="sr-only">Twitter</dt>
-                            <dd>
-                              <Link
-                                href={author.twitter}
-                                className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
-                              >
-                                {author.twitter.replace('https://twitter.com/', '@')}
-                              </Link>
-                            </dd>
-                          </>
-                        )}
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </dl>
-            <div className="reader-main min-w-0 divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:row-span-2 xl:pb-0">
-              <div className="reader-prose prose max-w-none pb-8 pt-6 text-base leading-[1.7] dark:prose-invert md:pt-10 md:text-[1.09375rem] md:leading-[1.75] [&>blockquote]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
+          <div className="reader-grid divide-y divide-gray-200 pb-8 dark:divide-gray-700 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0">
+            <div className="reader-main min-w-0 divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:col-start-2 xl:pb-0">
+              <div className="reader-prose prose max-w-none pb-8 pt-6 text-base leading-[1.7] dark:prose-invert md:pt-10 md:text-[1.09375rem] md:leading-[1.75] [&>blockquote]:max-w-[68ch] [&>h2]:max-w-[68ch] [&>h3]:max-w-[68ch] [&>h4]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
                 {tocItems.length >= 3 && (
-                  <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800 xl:hidden print:hidden">
-                    <summary className="cursor-pointer select-none text-sm font-semibold text-gray-800 dark:text-gray-200">
+                  <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-2 dark:border-gray-800 xl:hidden print:hidden">
+                    <summary className="flex min-h-[44px] cursor-pointer select-none items-center text-sm font-semibold text-gray-800 dark:text-gray-200">
                       Contents
                     </summary>
                     <div className="mt-3">
@@ -141,36 +95,25 @@ export default function PostLayout({
                 )}
                 {children}
               </div>
-              <div className="space-y-4 py-6 print:hidden">
+              <div className="reader-post-extras space-y-4 py-6 print:hidden">
                 <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    {authorDetails[0]?.avatar && (
-                      <Image
-                        src={authorDetails[0].avatar}
-                        width={40}
-                        height={40}
-                        alt={authorDetails[0].name}
-                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-amber-500/20 dark:ring-amber-400/20"
-                      />
-                    )}
-                    <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-                      Thanks for reading! Spotted an edge case or want to chat systems?{' '}
-                      <Link
-                        href={`mailto:${siteMetadata.email}`}
-                        className="font-medium text-primary-600 hover:underline dark:text-primary-400"
-                      >
-                        Say hi by email
-                      </Link>{' '}
-                      or open an issue on{' '}
-                      <Link
-                        href={editUrl(filePath)}
-                        className="font-medium text-primary-600 hover:underline dark:text-primary-400"
-                      >
-                        GitHub
-                      </Link>
-                      .
-                    </p>
-                  </div>
+                  <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+                    Thanks for reading! Spotted an edge case or want to chat systems?{' '}
+                    <Link
+                      href={`mailto:${siteMetadata.email}`}
+                      className="font-medium text-primary-600 hover:underline dark:text-primary-400"
+                    >
+                      Say hi by email
+                    </Link>{' '}
+                    or open an issue on{' '}
+                    <Link
+                      href={editUrl(filePath)}
+                      className="font-medium text-primary-600 hover:underline dark:text-primary-400"
+                    >
+                      GitHub
+                    </Link>
+                    .
+                  </p>
                   <div className="flex shrink-0 items-center gap-3">
                     <CopyLinkButton />
                   </div>
@@ -195,7 +138,10 @@ export default function PostLayout({
                 }
                 if (suggestions.length === 0) return null
                 return (
-                  <section className="py-8 print:hidden">
+                  <section
+                    aria-label="Continue reading"
+                    className="reader-post-extras py-8 print:hidden"
+                  >
                     <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-gray-600 dark:text-gray-400">
                       Continue reading
                     </h2>
@@ -235,7 +181,10 @@ export default function PostLayout({
                             </div>
                             <span className="mt-3 flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
                               <span>{item.readingTime?.text || 'Read article'}</span>
-                              <span className="transition-transform group-hover:translate-x-1">
+                              <span
+                                aria-hidden="true"
+                                className="transition-transform group-hover:translate-x-1"
+                              >
                                 &rarr;
                               </span>
                             </span>
@@ -247,11 +196,11 @@ export default function PostLayout({
                 )
               })()}
             </div>
-            <footer className="reader-sidebar print:hidden">
+            <footer className="reader-sidebar xl:col-start-1 xl:row-start-1 print:hidden">
               <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pb-8 xl:pr-2">
-                <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:col-start-1 xl:row-start-2 xl:divide-y">
+                <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:divide-y">
                   {tocItems.length >= 3 && (
-                    <div className="hidden py-4 xl:block xl:py-8">
+                    <div className="hidden py-4 xl:block xl:pb-8 xl:pt-10">
                       <h2 className="mb-3 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
                         Contents
                       </h2>

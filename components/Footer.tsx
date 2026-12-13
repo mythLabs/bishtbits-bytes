@@ -4,7 +4,7 @@ import SocialIcon from '@/components/social-icons'
 
 export default function Footer() {
   return (
-    <footer className="pb-14 sm:pb-0 print:hidden">
+    <footer className="site-footer pb-14 sm:pb-0 print:hidden">
       <div className="mb-8 mt-16 flex flex-col items-center">
         <div className="mb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
           <SocialIcon kind="mail" href={`mailto:${siteMetadata.email}`} size={6} />
@@ -12,7 +12,7 @@ export default function Footer() {
           <SocialIcon kind="linkedin" href={siteMetadata.linkedin} size={6} />
           <Link
             href="/feed.xml"
-            className="rounded px-2 py-1 text-sm font-medium text-gray-700 hover:text-primary-500 dark:text-gray-200 dark:hover:text-primary-400"
+            className="inline-flex min-h-[44px] items-center rounded px-2.5 py-1 text-sm font-medium text-gray-700 hover:text-primary-500 dark:text-gray-200 dark:hover:text-primary-400 sm:min-h-0 sm:px-2"
           >
             RSS
           </Link>

@@ -30,6 +30,12 @@ export const metadata: Metadata = {
     locale: 'en_US',
     type: 'website',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: siteMetadata.title,
+    description: homeDescription,
+    images: ['/opengraph-image'],
+  },
 }
 
 export default async function Page() {
@@ -42,6 +48,7 @@ export default async function Page() {
     name: siteMetadata.title,
     description: homeDescription,
     url: siteMetadata.siteUrl,
+    inLanguage: siteMetadata.locale,
     author: {
       '@type': 'Person',
       name: siteMetadata.author,

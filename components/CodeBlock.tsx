@@ -62,7 +62,7 @@ export default function CodeBlock({ language = null, title = null, children }: C
             aria-pressed={wrapped}
             title={wrapped ? 'Disable line wrapping' : 'Wrap long lines'}
             onClick={() => setWrapped((prev) => !prev)}
-            className={`flex h-6 items-center justify-center gap-1 rounded border px-2 text-xs transition ${
+            className={`flex h-8 items-center justify-center gap-1 rounded border px-2.5 text-xs transition sm:h-6 sm:px-2 ${
               wrapped
                 ? 'border-primary-400/70 bg-primary-500/10 text-primary-300'
                 : 'border-gray-700/80 bg-gray-800/60 text-gray-300 hover:border-gray-500 hover:text-white'
@@ -91,7 +91,7 @@ export default function CodeBlock({ language = null, title = null, children }: C
             type="button"
             aria-label={copied ? 'Copied code' : 'Copy code'}
             onClick={onCopy}
-            className={`flex h-6 items-center justify-center gap-1 rounded border px-2 text-xs transition ${
+            className={`flex h-8 items-center justify-center gap-1 rounded border px-2.5 text-xs transition sm:h-6 sm:px-2 ${
               copied
                 ? 'border-green-400/80 bg-green-500/10 text-green-400'
                 : 'border-gray-700/80 bg-gray-800/60 text-gray-300 hover:border-gray-500 hover:text-white'
@@ -131,6 +131,17 @@ export default function CodeBlock({ language = null, title = null, children }: C
       <div className="relative">
         <pre
           ref={preRef}
+          tabIndex={canScrollRight ? 0 : undefined}
+          role={canScrollRight ? 'region' : undefined}
+          aria-label={
+            canScrollRight
+              ? title
+                ? `${title} code snippet`
+                : language
+                  ? `${language} code snippet`
+                  : 'Code snippet'
+              : undefined
+          }
           className={`codeblock-pre !my-0 !rounded-none !border-0 ${
             wrapped
               ? '!whitespace-pre-wrap !break-words [&_.code-highlight]:!float-none [&_code]:!whitespace-pre-wrap [&_code]:!break-words'

@@ -290,16 +290,22 @@ export default function DatabasePicker() {
         : 'bg-primary-500/10 text-primary-600 border-primary-500/30 dark:bg-primary-400/15 dark:text-primary-300 dark:border-primary-400/30'
 
   return (
-    <div className="not-prose my-6 overflow-hidden rounded-xl border border-gray-200 bg-[#fcfbf8] shadow-sm dark:border-gray-800 dark:bg-gray-900/70">
+    <section
+      aria-label="Interactive Database Picker"
+      className="not-prose my-6 overflow-hidden rounded-xl border border-gray-200 bg-[#fcfbf8] shadow-sm dark:border-gray-800 dark:bg-gray-900/70"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50/80 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-900/90">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-2 w-2 rounded-full bg-primary-500 dark:bg-primary-400" />
+          <span
+            aria-hidden="true"
+            className="inline-block h-2 w-2 rounded-full bg-primary-500 dark:bg-primary-400"
+          />
           <span className="text-xs font-semibold tracking-wide text-gray-700 dark:text-gray-200">
             Interactive Database Picker: Select Your Requirements
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">Presets:</span>
+          <span className="text-[11px] text-gray-600 dark:text-gray-400">Presets:</span>
           {PRESETS.map((preset) => {
             const active =
               acid === preset.acid &&
@@ -317,7 +323,7 @@ export default function DatabasePicker() {
                   setExtra(preset.extra)
                 }}
                 aria-pressed={active}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                className={`min-h-[36px] rounded-md border px-2.5 py-1 text-[11px] font-medium transition sm:min-h-0 sm:px-2 sm:py-0.5 ${
                   active
                     ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:bg-primary-400/15 dark:text-primary-300'
                     : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
@@ -332,10 +338,10 @@ export default function DatabasePicker() {
 
       <div className="space-y-4 p-4 sm:p-5">
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+          <fieldset className="space-y-1.5">
+            <legend className="text-xs font-semibold text-gray-800 dark:text-gray-200">
               1. Data consistency &amp; safety
-            </div>
+            </legend>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -348,7 +354,7 @@ export default function DatabasePicker() {
                   type="button"
                   onClick={() => setAcid(opt.id)}
                   aria-pressed={acid === opt.id}
-                  className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+                  className={`min-h-[38px] rounded-md border px-2.5 py-1.5 text-xs font-medium transition sm:min-h-0 ${
                     acid === opt.id
                       ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:bg-primary-400/15 dark:text-primary-300'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
@@ -358,12 +364,12 @@ export default function DatabasePicker() {
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+          <fieldset className="space-y-1.5">
+            <legend className="text-xs font-semibold text-gray-800 dark:text-gray-200">
               2. Main data shape
-            </div>
+            </legend>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -378,7 +384,7 @@ export default function DatabasePicker() {
                   type="button"
                   onClick={() => setShape(opt.id)}
                   aria-pressed={shape === opt.id}
-                  className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+                  className={`min-h-[38px] rounded-md border px-2.5 py-1.5 text-xs font-medium transition sm:min-h-0 ${
                     shape === opt.id
                       ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:bg-primary-400/15 dark:text-primary-300'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
@@ -388,12 +394,12 @@ export default function DatabasePicker() {
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+          <fieldset className="space-y-1.5">
+            <legend className="text-xs font-semibold text-gray-800 dark:text-gray-200">
               3. Speed &amp; scale target
-            </div>
+            </legend>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -408,7 +414,7 @@ export default function DatabasePicker() {
                   type="button"
                   onClick={() => setScale(opt.id)}
                   aria-pressed={scale === opt.id}
-                  className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+                  className={`min-h-[38px] rounded-md border px-2.5 py-1.5 text-xs font-medium transition sm:min-h-0 ${
                     scale === opt.id
                       ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:bg-primary-400/15 dark:text-primary-300'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
@@ -418,12 +424,12 @@ export default function DatabasePicker() {
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
 
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+          <fieldset className="space-y-1.5">
+            <legend className="text-xs font-semibold text-gray-800 dark:text-gray-200">
               4. AI or analytics needs
-            </div>
+            </legend>
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -437,7 +443,7 @@ export default function DatabasePicker() {
                   type="button"
                   onClick={() => setExtra(opt.id)}
                   aria-pressed={extra === opt.id}
-                  className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+                  className={`min-h-[38px] rounded-md border px-2.5 py-1.5 text-xs font-medium transition sm:min-h-0 ${
                     extra === opt.id
                       ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:bg-primary-400/15 dark:text-primary-300'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
@@ -447,13 +453,17 @@ export default function DatabasePicker() {
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
         </div>
 
-        <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950/70">
+        <div
+          aria-live="polite"
+          aria-atomic="true"
+          className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950/70"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
                 Suggested Database Type
               </div>
               <div className="mt-0.5 text-base font-bold text-gray-900 dark:text-gray-100">
@@ -486,21 +496,21 @@ export default function DatabasePicker() {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-2.5 dark:border-gray-800">
-            <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            <span className="text-[11px] font-medium text-gray-600 dark:text-gray-400">
               Matching use cases below:
             </span>
             {rec.links.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-primary-600 transition hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-primary-300"
+                className="inline-flex min-h-[36px] items-center rounded border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-medium text-primary-600 transition hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-primary-300 sm:min-h-0 sm:px-2 sm:py-0.5"
               >
-                {link.label} &darr;
+                {link.label} <span aria-hidden="true">&darr;</span>
               </a>
             ))}
           </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

@@ -9,7 +9,7 @@ export interface PaginationProps {
 }
 
 const buttonClasses =
-  'inline-flex rounded-md border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700'
+  'inline-flex min-h-[44px] items-center rounded-md border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 sm:min-h-0'
 
 export default function Pagination({ totalPages, currentPage }: PaginationProps) {
   const pathname = usePathname()
@@ -19,7 +19,7 @@ export default function Pagination({ totalPages, currentPage }: PaginationProps)
 
   return (
     <div className="space-y-2 pb-8 pt-6 md:space-y-5">
-      <nav className="flex items-center justify-between">
+      <nav aria-label="Pagination" className="flex items-center justify-between">
         {!prevPage ? (
           <button className={`${buttonClasses} cursor-auto opacity-50`} disabled>
             Previous

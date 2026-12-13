@@ -148,26 +148,44 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
   const resolvedOgImage = resolveImageUrl(ogImagePath)
 
   const postUrl = `${siteMetadata.siteUrl}/${post.path}`
+  const minutes = post.readingTime?.minutes
   const jsonLd = {
     ...post.structuredData,
     url: postUrl,
     image: resolvedOgImage,
+    inLanguage: siteMetadata.locale,
     isAccessibleForFree: true,
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': postUrl,
     },
+    ...(post.tags && post.tags.length > 0 ? { articleSection: post.tags[0] } : {}),
     keywords: post.tags,
     wordCount: post.readingTime?.words,
-    author: authorDetails.map((author) => ({
-      '@type': 'Person',
-      name: author.name,
-      url: `${siteMetadata.siteUrl}/about`,
-    })),
+    ...(typeof minutes === 'number' && minutes > 0
+      ? { timeRequired: `PT${Math.max(1, Math.round(minutes))}M` }
+      : {}),
+    author: authorDetails.map((author) => {
+      const sameAs = [author.github, author.linkedin, author.twitter].filter((url): url is string =>
+        Boolean(url)
+      )
+      return {
+        '@type': 'Person',
+        name: author.name,
+        url: `${siteMetadata.siteUrl}/about`,
+        ...(author.occupation ? { jobTitle: author.occupation } : {}),
+        ...(author.avatar ? { image: resolveImageUrl(author.avatar) } : {}),
+        ...(sameAs.length > 0 ? { sameAs } : {}),
+      }
+    }),
     publisher: {
-      '@type': 'Person',
-      name: siteMetadata.author,
+      '@type': 'Organization',
+      name: siteMetadata.title,
       url: siteMetadata.siteUrl,
+      logo: {
+        '@type': 'ImageObject',
+        url: resolveImageUrl(siteMetadata.siteLogo),
+      },
     },
   }
 
@@ -211,13 +229,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
         dangerouslySetInnerHTML={{ __html: serializeJsonLd([jsonLd, breadcrumbJsonLd]) }}
       />
       {resolvedLayoutName === 'PostLayout' ? (
-        <PostLayout
-          content={mainContent}
-          authorDetails={authorDetails}
-          next={next}
-          prev={prev}
-          related={related}
-        >
+        <PostLayout content={mainContent} next={next} prev={prev} related={related}>
           {mdxContent}
         </PostLayout>
       ) : (

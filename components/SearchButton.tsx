@@ -1,10 +1,18 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useKBar } from 'kbar'
 import siteMetadata from '@/data/siteMetadata'
 
 const SearchButton = () => {
   const { query } = useKBar()
+  const [shortcutLabel, setShortcutLabel] = useState('⌘K')
+
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && !/mac|iphone|ipad|ipod/i.test(navigator.userAgent)) {
+      setShortcutLabel('Ctrl K')
+    }
+  }, [])
 
   if (siteMetadata.search?.provider !== 'kbar') {
     return null
@@ -33,8 +41,8 @@ const SearchButton = () => {
         />
       </svg>
       <span className="hidden sm:inline">Search</span>
-      <kbd className="hidden rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-sans text-xs font-medium text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 sm:inline">
-        ⌘K
+      <kbd className="hidden rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-sans text-xs font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 sm:inline">
+        {shortcutLabel}
       </kbd>
     </button>
   )

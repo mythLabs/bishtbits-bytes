@@ -9,7 +9,13 @@ const TableWrapper = ({ children, ...rest }: TableHTMLAttributes<HTMLTableElemen
 
   return (
     <div className="relative my-6">
-      <div ref={scrollRef} className="w-full overflow-x-auto">
+      <div
+        ref={scrollRef}
+        tabIndex={canScrollRight ? 0 : undefined}
+        role={canScrollRight ? 'region' : undefined}
+        aria-label={canScrollRight ? 'Scrollable data table' : undefined}
+        className="w-full overflow-x-auto"
+      >
         <table
           className="!my-0 [&_td]:min-w-[9rem] [&_td_code]:whitespace-nowrap [&_th]:whitespace-nowrap"
           {...rest}

@@ -73,7 +73,7 @@ function DiagramHeader({
             onClick={onZoom}
             aria-label={title ? `Zoom diagram: ${title}` : 'Zoom diagram'}
             aria-haspopup="dialog"
-            className="flex h-6 shrink-0 items-center gap-1 rounded border border-gray-200 bg-white px-2 font-sans text-xs font-medium text-gray-600 transition hover:border-gray-300 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:text-white"
+            className="flex h-8 shrink-0 items-center gap-1 rounded border border-gray-200 bg-white px-2.5 font-sans text-xs font-medium text-gray-700 transition hover:border-gray-300 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:text-white sm:h-6 sm:px-2"
           >
             <span>Zoom</span>
           </button>
@@ -82,14 +82,17 @@ function DiagramHeader({
           type="button"
           onClick={onCopy}
           aria-label={copied ? 'Copied diagram source' : 'Copy diagram source'}
-          className={`flex h-6 shrink-0 items-center gap-1 rounded border px-2 font-sans text-xs font-medium transition ${
+          className={`flex h-8 shrink-0 items-center gap-1 rounded border px-2.5 font-sans text-xs font-medium transition sm:h-6 sm:px-2 ${
             copied
               ? 'border-emerald-500/70 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/70 dark:text-emerald-300'
-              : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:text-white'
+              : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:text-white'
           }`}
         >
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
+        <span className="sr-only" aria-live="polite">
+          {copied ? 'Diagram source copied to clipboard' : ''}
+        </span>
       </div>
     </div>
   )
@@ -300,7 +303,7 @@ export default function Mermaid({ chart, title }: MermaidProps) {
         className="my-6 overflow-hidden rounded-lg border border-gray-200 bg-gray-50/70 dark:border-gray-800 dark:bg-gray-900/60"
       >
         <DiagramHeader title={title} copied={copied} onCopy={onCopySource} />
-        <div className="flex min-h-[180px] items-center justify-center p-6 text-xs font-medium text-gray-500 dark:text-gray-400">
+        <div className="flex min-h-[180px] items-center justify-center p-6 text-xs font-medium text-gray-600 dark:text-gray-400">
           <span className="motion-safe:animate-pulse">Rendering diagram…</span>
         </div>
       </div>

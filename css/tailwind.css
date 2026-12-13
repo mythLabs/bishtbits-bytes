@@ -74,18 +74,101 @@ article[data-text-size='large'] .reader-prose {
   }
 }
 
-@media (min-width: 1280px) {
-  article[data-focus='true'] .reader-grid {
-    display: block;
-  }
-  article[data-focus='true'] .reader-sidebar {
-    display: none;
-  }
-  article[data-focus='true'] .reader-main {
-    margin-left: auto;
-    margin-right: auto;
-    max-width: 72ch;
-  }
+html[data-focus='true'],
+html[data-focus='true'] body {
+  background-color: #f6f2e8;
+  transition: background-color 250ms ease;
+}
+
+html.dark[data-focus='true'],
+html.dark[data-focus='true'] body {
+  background-color: #11100e;
+}
+
+html[data-focus='true'] .site-header {
+  position: relative;
+  opacity: 0.55;
+  transition: opacity 200ms ease;
+}
+
+html[data-focus='true'] .site-header > div[aria-hidden='true'] {
+  background-color: rgb(246 242 232 / 0.96);
+  border-bottom-color: rgb(168 162 158 / 0.25);
+}
+
+html.dark[data-focus='true'] .site-header > div[aria-hidden='true'] {
+  background-color: rgb(17 16 14 / 0.96);
+  border-bottom-color: rgb(68 64 60 / 0.35);
+}
+
+html[data-focus='true'] .site-header:hover,
+html[data-focus='true'] .site-header:focus-within {
+  opacity: 1;
+}
+
+html[data-focus='true'] .site-footer {
+  opacity: 0.4;
+  transition: opacity 200ms ease;
+}
+
+html[data-focus='true'] .site-footer:hover,
+html[data-focus='true'] .site-footer:focus-within {
+  opacity: 1;
+}
+
+html[data-focus='true'] .focus-toc-trigger {
+  display: inline-flex;
+}
+
+html[data-focus='true'] .focus-toc-portal {
+  display: flex;
+}
+
+html[data-focus='true'] .focus-floating-pill {
+  opacity: 0.68;
+  transition: opacity 200ms ease;
+}
+
+html[data-focus='true'] .focus-floating-pill:hover,
+html[data-focus='true'] .focus-floating-pill:focus-within,
+html[data-focus='true'] .focus-floating-pill:focus-visible {
+  opacity: 1;
+}
+
+article[data-focus='true'] .reader-shell > *,
+article[data-focus='true'] .reader-grid,
+article[data-focus='true'] .reader-main > * {
+  border-color: rgb(168 162 158 / 0.25);
+}
+
+html.dark article[data-focus='true'] .reader-shell > *,
+html.dark article[data-focus='true'] .reader-grid,
+html.dark article[data-focus='true'] .reader-main > * {
+  border-color: rgb(68 64 60 / 0.3);
+}
+
+article[data-focus='true'] .reader-grid {
+  display: block;
+}
+
+article[data-focus='true'] .reader-sidebar {
+  display: none;
+}
+
+article[data-focus='true'] .reader-main {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 72ch;
+}
+
+article[data-focus='true'] .reader-post-extras {
+  opacity: 0.45;
+  transition: opacity 200ms ease;
+}
+
+article[data-focus='true'] .reader-post-extras:hover,
+article[data-focus='true'] .reader-post-extras:focus-within {
+  opacity: 1;
 }
 
 @media print {

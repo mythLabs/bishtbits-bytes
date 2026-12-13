@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { slug } from 'github-slugger'
 import {
@@ -11,6 +11,7 @@ import {
   safeDecodeURI,
 } from '@/lib/content'
 import { SearchIndexEntry, loadSearchIndex } from '@/lib/search-client'
+import { useHorizontalOverflow } from '@/lib/useHorizontalOverflow'
 import Link from '@/components/Link'
 import Tag, { formatTag } from '@/components/Tag'
 import Pagination, { PaginationProps } from '@/components/Pagination'
@@ -52,6 +53,8 @@ export default function ListLayoutWithTags({
   const sortedTopicTags = Object.keys(tagCounts)
     .filter((t) => tagCounts[t] >= 2)
     .sort((a, b) => tagCounts[b] - tagCounts[a] || formatTag(a).localeCompare(formatTag(b)))
+  const tagScrollRef = useRef<HTMLDivElement>(null)
+  const canScrollTagsRight = useHorizontalOverflow(tagScrollRef, true, sortedTopicTags.length)
 
   const listTotal = totalCount ?? posts.length
   const needsRemoteIndex = listTotal > posts.length
@@ -155,7 +158,7 @@ export default function ListLayoutWithTags({
     const isUpdated = hasUpdatedDate(date, lastmod)
     const TitleTag = compactDate ? 'h3' : 'h2'
     return (
-      <article className="flex flex-col space-y-2 xl:space-y-0">
+      <article className="group relative -mx-2 flex flex-col space-y-2 rounded-xl px-2 py-2.5 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-3 sm:px-3 xl:space-y-0">
         <dl>
           <dt className="sr-only">Published on</dt>
           <dd className="flex flex-wrap items-center gap-x-2 text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
@@ -185,18 +188,24 @@ export default function ListLayoutWithTags({
             <TitleTag className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
               <Link
                 href={`/${path}`}
-                className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
+                className="stretched-link text-gray-900 after:absolute after:inset-0 focus-visible:outline-none group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400"
               >
                 {postTitle}
               </Link>
             </TitleTag>
-            <div className="flex flex-wrap gap-2">
+            <div className="relative z-10 flex flex-wrap gap-2">
               {tags?.map((tag) => (
                 <Tag key={tag} text={tag} />
               ))}
             </div>
           </div>
           <div className="prose max-w-none text-gray-600 dark:text-gray-400">{summary}</div>
+          <div className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 dark:text-primary-400">
+            <span>Read article</span>
+            <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+              &rarr;
+            </span>
+          </div>
         </div>
       </article>
     )
@@ -264,14 +273,14 @@ export default function ListLayoutWithTags({
                   type="button"
                   onClick={() => setSearchValue('')}
                   aria-label="Clear filter"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                  className="absolute right-2 top-1/2 inline-flex min-h-[36px] -translate-y-1/2 items-center rounded px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 sm:min-h-0 sm:px-1.5"
                 >
                   Clear
                 </button>
               )}
             </div>
             {trimmedQuery && (
-              <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+              <p aria-live="polite" className="mt-2 text-xs text-gray-600 dark:text-gray-400">
                 {needsRemoteIndex && !indexedPosts && isLoadingIndex
                   ? `Searching all ${listTotal} posts…`
                   : needsRemoteIndex && !indexedPosts && indexError
@@ -291,49 +300,65 @@ export default function ListLayoutWithTags({
           />
         )}
 
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-2 md:hidden">
-          <Link
-            href="/blog"
-            className={`shrink-0 rounded-md border px-3 py-1 text-xs font-medium ${
-              isAnyBlogRoute
-                ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:text-primary-400'
-                : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'
-            }`}
-          >
-            All posts
-          </Link>
-          {sortedTopicTags.map((t) => {
-            const isSelected = currentTagSlug === slug(t)
-            return (
-              <Link
-                key={t}
-                href={`/tags/${slug(t)}`}
-                className={`shrink-0 rounded-md border px-3 py-1 text-xs font-medium ${
-                  isSelected
-                    ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:text-primary-400'
-                    : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'
-                }`}
-              >
-                {`${formatTag(t)} (${tagCounts[t]})`}
-              </Link>
-            )
-          })}
-          <Link
-            href="/tags"
-            className="shrink-0 rounded-md border border-gray-200 px-3 py-1 text-xs font-medium text-primary-600 dark:border-gray-700 dark:text-primary-400"
-          >
-            All tags &rarr;
-          </Link>
-        </div>
+        <nav aria-label="Topics" className="relative mt-4 md:hidden">
+          <div ref={tagScrollRef} className="flex gap-2 overflow-x-auto pb-2 pr-6">
+            <Link
+              href="/blog"
+              aria-current={isBlogIndex ? 'page' : undefined}
+              className={`inline-flex min-h-[36px] shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium ${
+                isAnyBlogRoute
+                  ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:text-primary-400'
+                  : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'
+              }`}
+            >
+              All posts
+            </Link>
+            {sortedTopicTags.map((t) => {
+              const isSelected = currentTagSlug === slug(t)
+              return (
+                <Link
+                  key={t}
+                  href={`/tags/${slug(t)}`}
+                  aria-current={isSelected ? 'page' : undefined}
+                  className={`inline-flex min-h-[36px] shrink-0 items-center rounded-md border px-3 py-1.5 text-xs font-medium ${
+                    isSelected
+                      ? 'border-primary-500 bg-primary-500/10 text-primary-600 dark:border-primary-400 dark:text-primary-400'
+                      : 'border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300'
+                  }`}
+                >
+                  {`${formatTag(t)} (${tagCounts[t]})`}
+                </Link>
+              )
+            })}
+            <Link
+              href="/tags"
+              className="inline-flex min-h-[36px] shrink-0 items-center rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-primary-600 dark:border-gray-700 dark:text-primary-400"
+            >
+              All tags <span aria-hidden="true">&rarr;</span>
+            </Link>
+          </div>
+          {canScrollTagsRight && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#faf9f6] to-transparent dark:from-[#141210]"
+            />
+          )}
+        </nav>
       </div>
 
       <div className="flex md:space-x-8 lg:space-x-12 xl:space-x-16">
-        <div className="hidden h-full max-h-screen min-w-[230px] max-w-[230px] flex-wrap overflow-auto rounded bg-gray-50 pt-5 shadow-md dark:bg-gray-900/70 dark:shadow-gray-800/40 md:flex lg:min-w-[260px] lg:max-w-[260px]">
+        <nav
+          aria-label="Browse by topic"
+          className="hidden h-full max-h-screen min-w-[230px] max-w-[230px] flex-wrap overflow-auto rounded bg-gray-50 pt-5 shadow-md dark:bg-gray-900/70 dark:shadow-gray-800/40 md:flex lg:min-w-[260px] lg:max-w-[260px]"
+        >
           <div className="w-full px-6 py-4">
             {isBlogIndex ? (
-              <h3 className="font-bold uppercase text-primary-600 dark:text-primary-400">
+              <span
+                aria-current="page"
+                className="font-bold uppercase text-primary-600 dark:text-primary-400"
+              >
                 All Posts
-              </h3>
+              </span>
             ) : (
               <Link
                 href="/blog"
@@ -352,9 +377,12 @@ export default function ListLayoutWithTags({
                 return (
                   <li key={t}>
                     {isSelected ? (
-                      <h3 className="block rounded-md bg-primary-500/10 px-3 py-2 text-sm font-bold text-primary-600 dark:text-primary-400">
+                      <span
+                        aria-current="page"
+                        className="block rounded-md bg-primary-500/10 px-3 py-2 text-sm font-bold text-primary-600 dark:text-primary-400"
+                      >
                         {`${formatTag(t)} (${tagCounts[t]})`}
-                      </h3>
+                      </span>
                     ) : (
                       <Link
                         href={`/tags/${slug(t)}`}
@@ -373,11 +401,11 @@ export default function ListLayoutWithTags({
                 href="/tags"
                 className="inline-block px-3 py-1 text-sm font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
               >
-                All tags &rarr;
+                All tags <span aria-hidden="true">&rarr;</span>
               </Link>
             </div>
           </div>
-        </div>
+        </nav>
 
         <div className="min-w-0 flex-1">
           {displayPosts.length === 0 ? (
@@ -412,12 +440,12 @@ export default function ListLayoutWithTags({
                       {items.length} {items.length === 1 ? 'article' : 'articles'}
                     </span>
                   </div>
-                  <ul className="ml-1.5 space-y-7 border-l-2 border-gray-200 pl-4 dark:border-gray-800 sm:pl-6">
+                  <ul className="ml-1.5 space-y-4 border-l-2 border-gray-200 pl-4 dark:border-gray-800 sm:pl-6">
                     {items.map((post) => (
                       <li key={post.path} className="relative">
                         <span
                           aria-hidden="true"
-                          className="absolute -left-[22px] top-2 h-2.5 w-2.5 rounded-full border-2 border-[#faf9f6] bg-primary-500 dark:border-[#141210] dark:bg-primary-400 sm:-left-[30px]"
+                          className="absolute -left-[22px] top-[18px] h-2.5 w-2.5 rounded-full border-2 border-[#faf9f6] bg-primary-500 dark:border-[#141210] dark:bg-primary-400 sm:-left-[30px]"
                         />
                         {renderPostCardContent(post, true)}
                       </li>
@@ -429,7 +457,7 @@ export default function ListLayoutWithTags({
           ) : (
             <ul className="divide-y divide-gray-200 dark:divide-gray-800">
               {displayPosts.map((post) => (
-                <li key={post.path} className="py-5">
+                <li key={post.path} className="py-2.5">
                   {renderPostCardContent(post, false)}
                 </li>
               ))}

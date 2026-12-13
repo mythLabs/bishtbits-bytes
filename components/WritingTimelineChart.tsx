@@ -70,7 +70,7 @@ export default function WritingTimelineChart({
           <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-gray-700 dark:text-gray-300">
             {mode === 'cumulative' ? 'Cumulative writing growth' : 'Articles per year'}
           </span>
-          <span className="font-mono text-[11px] text-gray-500 dark:text-gray-400">
+          <span className="font-mono text-[11px] text-gray-600 dark:text-gray-400">
             &middot; {totalCount} total
           </span>
         </div>
@@ -180,6 +180,7 @@ export default function WritingTimelineChart({
                 }`}
               >
                 <span
+                  aria-hidden="true"
                   className={`pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[11px] font-bold ${
                     active
                       ? 'text-primary-600 dark:text-primary-300'
@@ -189,6 +190,7 @@ export default function WritingTimelineChart({
                   {pt.val}
                 </span>
                 <span
+                  aria-hidden="true"
                   className={`block h-3 w-3 rounded-full border-2 transition-transform group-hover:scale-110 ${
                     active
                       ? 'scale-110 border-[#faf9f6] bg-primary-500 ring-4 ring-primary-500/20 dark:border-[#141210] dark:bg-primary-400 dark:ring-primary-400/25'
@@ -221,7 +223,7 @@ export default function WritingTimelineChart({
               } ${dimmed ? 'opacity-55 hover:opacity-100' : ''}`}
             >
               <div className="font-display text-xs font-bold sm:text-sm">{item.year}</div>
-              <div className="font-mono text-[10px] text-gray-500 dark:text-gray-400 sm:text-[11px]">
+              <div className="font-mono text-[10px] text-gray-600 dark:text-gray-400 sm:text-[11px]">
                 <span>{mode === 'cumulative' ? `+${item.count}` : item.count}</span>
                 <span className="hidden sm:inline"> {item.count === 1 ? 'post' : 'posts'}</span>
               </div>
