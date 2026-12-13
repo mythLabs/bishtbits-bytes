@@ -97,3 +97,14 @@ export function formatDate(
     ...options,
   })
 }
+
+/**
+ * Formats an ISO date string as short month + day (e.g. "Dec 13") for year-grouped timelines.
+ */
+export function formatMonthDay(date: string, locale = 'en-US'): string {
+  return new Date(date).toLocaleDateString(locale, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}

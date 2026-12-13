@@ -3,11 +3,18 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { slug } from 'github-slugger'
-import { PostListItem, formatDate, hasUpdatedDate, safeDecodeURI } from '@/lib/content'
+import {
+  PostListItem,
+  formatDate,
+  formatMonthDay,
+  hasUpdatedDate,
+  safeDecodeURI,
+} from '@/lib/content'
 import { SearchIndexEntry, loadSearchIndex } from '@/lib/search-client'
 import Link from '@/components/Link'
 import Tag, { formatTag } from '@/components/Tag'
 import Pagination, { PaginationProps } from '@/components/Pagination'
+import WritingTimelineChart, { YearStat } from '@/components/WritingTimelineChart'
 import siteMetadata from '@/data/siteMetadata'
 import tagData from 'app/tag-data.json'
 
@@ -18,6 +25,11 @@ interface ListLayoutProps {
   pagination?: PaginationProps
   rssHref?: string
   rssLabel?: string
+  groupByYear?: boolean
+}
+
+function getPostYear(date: string): string {
+  return date.slice(0, 4)
 }
 
 export default function ListLayoutWithTags({
@@ -27,9 +39,11 @@ export default function ListLayoutWithTags({
   pagination,
   rssHref,
   rssLabel = 'RSS feed',
+  groupByYear = false,
 }: ListLayoutProps) {
   const pathname = usePathname()
   const [searchValue, setSearchValue] = useState('')
+  const [selectedYear, setSelectedYear] = useState<string>('all')
   const [shouldLoadIndex, setShouldLoadIndex] = useState(false)
   const [indexedPosts, setIndexedPosts] = useState<SearchIndexEntry[] | null>(null)
   const [isLoadingIndex, setIsLoadingIndex] = useState(false)
@@ -41,6 +55,10 @@ export default function ListLayoutWithTags({
 
   const listTotal = totalCount ?? posts.length
   const needsRemoteIndex = listTotal > posts.length
+
+  useEffect(() => {
+    setSelectedYear('all')
+  }, [pathname])
 
   useEffect(() => {
     if (
@@ -73,9 +91,25 @@ export default function ListLayoutWithTags({
     }
   }, [indexError, indexedPosts, needsRemoteIndex, searchValue, shouldLoadIndex])
 
+  const yearCounts = new Map<string, number>()
+  for (const post of posts) {
+    const yr = getPostYear(post.date)
+    yearCounts.set(yr, (yearCounts.get(yr) ?? 0) + 1)
+  }
+  const availableYears = [...yearCounts.keys()].sort((a, b) => b.localeCompare(a))
+  const chronologicalYears = [...availableYears].reverse()
+  const yearStats = chronologicalYears.reduce<YearStat[]>((acc, yr) => {
+    const count = yearCounts.get(yr) ?? 0
+    const prevCumulative = acc.length > 0 ? acc[acc.length - 1].cumulative : 0
+    acc.push({ year: yr, count, cumulative: prevCumulative + count })
+    return acc
+  }, [])
+  const oldestYear = availableYears[availableYears.length - 1]
+  const newestYear = availableYears[0]
+
   const trimmedQuery = searchValue.trim().toLowerCase()
   const searchPool: SearchIndexEntry[] = indexedPosts ?? posts
-  const filteredPosts = trimmedQuery
+  const queryFilteredPosts = trimmedQuery
     ? searchPool.filter((post) => {
         const searchable = [
           post.title,
@@ -89,22 +123,100 @@ export default function ListLayoutWithTags({
       })
     : posts
 
-  const displayPosts = trimmedQuery ? filteredPosts : posts
+  const displayPosts =
+    groupByYear && selectedYear !== 'all'
+      ? queryFilteredPosts.filter((post) => getPostYear(post.date) === selectedYear)
+      : queryFilteredPosts
+
+  const groupedByYear: Array<{ year: string; items: SearchIndexEntry[] }> = []
+  if (groupByYear) {
+    const groups = new Map<string, SearchIndexEntry[]>()
+    for (const post of displayPosts) {
+      const yr = getPostYear(post.date)
+      const bucket = groups.get(yr)
+      if (bucket) {
+        bucket.push(post)
+      } else {
+        groups.set(yr, [post])
+      }
+    }
+    for (const year of [...groups.keys()].sort((a, b) => b.localeCompare(a))) {
+      groupedByYear.push({ year, items: groups.get(year) ?? [] })
+    }
+  }
+
   const searchedTotal = indexedPosts ? listTotal : posts.length
   const isBlogIndex = pathname === '/blog'
   const isAnyBlogRoute = pathname.startsWith('/blog')
   const currentTagSlug = safeDecodeURI((pathname.split('/tags/')[1] || '').replace(/\/$/, '')) ?? ''
 
+  const renderPostCardContent = (post: SearchIndexEntry, compactDate: boolean) => {
+    const { path, date, lastmod, title: postTitle, summary, tags, readingTime } = post
+    const isUpdated = hasUpdatedDate(date, lastmod)
+    const TitleTag = compactDate ? 'h3' : 'h2'
+    return (
+      <article className="flex flex-col space-y-2 xl:space-y-0">
+        <dl>
+          <dt className="sr-only">Published on</dt>
+          <dd className="flex flex-wrap items-center gap-x-2 text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
+            <time dateTime={date}>
+              {compactDate
+                ? formatMonthDay(date, siteMetadata.locale)
+                : formatDate(date, siteMetadata.locale)}
+            </time>
+            {isUpdated && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Updated <time dateTime={lastmod}>{formatDate(lastmod, siteMetadata.locale)}</time>
+                </span>
+              </>
+            )}
+            {readingTime?.text && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{readingTime.text}</span>
+              </>
+            )}
+          </dd>
+        </dl>
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <TitleTag className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
+              <Link
+                href={`/${path}`}
+                className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
+              >
+                {postTitle}
+              </Link>
+            </TitleTag>
+            <div className="flex flex-wrap gap-2">
+              {tags?.map((tag) => (
+                <Tag key={tag} text={tag} />
+              ))}
+            </div>
+          </div>
+          <div className="prose max-w-none text-gray-600 dark:text-gray-400">{summary}</div>
+        </div>
+      </article>
+    )
+  }
+
   return (
     <div>
       <div className="pb-6 pt-6">
-        <div className="flex flex-wrap items-baseline gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="font-display text-3xl font-extrabold leading-9 tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl sm:leading-10">
             {title}
           </h1>
-          <span className="rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 font-mono text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+          <span className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-0.5 font-mono text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
             {listTotal} {listTotal === 1 ? 'post' : 'posts'}
           </span>
+          {groupByYear && availableYears.length > 1 && (
+            <span className="rounded-md border border-amber-500/30 bg-[#f6f3ec] px-2.5 py-0.5 font-mono text-xs font-medium text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+              {oldestYear}&ndash;{newestYear} &middot; {availableYears.length} years
+            </span>
+          )}
           {rssHref && (
             <Link
               href={rssHref}
@@ -163,11 +275,20 @@ export default function ListLayoutWithTags({
                 {needsRemoteIndex && !indexedPosts && isLoadingIndex
                   ? `Searching all ${listTotal} posts…`
                   : needsRemoteIndex && !indexedPosts && indexError
-                    ? `Showing ${filteredPosts.length} of ${posts.length} posts on this page (full search index unavailable)`
-                    : `Showing ${filteredPosts.length} of ${searchedTotal} ${searchedTotal === 1 ? 'post' : 'posts'}`}
+                    ? `Showing ${displayPosts.length} of ${posts.length} posts on this page (full search index unavailable)`
+                    : `Showing ${displayPosts.length} of ${searchedTotal} ${searchedTotal === 1 ? 'post' : 'posts'}`}
               </p>
             )}
           </div>
+        )}
+
+        {groupByYear && availableYears.length > 1 && (
+          <WritingTimelineChart
+            stats={yearStats}
+            totalCount={posts.length}
+            selectedYear={selectedYear}
+            onSelectYear={setSelectedYear}
+          />
         )}
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-2 md:hidden">
@@ -205,6 +326,7 @@ export default function ListLayoutWithTags({
           </Link>
         </div>
       </div>
+
       <div className="flex md:space-x-8 lg:space-x-12 xl:space-x-16">
         <div className="hidden h-full max-h-screen min-w-[230px] max-w-[230px] flex-wrap overflow-auto rounded bg-gray-50 pt-5 shadow-md dark:bg-gray-900/70 dark:shadow-gray-800/40 md:flex lg:min-w-[260px] lg:max-w-[260px]">
           <div className="w-full px-6 py-4">
@@ -256,76 +378,64 @@ export default function ListLayoutWithTags({
             </div>
           </div>
         </div>
+
         <div className="min-w-0 flex-1">
           {displayPosts.length === 0 ? (
             <div className="py-10 text-sm text-gray-600 dark:text-gray-400">
-              No articles match &ldquo;{searchValue.trim()}&rdquo;.{' '}
+              No articles match
+              {trimmedQuery ? <> &ldquo;{searchValue.trim()}&rdquo;</> : null}
+              {selectedYear !== 'all' ? <> in {selectedYear}</> : null}.{' '}
               <button
                 type="button"
-                onClick={() => setSearchValue('')}
+                onClick={() => {
+                  setSearchValue('')
+                  setSelectedYear('all')
+                }}
                 className="font-medium text-primary-600 hover:underline dark:text-primary-400"
               >
-                Reset filter
+                Reset filters
               </button>
+            </div>
+          ) : groupByYear ? (
+            <div className="space-y-10 pb-8 pt-2">
+              {groupedByYear.map(({ year, items }) => (
+                <section key={year} aria-labelledby={`year-heading-${year}`}>
+                  <div className="mb-5 flex items-center gap-3">
+                    <h2
+                      id={`year-heading-${year}`}
+                      className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100"
+                    >
+                      {year}
+                    </h2>
+                    <div className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
+                    <span className="rounded-md border border-gray-200 bg-[#f6f3ec]/80 px-2.5 py-0.5 font-mono text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-400">
+                      {items.length} {items.length === 1 ? 'article' : 'articles'}
+                    </span>
+                  </div>
+                  <ul className="ml-1.5 space-y-7 border-l-2 border-gray-200 pl-4 dark:border-gray-800 sm:pl-6">
+                    {items.map((post) => (
+                      <li key={post.path} className="relative">
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[22px] top-2 h-2.5 w-2.5 rounded-full border-2 border-[#faf9f6] bg-primary-500 dark:border-[#141210] dark:bg-primary-400 sm:-left-[30px]"
+                        />
+                        {renderPostCardContent(post, true)}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
           ) : (
             <ul className="divide-y divide-gray-200 dark:divide-gray-800">
-              {displayPosts.map((post) => {
-                const { path, date, lastmod, title, summary, tags, readingTime } = post
-                const isUpdated = hasUpdatedDate(date, lastmod)
-                return (
-                  <li key={path} className="py-5">
-                    <article className="flex flex-col space-y-2 xl:space-y-0">
-                      <dl>
-                        <dt className="sr-only">Published on</dt>
-                        <dd className="flex flex-wrap items-center gap-x-2 text-sm font-medium leading-6 text-gray-600 dark:text-gray-400">
-                          <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
-                          {isUpdated && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>
-                                Updated{' '}
-                                <time dateTime={lastmod}>
-                                  {formatDate(lastmod, siteMetadata.locale)}
-                                </time>
-                              </span>
-                            </>
-                          )}
-                          {readingTime?.text && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{readingTime.text}</span>
-                            </>
-                          )}
-                        </dd>
-                      </dl>
-                      <div className="space-y-3">
-                        <div className="space-y-2">
-                          <h2 className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
-                            <Link
-                              href={`/${path}`}
-                              className="text-gray-900 hover:text-primary-600 dark:text-gray-100 dark:hover:text-primary-400"
-                            >
-                              {title}
-                            </Link>
-                          </h2>
-                          <div className="flex flex-wrap gap-2">
-                            {tags?.map((tag) => (
-                              <Tag key={tag} text={tag} />
-                            ))}
-                          </div>
-                        </div>
-                        <div className="prose max-w-none text-gray-600 dark:text-gray-400">
-                          {summary}
-                        </div>
-                      </div>
-                    </article>
-                  </li>
-                )
-              })}
+              {displayPosts.map((post) => (
+                <li key={post.path} className="py-5">
+                  {renderPostCardContent(post, false)}
+                </li>
+              ))}
             </ul>
           )}
-          {!trimmedQuery && pagination && pagination.totalPages > 1 && (
+          {!trimmedQuery && selectedYear === 'all' && pagination && pagination.totalPages > 1 && (
             <Pagination currentPage={pagination.currentPage} totalPages={pagination.totalPages} />
           )}
         </div>

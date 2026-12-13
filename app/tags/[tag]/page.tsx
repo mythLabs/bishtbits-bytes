@@ -73,6 +73,7 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
       title={displayTag}
       rssHref={`/tags/${encodeURI(tag)}/feed.xml`}
       rssLabel={`${displayTag} RSS feed`}
+      groupByYear
     />
   )
 }
