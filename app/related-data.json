@@ -1,4 +1,27 @@
 {
+  "p256-to-p384-cloud-crypto-shift": [
+    {
+      "slug": "aws-sso-eks-terminal-setup-guide",
+      "sharedTags": [
+        "aws",
+        "security"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "networking",
+        "web"
+      ]
+    },
+    {
+      "slug": "ssl-lifecycle-components",
+      "sharedTags": [
+        "security",
+        "networking"
+      ]
+    }
+  ],
   "sql-vs-nosql": [
     {
       "slug": "understanding_rate_limiting_algos",
@@ -57,13 +80,21 @@
       ]
     },
     {
-      "slug": "cors",
+      "slug": "p256-to-p384-cloud-crypto-shift",
       "sharedTags": [
+        "networking",
         "web"
       ]
     }
   ],
   "aws-sso-eks-terminal-setup-guide": [
+    {
+      "slug": "p256-to-p384-cloud-crypto-shift",
+      "sharedTags": [
+        "security",
+        "aws"
+      ]
+    },
     {
       "slug": "consuming-recharge-payments-webhooks-through-aws-api-gateway",
       "sharedTags": [
@@ -74,12 +105,6 @@
       "slug": "helm-charts-basics",
       "sharedTags": [
         "kubernetes"
-      ]
-    },
-    {
-      "slug": "ssl-lifecycle-components",
-      "sharedTags": [
-        "security"
       ]
     }
   ],
@@ -92,17 +117,17 @@
       ]
     },
     {
-      "slug": "http-caching-headers-explained",
-      "sharedTags": [
-        "networking",
-        "web"
-      ]
-    },
-    {
       "slug": "layer-4-vs-layer-7-load-balancer",
       "sharedTags": [
         "networking",
         "system-design"
+      ]
+    },
+    {
+      "slug": "http-caching-headers-explained",
+      "sharedTags": [
+        "networking",
+        "web"
       ]
     }
   ],
@@ -138,15 +163,16 @@
       ]
     },
     {
-      "slug": "ssl-lifecycle-components",
+      "slug": "p256-to-p384-cloud-crypto-shift",
       "sharedTags": [
-        "security"
+        "security",
+        "web"
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": [
-        "web"
+        "security"
       ]
     }
   ],
@@ -181,15 +207,16 @@
       ]
     },
     {
-      "slug": "http-caching-headers-explained",
+      "slug": "p256-to-p384-cloud-crypto-shift",
       "sharedTags": [
+        "security",
         "web"
       ]
     },
     {
-      "slug": "ssl-lifecycle-components",
+      "slug": "http-caching-headers-explained",
       "sharedTags": [
-        "security"
+        "web"
       ]
     }
   ],
@@ -291,8 +318,9 @@
       ]
     },
     {
-      "slug": "cors",
+      "slug": "p256-to-p384-cloud-crypto-shift",
       "sharedTags": [
+        "networking",
         "web"
       ]
     }
@@ -391,6 +419,13 @@
   ],
   "ssl-lifecycle-components": [
     {
+      "slug": "p256-to-p384-cloud-crypto-shift",
+      "sharedTags": [
+        "security",
+        "networking"
+      ]
+    },
+    {
       "slug": "cors",
       "sharedTags": [
         "security"
@@ -400,12 +435,6 @@
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "networking"
-      ]
-    },
-    {
-      "slug": "aws-sso-eks-terminal-setup-guide",
-      "sharedTags": [
-        "security"
       ]
     }
   ],
@@ -613,11 +642,13 @@
       ]
     },
     {
-      "slug": "ssl-lifecycle-components",
-      "sharedTags": []
+      "slug": "p256-to-p384-cloud-crypto-shift",
+      "sharedTags": [
+        "aws"
+      ]
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "ssl-lifecycle-components",
       "sharedTags": []
     }
   ],

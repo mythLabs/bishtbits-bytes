@@ -8,6 +8,7 @@ import Mermaid from './Mermaid'
 import Pre from './Pre'
 import TOCInline from './TOCInline'
 import TableWrapper from './TableWrapper'
+import TlsReadinessChecker from './TlsReadinessChecker'
 import ZoomableImage, { ZoomableMarkdownImage } from './ZoomableImage'
 
 export const components: MDXComponents = {
@@ -24,4 +25,5 @@ export const components: MDXComponents = {
   DeepDive,
   Mermaid,
   DatabasePicker,
+  TlsReadinessChecker,
 }
