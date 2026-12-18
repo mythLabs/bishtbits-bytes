@@ -1,10 +1,10 @@
 import { genPageMetadata } from 'app/seo'
-import SimulatorsHub from '@/components/simulators/SimulatorsHub'
+import InteractivesHub from '@/components/interactives/InteractivesHub'
 
 export const metadata = genPageMetadata({
   title: 'Interactives',
   description:
-    'Hands-on visual explainers, checkers, and playgrounds for rate limiting, HTTP/CDN caching, 2027 TLS readiness, and SQL vs. NoSQL database architecture.',
+    'Hands-on visual explainers, checkers, and playgrounds for networking, Kubernetes, TLS, CORS, Docker, SQL vs. NoSQL, Git, and Linux.',
   canonical: '/interactives',
 })
 
@@ -21,7 +21,7 @@ export default function InteractivesPage() {
         </p>
       </div>
 
-      <SimulatorsHub />
+      <InteractivesHub />
     </div>
   )
 }

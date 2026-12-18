@@ -6,6 +6,7 @@
   html {
     color-scheme: light;
     accent-color: #9a4d17;
+    -webkit-tap-highlight-color: transparent;
   }
 
   html.dark {
@@ -58,6 +59,10 @@ input:-webkit-autofill:focus {
 
 .katex-display {
   overflow: auto hidden;
+}
+
+.reader-prose :not(pre) > code {
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {

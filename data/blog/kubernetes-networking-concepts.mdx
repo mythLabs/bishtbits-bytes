@@ -44,6 +44,12 @@ This Kubernetes networking design is often referred to as a **"flat network"**, 
 
 By assigning each pod a unique IP address that is reachable cluster-wide, this design simplifies communication and removes traditional network complexities like IP masquerading. This flat networking model supports the scalable orchestration of containerized applications.
 
+<Callout type="tip" title="Try the Kubernetes Networking Packet Tracer">
+  Trace traffic through Gateway API (`Gateway` + `HTTPRoute`), **Istio Ambient mode** (`ztunnel` +
+  optional Waypoint proxy), NodePort, ClusterIP, and flat pod-to-pod CNI routing in the [Kubernetes
+  Networking Packet Tracer](/interactives/k8s-networking).
+</Callout>
+
 Unique IPs assigned by Calico:
 
 ![overlay architecture](/static/images/blog/kubernetes-networking-concepts/p9.png)

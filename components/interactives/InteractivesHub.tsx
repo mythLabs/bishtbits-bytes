@@ -2,32 +2,36 @@
 
 import { useState } from 'react'
 import Link from '@/components/Link'
-import { SIMULATORS, SimulatorCategory } from '@/data/simulators'
+import { INTERACTIVES, InteractiveCategory } from '@/data/interactives'
 
-const CATEGORIES: Array<'All' | SimulatorCategory> = [
+const CATEGORIES: Array<'All' | InteractiveCategory> = [
   'All',
   'Networking & Edge',
   'Security & TLS',
-  'Databases & Scale',
+  'Containers & Data',
+  'Git & Linux',
 ]
 
-function getCategoryStyle(category: SimulatorCategory): string {
+function getCategoryStyle(category: InteractiveCategory): string {
   if (category === 'Networking & Edge') {
     return 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300'
   }
   if (category === 'Security & TLS') {
     return 'border-amber-500/30 bg-amber-500/15 text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300'
   }
+  if (category === 'Git & Linux') {
+    return 'border-purple-500/30 bg-purple-500/10 text-purple-700 dark:border-purple-400/30 dark:bg-purple-400/15 dark:text-purple-300'
+  }
   return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300'
 }
 
-export default function SimulatorsHub() {
-  const [selectedCategory, setSelectedCategory] = useState<'All' | SimulatorCategory>('All')
+export default function InteractivesHub() {
+  const [selectedCategory, setSelectedCategory] = useState<'All' | InteractiveCategory>('All')
 
-  const visibleSimulators =
+  const visibleInteractives =
     selectedCategory === 'All'
-      ? SIMULATORS
-      : SIMULATORS.filter((sim) => sim.category === selectedCategory)
+      ? INTERACTIVES
+      : INTERACTIVES.filter((item) => item.category === selectedCategory)
 
   return (
     <div className="space-y-6 pt-6">
@@ -36,8 +40,8 @@ export default function SimulatorsHub() {
           const active = selectedCategory === category
           const count =
             category === 'All'
-              ? SIMULATORS.length
-              : SIMULATORS.filter((s) => s.category === category).length
+              ? INTERACTIVES.length
+              : INTERACTIVES.filter((item) => item.category === category).length
           return (
             <button
               key={category}
@@ -51,47 +55,47 @@ export default function SimulatorsHub() {
               }`}
             >
               <span>{category}</span>
-              <span className="font-mono text-[11px] opacity-75">({count})</span>
+              <span className="font-mono text-[11px] tabular-nums opacity-75">({count})</span>
             </button>
           )
         })}
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        {visibleSimulators.map((sim) => (
+        {visibleInteractives.map((item) => (
           <article
-            key={sim.slug}
-            className="group relative flex flex-col justify-between rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-5 transition hover:border-primary-500/40 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/40 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:p-6"
+            key={item.slug}
+            className="group relative flex min-w-0 flex-col justify-between rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-5 transition hover:border-primary-500/40 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:border-gray-800 dark:bg-gray-900/60 dark:hover:border-primary-400/40 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:p-6"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getCategoryStyle(sim.category)}`}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getCategoryStyle(item.category)}`}
                 >
-                  {sim.category}
+                  {item.category}
                 </span>
               </div>
 
               <h2 className="font-display text-xl font-bold leading-snug tracking-tight sm:text-2xl">
                 <Link
-                  href={`/interactives/${sim.slug}`}
+                  href={`/interactives/${item.slug}`}
                   className="stretched-link text-gray-900 after:absolute after:inset-0 focus-visible:outline-none group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400"
                 >
-                  {sim.title}
+                  {item.title}
                 </Link>
               </h2>
 
               <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                {sim.description}
+                {item.description}
               </p>
 
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {sim.highlights.map((item) => (
+                {item.highlights.map((highlight) => (
                   <span
-                    key={item}
+                    key={highlight}
                     className="rounded bg-gray-100 px-2 py-0.5 font-mono text-[11px] font-medium text-gray-700 dark:bg-gray-800/80 dark:text-gray-300"
                   >
-                    {item}
+                    {highlight}
                   </span>
                 ))}
               </div>
@@ -106,7 +110,7 @@ export default function SimulatorsHub() {
               </span>
 
               <Link
-                href={`/blog/${sim.articleSlug}`}
+                href={`/blog/${item.articleSlug}`}
                 className="relative z-10 inline-flex min-h-[36px] touch-manipulation items-center text-xs font-medium text-gray-600 hover:text-primary-600 dark:text-gray-400 dark:hover:text-primary-300 sm:min-h-0"
               >
                 Read guide &nearr;

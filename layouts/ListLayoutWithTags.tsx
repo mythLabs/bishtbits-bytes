@@ -13,12 +13,12 @@ import {
 import { SearchIndexEntry, loadSearchIndex } from '@/lib/search-client'
 import { useHorizontalOverflow } from '@/lib/useHorizontalOverflow'
 import Link from '@/components/Link'
-import SimulatorBadge from '@/components/simulators/SimulatorBadge'
+import InteractiveBadge from '@/components/interactives/InteractiveBadge'
 import Tag, { formatTag } from '@/components/Tag'
 import Pagination, { PaginationProps } from '@/components/Pagination'
 import WritingTimelineChart, { YearStat } from '@/components/WritingTimelineChart'
 import siteMetadata from '@/data/siteMetadata'
-import { getSimulatorForPost } from '@/data/simulators'
+import { getInteractiveForPost } from '@/data/interactives'
 import tagData from 'app/tag-data.json'
 
 interface ListLayoutProps {
@@ -46,6 +46,7 @@ export default function ListLayoutWithTags({
 }: ListLayoutProps) {
   const pathname = usePathname()
   const [searchValue, setSearchValue] = useState('')
+  const [interactiveOnly, setInteractiveOnly] = useState(false)
   const [selectedYear, setSelectedYear] = useState<string>('all')
   const [shouldLoadIndex, setShouldLoadIndex] = useState(false)
   const [indexedPosts, setIndexedPosts] = useState<SearchIndexEntry[] | null>(null)
@@ -63,6 +64,7 @@ export default function ListLayoutWithTags({
 
   useEffect(() => {
     setSelectedYear('all')
+    setInteractiveOnly(false)
   }, [pathname])
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export default function ListLayoutWithTags({
       !needsRemoteIndex ||
       indexedPosts ||
       indexError ||
-      (!shouldLoadIndex && !searchValue.trim())
+      (!shouldLoadIndex && !searchValue.trim() && !interactiveOnly)
     )
       return
 
@@ -94,7 +96,7 @@ export default function ListLayoutWithTags({
     return () => {
       cancelled = true
     }
-  }, [indexError, indexedPosts, needsRemoteIndex, searchValue, shouldLoadIndex])
+  }, [indexError, indexedPosts, interactiveOnly, needsRemoteIndex, searchValue, shouldLoadIndex])
 
   const yearCounts = new Map<string, number>()
   for (const post of posts) {
@@ -114,19 +116,20 @@ export default function ListLayoutWithTags({
 
   const trimmedQuery = searchValue.trim().toLowerCase()
   const searchPool: SearchIndexEntry[] = indexedPosts ?? posts
-  const queryFilteredPosts = trimmedQuery
-    ? searchPool.filter((post) => {
-        const searchable = [
-          post.title,
-          post.summary || '',
-          ...(post.tags || []),
-          ...(post.headings || []),
-        ]
-          .join(' ')
-          .toLowerCase()
-        return searchable.includes(trimmedQuery)
-      })
-    : posts
+  const basePool: SearchIndexEntry[] = trimmedQuery || interactiveOnly ? searchPool : posts
+  const queryFilteredPosts = basePool.filter((post) => {
+    if (interactiveOnly && !getInteractiveForPost(post.path)) return false
+    if (!trimmedQuery) return true
+    const searchable = [
+      post.title,
+      post.summary || '',
+      ...(post.tags || []),
+      ...(post.headings || []),
+    ]
+      .join(' ')
+      .toLowerCase()
+    return searchable.includes(trimmedQuery)
+  })
 
   const displayPosts =
     groupByYear && selectedYear !== 'all'
@@ -158,7 +161,7 @@ export default function ListLayoutWithTags({
   const renderPostCardContent = (post: SearchIndexEntry, compactDate: boolean) => {
     const { path, date, lastmod, title: postTitle, summary, tags, readingTime } = post
     const isUpdated = hasUpdatedDate(date, lastmod)
-    const simulator = getSimulatorForPost(path)
+    const interactive = getInteractiveForPost(path)
     const TitleTag = compactDate ? 'h3' : 'h2'
     return (
       <article className="group relative -mx-2 flex flex-col space-y-2 rounded-xl px-2 py-2.5 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-3 sm:px-3 xl:space-y-0">
@@ -200,7 +203,7 @@ export default function ListLayoutWithTags({
               {tags?.map((tag) => (
                 <Tag key={tag} text={tag} />
               ))}
-              {simulator && <SimulatorBadge simulator={simulator} />}
+              {interactive && <InteractiveBadge interactive={interactive} />}
             </div>
           </div>
           <div className="prose max-w-none text-gray-600 dark:text-gray-400">{summary}</div>
@@ -242,54 +245,86 @@ export default function ListLayoutWithTags({
         </div>
 
         {listTotal > 1 && (
-          <div className="mt-4 max-w-md">
-            <div className="relative">
-              <label htmlFor="blog-filter-input" className="sr-only">
-                Filter articles
-              </label>
-              <svg
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+          <div className="mt-4 space-y-2">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="relative w-full max-w-md">
+                <label htmlFor="blog-filter-input" className="sr-only">
+                  Filter articles
+                </label>
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <input
+                  id="blog-filter-input"
+                  type="text"
+                  inputMode="search"
+                  value={searchValue}
+                  onFocus={() => setShouldLoadIndex(true)}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder="Filter posts by title, tag, or topic..."
+                  className="block w-full rounded-lg border border-gray-200 bg-white/80 py-2 pl-9 pr-16 text-base text-gray-900 placeholder-gray-500 transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-100 dark:placeholder-gray-400 dark:focus:border-primary-400 dark:focus:ring-primary-400 sm:text-sm"
+                />
+                {searchValue && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchValue('')}
+                    aria-label="Clear filter"
+                    className="absolute right-2 top-1/2 inline-flex min-h-[36px] -translate-y-1/2 items-center rounded px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 sm:min-h-0 sm:px-1.5"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                aria-pressed={interactiveOnly}
+                onClick={() => {
+                  setShouldLoadIndex(true)
+                  setInteractiveOnly((prev) => !prev)
+                }}
+                className={`inline-flex min-h-[40px] w-fit shrink-0 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs font-medium transition sm:min-h-[38px] ${
+                  interactiveOnly
+                    ? 'border-primary-500 bg-primary-500/15 text-primary-700 dark:border-primary-400 dark:bg-primary-400/15 dark:text-primary-300'
+                    : 'border-gray-200 bg-white/80 text-gray-700 hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-300 dark:hover:border-primary-400/50 dark:hover:text-primary-300'
+                }`}
               >
-                <path
+                <svg
+                  className="h-3.5 w-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.9}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-              <input
-                id="blog-filter-input"
-                type="text"
-                inputMode="search"
-                value={searchValue}
-                onFocus={() => setShouldLoadIndex(true)}
-                onChange={(e) => setSearchValue(e.target.value)}
-                placeholder="Filter posts by title, tag, or topic..."
-                className="block w-full rounded-lg border border-gray-200 bg-white/80 py-2 pl-9 pr-16 text-sm text-gray-900 placeholder-gray-500 transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-100 dark:placeholder-gray-400 dark:focus:border-primary-400 dark:focus:ring-primary-400"
-              />
-              {searchValue && (
-                <button
-                  type="button"
-                  onClick={() => setSearchValue('')}
-                  aria-label="Clear filter"
-                  className="absolute right-2 top-1/2 inline-flex min-h-[36px] -translate-y-1/2 items-center rounded px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 sm:min-h-0 sm:px-1.5"
+                  aria-hidden="true"
                 >
-                  Clear
-                </button>
-              )}
+                  <path d="M4 7h8m4 0h4" />
+                  <circle cx="14" cy="7" r="2" />
+                  <path d="M4 17h4m4 0h8" />
+                  <circle cx="10" cy="17" r="2" />
+                </svg>
+                <span>Interactive only</span>
+              </button>
             </div>
-            {trimmedQuery && (
-              <p aria-live="polite" className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+            {(trimmedQuery || interactiveOnly) && (
+              <p aria-live="polite" className="text-xs text-gray-600 dark:text-gray-400">
                 {needsRemoteIndex && !indexedPosts && isLoadingIndex
                   ? `Searching all ${listTotal} posts…`
                   : needsRemoteIndex && !indexedPosts && indexError
                     ? `Showing ${displayPosts.length} of ${posts.length} posts on this page (full search index unavailable)`
-                    : `Showing ${displayPosts.length} of ${searchedTotal} ${searchedTotal === 1 ? 'post' : 'posts'}`}
+                    : `Showing ${displayPosts.length} of ${searchedTotal} ${searchedTotal === 1 ? 'post' : 'posts'}${interactiveOnly ? ' with interactives' : ''}`}
               </p>
             )}
           </div>
@@ -421,6 +456,7 @@ export default function ListLayoutWithTags({
                 type="button"
                 onClick={() => {
                   setSearchValue('')
+                  setInteractiveOnly(false)
                   setSelectedYear('all')
                 }}
                 className="font-medium text-primary-600 hover:underline dark:text-primary-400"
@@ -467,9 +503,13 @@ export default function ListLayoutWithTags({
               ))}
             </ul>
           )}
-          {!trimmedQuery && selectedYear === 'all' && pagination && pagination.totalPages > 1 && (
-            <Pagination currentPage={pagination.currentPage} totalPages={pagination.totalPages} />
-          )}
+          {!trimmedQuery &&
+            !interactiveOnly &&
+            selectedYear === 'all' &&
+            pagination &&
+            pagination.totalPages > 1 && (
+              <Pagination currentPage={pagination.currentPage} totalPages={pagination.totalPages} />
+            )}
         </div>
       </div>
     </div>

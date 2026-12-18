@@ -1,6 +1,13 @@
 {
   "name": "Amit.Brews.Code",
   "short_name": "Amit.Brews.Code",
+  "description": "Friendly deep dives into architecture, containers, networking, and Linux—plus hands-on interactive explainers.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#141210",
+  "background_color": "#141210",
+  "categories": ["technology", "education", "developer tools"],
   "icons": [
     {
       "src": "/static/favicons/android-chrome-192x192.png",
@@ -21,7 +28,24 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#141210",
-  "background_color": "#141210",
-  "display": "standalone"
+  "shortcuts": [
+    {
+      "name": "Interactives",
+      "short_name": "Interactives",
+      "url": "/interactives",
+      "description": "Open hands-on visual explainers"
+    },
+    {
+      "name": "Blog",
+      "short_name": "Blog",
+      "url": "/blog",
+      "description": "Browse all articles"
+    },
+    {
+      "name": "Tags",
+      "short_name": "Tags",
+      "url": "/tags",
+      "description": "Explore posts by topic"
+    }
+  ]
 }

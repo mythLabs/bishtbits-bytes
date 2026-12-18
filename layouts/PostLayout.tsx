@@ -6,9 +6,9 @@ import TOCInline from '@/components/TOCInline'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
 import Tag, { formatTag } from '@/components/Tag'
-import SimulatorBadge from '@/components/simulators/SimulatorBadge'
+import InteractiveBadge from '@/components/interactives/InteractiveBadge'
 import siteMetadata from '@/data/siteMetadata'
-import { getSimulatorForPost } from '@/data/simulators'
+import { getInteractiveForPost } from '@/data/interactives'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 import ReadingProgress from '@/components/ReadingProgress'
 import TableOfContents, { TocItem } from '@/components/TableOfContents'
@@ -40,7 +40,7 @@ export default function PostLayout({ content, next, prev, related, children }: L
   const basePath = path.split('/')[0]
   const tocItems: TocItem[] = Array.isArray(toc) ? (toc as unknown as TocItem[]) : []
   const showLastMod = hasUpdatedDate(date, lastmod)
-  const simulator = getSimulatorForPost(path)
+  const interactive = getInteractiveForPost(path)
 
   return (
     <>
@@ -78,18 +78,35 @@ export default function PostLayout({ content, next, prev, related, children }: L
                 <PageTitle>{title}</PageTitle>
               </div>
               <ReaderControls />
-              {simulator && <SimulatorBadge simulator={simulator} variant="header" />}
+              {interactive && <InteractiveBadge interactive={interactive} variant="header" />}
             </div>
           </header>
           <div className="reader-grid divide-y divide-gray-200 pb-8 dark:divide-gray-700 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0">
             <div className="reader-main min-w-0 divide-y divide-gray-200 dark:divide-gray-700 xl:col-span-3 xl:col-start-2 xl:pb-0">
               <div className="reader-prose prose max-w-none pb-8 pt-6 text-base leading-[1.7] dark:prose-invert md:pt-10 md:text-[1.09375rem] md:leading-[1.75] [&>blockquote]:max-w-[68ch] [&>h2]:max-w-[68ch] [&>h3]:max-w-[68ch] [&>h4]:max-w-[68ch] [&>ol]:max-w-[68ch] [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
                 {tocItems.length >= 3 && (
-                  <details className="not-prose mb-8 rounded-lg border border-gray-200 px-4 py-2 dark:border-gray-800 xl:hidden print:hidden">
-                    <summary className="flex min-h-[44px] cursor-pointer select-none items-center text-sm font-semibold text-gray-800 dark:text-gray-200">
-                      Contents
+                  <details className="not-prose group mb-8 rounded-lg border border-gray-200 bg-[#f6f3ec]/60 px-4 py-1.5 dark:border-gray-800 dark:bg-gray-900/50 xl:hidden print:hidden">
+                    <summary className="flex min-h-[44px] cursor-pointer select-none list-none items-center justify-between gap-2 text-sm font-semibold text-gray-800 dark:text-gray-200 [&::-webkit-details-marker]:hidden">
+                      <span>
+                        Contents{' '}
+                        <span className="font-mono text-xs font-normal text-gray-500 dark:text-gray-400">
+                          &middot; {tocItems.length} sections
+                        </span>
+                      </span>
+                      <svg
+                        className="h-4 w-4 shrink-0 text-gray-500 transition-transform duration-150 group-open:rotate-180 dark:text-gray-400"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
                     </summary>
-                    <div className="mt-3">
+                    <div className="mt-2 border-t border-gray-200/80 pb-2 pt-2 dark:border-gray-800">
                       <TOCInline
                         toc={tocItems}
                         ulClassName="space-y-0.5 text-sm text-gray-600 dark:text-gray-400 [&_a]:block [&_a]:py-1.5 [&_a:hover]:text-primary-600 dark:[&_a:hover]:text-primary-400 [&_ul]:ml-3 [&_ul]:mt-0.5 [&_ul]:space-y-0.5"
@@ -100,6 +117,28 @@ export default function PostLayout({ content, next, prev, related, children }: L
                 {children}
               </div>
               <div className="reader-post-extras space-y-4 py-6 print:hidden">
+                {interactive && (
+                  <div className="flex flex-col gap-3 rounded-xl border border-primary-500/25 bg-primary-500/10 p-4 dark:border-primary-400/25 dark:bg-primary-400/10 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-0.5">
+                      <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary-700 dark:text-primary-300">
+                        Try the interactive
+                      </div>
+                      <div className="font-display text-sm font-bold text-gray-900 dark:text-gray-100 sm:text-base">
+                        {interactive.title}
+                      </div>
+                      <p className="text-xs text-gray-700 dark:text-gray-300">
+                        {interactive.description}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/interactives/${interactive.slug}`}
+                      className="inline-flex min-h-[42px] shrink-0 touch-manipulation items-center justify-center gap-1 rounded-lg bg-primary-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-600 dark:bg-primary-400 dark:text-gray-950 dark:hover:bg-primary-300 sm:min-h-0"
+                    >
+                      <span>Open interactive</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </Link>
+                  </div>
+                )}
                 <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-300">
                     Thanks for reading! Spotted an edge case or want to chat systems?{' '}

@@ -113,6 +113,11 @@ When a browser detects a complex cross-origin request, it first sends a prefligh
 
 The server responds saying whether the request is allowed. **Only then does the browser send the real request.**
 
+<Callout type="tip" title="Try the CORS Preflight Explorer">
+  Toggle Origins, methods, custom headers, and server response headers—including the wildcard +
+  credentials trap—in the [CORS Preflight Explorer](/interactives/cors-preflight).
+</Callout>
+
 ```mermaid:CORS Preflight Sequence
 sequenceDiagram
     participant Browser

@@ -22,11 +22,12 @@ Package manager is **Yarn 3.6.1** (Berry, node-modules linker).
 
 - **`app/`** — Next.js App Router pages. No `pages/` directory.
 - **`data/blog/*.mdx`** — Blog posts processed by Velite into typed TypeScript objects in `.velite/` at build time.
-- **`data/siteMetadata.js`** — Central site config (URL, analytics via Umami, search via kbar).
+- **`data/siteMetadata.js`** — Central site config (URL, search via kbar).
+- **`data/interactives.ts`** — Registry mapping `/interactives/[slug]` visual explainers to their companion blog posts.
 - **`velite.config.ts`** — Defines `posts` and `authors` collections, remark/rehype plugin pipeline (GFM, code titles, KaTeX, Prism, multi-image JSX), and generates `app/tag-data.json`, `app/related-data.json`, and `public/search.json`.
 - **`lib/content.ts` & `lib/related.ts`** — Post sorting, `coreContent` / `allCoreContent`, date formatting, and the inverted-index article relation graph builder.
-- **`layouts/`** — Blog post layout templates (`PostLayout`, `PostSimple`, `PostBanner`, `ListLayoutWithTags`, `AuthorLayout`).
-- **`components/`** — Reusable React components (`Header`, `Footer`, `MDXContent`, `MDXComponents`, `SearchProvider`, `Mermaid`, `CodeBlock`, `Lightbox`, etc.).
+- **`layouts/`** — Blog post and list layout templates (`PostLayout`, `ListLayoutWithTags`, `AuthorLayout`).
+- **`components/`** — Reusable React components (`Header`, `Footer`, `MDXContent`, `MDXComponents`, `SearchProvider`, `Mermaid`, `CodeBlock`, `Lightbox`, `interactives/`).
 - **`scripts/rss.mjs`** — Generates RSS feeds (main + per-tag) during post-build from `.velite/posts.json`.
 
 ## Path Aliases (tsconfig)
@@ -41,8 +42,8 @@ Package manager is **Yarn 3.6.1** (Berry, node-modules linker).
 
 ## Adding a Blog Post
 
-Create a new `.mdx` file in `data/blog/`. Frontmatter fields: `title`, `date`, `tags`, `draft`, `summary`, `layout` (defaults to `PostLayout`). Set `layout: PostSimple` or `layout: PostBanner` for alternate layouts. The `images` field takes an array of paths relative to `public/static/images/`.
+Create a new `.mdx` file in `data/blog/`. Frontmatter fields: `title`, `date`, `tags`, `draft`, `summary`. The `images` field takes an array of paths relative to `public/static/images/`.
 
 ## Content Security Policy
 
-`next.config.js` defines strict CSP headers. When adding new external resources, update the CSP directives there. Currently allows Umami analytics domain.
+`next.config.js` defines strict CSP headers (`connect-src` allows Vercel Analytics endpoints, `unsafe-eval` is restricted to dev). When adding new external resources, update the CSP directives there.

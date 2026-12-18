@@ -44,6 +44,11 @@ Compilers, package managers, `git`, header files, TypeScript compilers, and test
 - **For Go:** Compile the binary in `golang:1.27-*`, then copy _only_ the single binary into `scratch`, Distroless, or a Docker Hardened Image (`dhi.io`).
 - **For Node.js:** Install dev dependencies and compile TypeScript/bundles in a build stage, install production dependencies in an isolated stage (or bundle into a single JS file), and copy only the runtime artifacts into the final stage.
 
+<Callout type="tip" title="Try the Docker Multi-Stage Layer Visualizer">
+  See how much weight gets dropped between `node:22`, `slim`, `distroless`, and Go `scratch` in the
+  [Docker Multi-Stage Layer Visualizer](/interactives/docker-multi-stage).
+</Callout>
+
 ---
 
 ### 2. Pick the Smallest Safe Runtime Base Image

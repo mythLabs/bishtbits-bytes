@@ -1,10 +1,10 @@
 import { slug } from 'github-slugger'
 import Image from '@/components/Image'
 import Link from '@/components/Link'
-import SimulatorBadge from '@/components/simulators/SimulatorBadge'
+import InteractiveBadge from '@/components/interactives/InteractiveBadge'
 import Tag, { formatTag } from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
-import { getSimulatorForPost } from '@/data/simulators'
+import { INTERACTIVES, getInteractiveForPost } from '@/data/interactives'
 import { formatDate, hasUpdatedDate } from '@/lib/content'
 
 function getTopTopics(posts: Array<{ tags?: string[] }>, limit = 7) {
@@ -30,9 +30,10 @@ function getTopTopics(posts: Array<{ tags?: string[] }>, limit = 7) {
 
 export default function Home({ posts }) {
   const [featuredPost, ...otherPosts] = posts
-  const featuredSimulator = featuredPost ? getSimulatorForPost(featuredPost.slug) : undefined
+  const featuredInteractive = featuredPost ? getInteractiveForPost(featuredPost.slug) : undefined
   const recentPosts = otherPosts.slice(0, 6)
   const topicLinks = getTopTopics(posts, 7)
+  const featuredInteractives = INTERACTIVES.slice(0, 4)
 
   return (
     <>
@@ -147,7 +148,7 @@ export default function Home({ posts }) {
                 {featuredPost.tags?.map((tag) => (
                   <Tag key={tag} text={tag} />
                 ))}
-                {featuredSimulator && <SimulatorBadge simulator={featuredSimulator} />}
+                {featuredInteractive && <InteractiveBadge interactive={featuredInteractive} />}
               </div>
               <p className="prose max-w-none text-gray-600 dark:text-gray-300">
                 {featuredPost.summary}
@@ -171,7 +172,7 @@ export default function Home({ posts }) {
               {recentPosts.map((post) => {
                 const { slug, date, lastmod, title, summary, tags, readingTime } = post
                 const isUpdated = hasUpdatedDate(date, lastmod)
-                const simulator = getSimulatorForPost(slug)
+                const interactive = getInteractiveForPost(slug)
                 return (
                   <li key={slug} className="py-2">
                     <article className="group relative -mx-3 rounded-xl px-3 py-4 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-4 sm:px-4">
@@ -207,7 +208,7 @@ export default function Home({ posts }) {
                               {tags?.map((tag) => (
                                 <Tag key={tag} text={tag} />
                               ))}
-                              {simulator && <SimulatorBadge simulator={simulator} />}
+                              {interactive && <InteractiveBadge interactive={interactive} />}
                             </div>
                           </div>
                           <p className="prose max-w-none text-gray-600 dark:text-gray-400">
@@ -229,6 +230,50 @@ export default function Home({ posts }) {
                 )
               })}
             </ul>
+          </section>
+        )}
+        {featuredInteractives.length > 0 && (
+          <section className="mt-8 border-t border-gray-200 pt-8 dark:border-gray-800">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <div className="space-y-1">
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-600 dark:text-gray-400">
+                  Interactives
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-gray-300">
+                  Hands-on visual playgrounds to build intuition before diving into the code.
+                </p>
+              </div>
+              <Link
+                href="/interactives"
+                className="group inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300 sm:min-h-0"
+              >
+                <span>View all ({INTERACTIVES.length})</span>
+                <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+                  &rarr;
+                </span>
+              </Link>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {featuredInteractives.map((item) => (
+                <Link
+                  key={item.slug}
+                  href={`/interactives/${item.slug}`}
+                  className="group flex min-w-0 flex-col justify-between rounded-xl border border-gray-200 bg-[#f6f3ec]/60 p-4 transition hover:border-primary-500/45 hover:bg-[#f6f3ec] dark:border-gray-800 dark:bg-gray-900/50 dark:hover:border-primary-400/45 dark:hover:bg-gray-900"
+                >
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[11px] font-medium text-primary-600 dark:text-primary-400">
+                      {item.category}
+                    </div>
+                    <div className="font-display text-base font-bold leading-snug text-gray-900 group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400">
+                      {item.title}
+                    </div>
+                    <p className="line-clamp-2 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+                      {item.description}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </section>
         )}
       </div>

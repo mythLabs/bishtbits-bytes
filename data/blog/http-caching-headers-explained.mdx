@@ -31,6 +31,11 @@ Before looking at headers, it helps to separate the two places a response can be
 
 Many caching bugs happen when a header intended for a user's browser accidentally gets applied to a shared CDN, or vice versa. Several HTTP headers exist specifically to separate the two.
 
+<Callout type="tip" title="Try the HTTP Cache & CDN Pipeline">
+  Step through Browser → CDN Edge → Origin with live TTL bars and `304 Not Modified` checks in the
+  [HTTP Cache & CDN Pipeline](/interactives/http-caching).
+</Callout>
+
 ---
 
 ## The Caching Decision Flow

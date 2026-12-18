@@ -20,7 +20,7 @@ import {
 import { formatDate } from '@/lib/content'
 import { loadSearchIndex } from '@/lib/search-client'
 import { formatTag } from '@/components/Tag'
-import { SIMULATORS } from '@/data/simulators'
+import { INTERACTIVES } from '@/data/interactives'
 import siteMetadata from '@/data/siteMetadata'
 import tagData from 'app/tag-data.json'
 
@@ -237,13 +237,13 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
             },
           ]
         : []),
-      ...SIMULATORS.map((sim) => ({
-        id: `interactive:${sim.slug}`,
-        name: sim.title,
-        keywords: `interactives interactive ${sim.category} ${sim.description} ${sim.highlights.join(' ')}`,
+      ...INTERACTIVES.map((item) => ({
+        id: `interactive:${item.slug}`,
+        name: item.title,
+        keywords: `interactives interactive ${item.category} ${item.description} ${item.highlights.join(' ')}`,
         section: 'Interactives',
-        subtitle: sim.category,
-        perform: () => router.push(`/interactives/${sim.slug}`),
+        subtitle: item.category,
+        perform: () => router.push(`/interactives/${item.slug}`),
       })),
       ...topicActions,
     ]

@@ -6,6 +6,23 @@ export default function Footer() {
   return (
     <footer className="site-footer pb-14 sm:pb-0 print:hidden">
       <div className="mb-8 mt-16 flex flex-col items-center">
+        <nav
+          aria-label="Footer navigation"
+          className="mb-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-gray-600 dark:text-gray-400"
+        >
+          <Link href="/blog" className="hover:text-primary-500 dark:hover:text-primary-400">
+            Blog
+          </Link>
+          <Link href="/interactives" className="hover:text-primary-500 dark:hover:text-primary-400">
+            Interactives
+          </Link>
+          <Link href="/tags" className="hover:text-primary-500 dark:hover:text-primary-400">
+            Tags
+          </Link>
+          <Link href="/about" className="hover:text-primary-500 dark:hover:text-primary-400">
+            About
+          </Link>
+        </nav>
         <div className="mb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
           <SocialIcon kind="mail" href={`mailto:${siteMetadata.email}`} size={6} />
           <SocialIcon kind="github" href={siteMetadata.github} size={6} />
