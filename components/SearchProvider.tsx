@@ -20,6 +20,7 @@ import {
 import { formatDate } from '@/lib/content'
 import { loadSearchIndex } from '@/lib/search-client'
 import { formatTag } from '@/components/Tag'
+import { SIMULATORS } from '@/data/simulators'
 import siteMetadata from '@/data/siteMetadata'
 import tagData from 'app/tag-data.json'
 
@@ -157,6 +158,14 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         perform: () => router.push('/blog'),
       },
       {
+        id: 'nav:interactives',
+        name: 'Interactives',
+        keywords: 'interactives interactive playground lab visualizers checkers',
+        section: 'Navigation',
+        shortcut: ['g', 'i'],
+        perform: () => router.push('/interactives'),
+      },
+      {
         id: 'nav:tags',
         name: 'Tags',
         keywords: 'tags topics categories',
@@ -217,13 +226,65 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         section: 'Preferences',
         perform: () => setTheme(isDark ? 'light' : 'dark'),
       },
+      ...(theme !== 'system'
+        ? [
+            {
+              id: 'action:theme-system',
+              name: 'Use system theme',
+              keywords: 'theme system auto default appearance',
+              section: 'Preferences',
+              perform: () => setTheme('system'),
+            },
+          ]
+        : []),
+      ...SIMULATORS.map((sim) => ({
+        id: `interactive:${sim.slug}`,
+        name: sim.title,
+        keywords: `interactives interactive ${sim.category} ${sim.description} ${sim.highlights.join(' ')}`,
+        section: 'Interactives',
+        subtitle: sim.category,
+        perform: () => router.push(`/interactives/${sim.slug}`),
+      })),
       ...topicActions,
     ]
-  }, [isArticlePage, isDark, router, setTheme])
+  }, [isArticlePage, isDark, router, setTheme, theme])
 
   const allActions = useMemo(() => [...postActions, ...baseActions], [postActions, baseActions])
 
   useRegisterActions(allActions, [allActions])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key !== '/' ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.defaultPrevented ||
+        isOpen
+      ) {
+        return
+      }
+      const activeEl = document.activeElement as HTMLElement | null
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT' ||
+          activeEl.isContentEditable)
+      ) {
+        return
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]:not([aria-hidden="true"])')) {
+        return
+      }
+      event.preventDefault()
+      query.toggle()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isOpen, query])
 
   useEffect(() => {
     if (!isOpen || hasLoaded || !searchDocumentsPath) return

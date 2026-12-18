@@ -6,7 +6,9 @@ import TOCInline from '@/components/TOCInline'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
 import Tag, { formatTag } from '@/components/Tag'
+import SimulatorBadge from '@/components/simulators/SimulatorBadge'
 import siteMetadata from '@/data/siteMetadata'
+import { getSimulatorForPost } from '@/data/simulators'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 import ReadingProgress from '@/components/ReadingProgress'
 import TableOfContents, { TocItem } from '@/components/TableOfContents'
@@ -38,6 +40,7 @@ export default function PostLayout({ content, next, prev, related, children }: L
   const basePath = path.split('/')[0]
   const tocItems: TocItem[] = Array.isArray(toc) ? (toc as unknown as TocItem[]) : []
   const showLastMod = hasUpdatedDate(date, lastmod)
+  const simulator = getSimulatorForPost(path)
 
   return (
     <>
@@ -75,6 +78,7 @@ export default function PostLayout({ content, next, prev, related, children }: L
                 <PageTitle>{title}</PageTitle>
               </div>
               <ReaderControls />
+              {simulator && <SimulatorBadge simulator={simulator} variant="header" />}
             </div>
           </header>
           <div className="reader-grid divide-y divide-gray-200 pb-8 dark:divide-gray-700 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0">

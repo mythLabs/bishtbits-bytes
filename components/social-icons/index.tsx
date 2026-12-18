@@ -1,10 +1,8 @@
-import { Mail, Github, Facebook, Youtube, Linkedin, Twitter } from './icons'
+import { Mail, Github, Linkedin, Twitter } from './icons'
 
 const components = {
   mail: Mail,
   github: Github,
-  facebook: Facebook,
-  youtube: Youtube,
   linkedin: Linkedin,
   twitter: Twitter,
 }

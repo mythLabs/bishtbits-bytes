@@ -225,7 +225,6 @@ const posts = defineCollection({
       summary: s.string().optional(),
       images: s.union([s.string(), s.array(s.string())]).optional(),
       authors: s.array(s.string()).optional(),
-      layout: s.string().optional(),
       canonicalUrl: s.string().optional(),
       body: s.mdx(),
       tocTree: s.toc(),
@@ -278,7 +277,6 @@ const authors = defineCollection({
       twitter: s.string().optional(),
       linkedin: s.string().optional(),
       github: s.string().optional(),
-      layout: s.string().optional(),
       body: s.mdx(),
       rawPath: s.path(),
     })

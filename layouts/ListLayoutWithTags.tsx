@@ -13,10 +13,12 @@ import {
 import { SearchIndexEntry, loadSearchIndex } from '@/lib/search-client'
 import { useHorizontalOverflow } from '@/lib/useHorizontalOverflow'
 import Link from '@/components/Link'
+import SimulatorBadge from '@/components/simulators/SimulatorBadge'
 import Tag, { formatTag } from '@/components/Tag'
 import Pagination, { PaginationProps } from '@/components/Pagination'
 import WritingTimelineChart, { YearStat } from '@/components/WritingTimelineChart'
 import siteMetadata from '@/data/siteMetadata'
+import { getSimulatorForPost } from '@/data/simulators'
 import tagData from 'app/tag-data.json'
 
 interface ListLayoutProps {
@@ -156,6 +158,7 @@ export default function ListLayoutWithTags({
   const renderPostCardContent = (post: SearchIndexEntry, compactDate: boolean) => {
     const { path, date, lastmod, title: postTitle, summary, tags, readingTime } = post
     const isUpdated = hasUpdatedDate(date, lastmod)
+    const simulator = getSimulatorForPost(path)
     const TitleTag = compactDate ? 'h3' : 'h2'
     return (
       <article className="group relative -mx-2 flex flex-col space-y-2 rounded-xl px-2 py-2.5 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-3 sm:px-3 xl:space-y-0">
@@ -193,10 +196,11 @@ export default function ListLayoutWithTags({
                 {postTitle}
               </Link>
             </TitleTag>
-            <div className="relative z-10 flex flex-wrap gap-2">
+            <div className="relative z-10 flex flex-wrap items-center gap-2">
               {tags?.map((tag) => (
                 <Tag key={tag} text={tag} />
               ))}
+              {simulator && <SimulatorBadge simulator={simulator} />}
             </div>
           </div>
           <div className="prose max-w-none text-gray-600 dark:text-gray-400">{summary}</div>

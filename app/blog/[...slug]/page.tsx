@@ -8,20 +8,11 @@ import type { RelatedGraph, RelatedPostSummary } from '@/lib/related'
 import relatedData from 'app/related-data.json'
 import { posts as allPosts, authors as allAuthors } from '#site/content'
 import type { Author, Post } from '#site/content'
-import PostSimple from '@/layouts/PostSimple'
 import PostLayout from '@/layouts/PostLayout'
-import PostBanner from '@/layouts/PostBanner'
 import { Metadata } from 'next'
 import siteMetadata from '@/data/siteMetadata'
 import { notFound } from 'next/navigation'
 import { DEFAULT_RSS_ALTERNATES, serializeJsonLd } from 'app/seo'
-
-const defaultLayout = 'PostLayout'
-const layouts = {
-  PostSimple,
-  PostLayout,
-  PostBanner,
-}
 
 const sortedCoreContents = allCoreContent(sortPosts(allPosts))
 const postIndexBySlug = new Map(sortedCoreContents.map((item, idx) => [item.slug, idx]))
@@ -214,11 +205,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
     ],
   }
 
-  const resolvedLayoutName =
-    post.layout && post.layout in layouts ? (post.layout as keyof typeof layouts) : defaultLayout
-  const MinimalLayout = resolvedLayoutName === 'PostSimple' ? PostSimple : PostBanner
   const mdxContent = <MDXContent code={post.body} components={components} toc={post.toc} />
-
   const hasMath = /className:"[^"]*\bkatex\b/.test(post.body)
 
   return (
@@ -228,15 +215,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd([jsonLd, breadcrumbJsonLd]) }}
       />
-      {resolvedLayoutName === 'PostLayout' ? (
-        <PostLayout content={mainContent} next={next} prev={prev} related={related}>
-          {mdxContent}
-        </PostLayout>
-      ) : (
-        <MinimalLayout content={mainContent} next={next} prev={prev}>
-          {mdxContent}
-        </MinimalLayout>
-      )}
+      <PostLayout content={mainContent} next={next} prev={prev} related={related}>
+        {mdxContent}
+      </PostLayout>
     </>
   )
 }

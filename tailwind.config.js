@@ -6,7 +6,6 @@ const colors = require('tailwindcss/colors')
 module.exports = {
   content: [
     './app/**/*.{js,ts,jsx,tsx}',
-    './pages/**/*.{js,ts,jsx,tsx}',
     './components/**/*.{js,ts,jsx,tsx}',
     './layouts/**/*.{js,ts,jsx,tsx}',
     './data/**/*.mdx',
@@ -27,10 +26,16 @@ module.exports = {
       },
       colors: {
         primary: {
+          50: '#fdf7ee',
+          100: '#faecd7',
+          200: '#f5d6ae',
           300: '#efc084',
           400: '#de9b52',
           500: '#9a4d17',
           600: '#7c3c10',
+          700: '#632f0d',
+          800: '#4d240b',
+          900: '#381a08',
         },
         gray: colors.stone,
       },

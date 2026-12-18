@@ -2,16 +2,21 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 })
 
+const isDev = process.env.NODE_ENV === 'development'
+
 // You might need to insert additional domains in script-src if you are using external services
 const ContentSecurityPolicy = `
   default-src 'self';
-  script-src 'self' 'unsafe-eval' 'unsafe-inline' va.vercel-scripts.com;
+  script-src 'self' ${isDev ? "'unsafe-eval' " : ''}'unsafe-inline' va.vercel-scripts.com;
   style-src 'self' 'unsafe-inline';
   img-src * blob: data:;
   media-src 'self';
-  connect-src *;
+  connect-src 'self' https://vitals.vercel-insights.com https://va.vercel-scripts.com;
   font-src 'self';
+  object-src 'none';
+  base-uri 'self';
   frame-src 'none';
+  frame-ancestors 'none';
 `
 
 const securityHeaders = [

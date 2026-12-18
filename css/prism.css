@@ -7,7 +7,7 @@
 
 /* Code title styles */
 .remark-code-title {
-  @apply mt-6 flex items-center gap-2 rounded-t-lg border border-b-0 border-gray-800 bg-gray-900 px-4 py-2 font-mono text-xs font-semibold tracking-wide text-gray-300;
+  @apply mt-6 flex items-center gap-2 rounded-t-lg border border-b-0 border-stone-800 bg-gray-900/90 px-4 py-2 font-mono text-xs font-semibold tracking-wide text-gray-200;
 }
 
 .remark-code-title::before {
@@ -16,7 +16,7 @@
 }
 
 .remark-code-title + div > pre {
-  @apply !mt-0 !rounded-t-none border-t border-gray-800;
+  @apply !mt-0 !rounded-t-none border-t border-stone-800;
 }
 
 /* Code block styles */
@@ -42,7 +42,7 @@ code {
 }
 
 .highlight-line {
-  @apply -mx-4 border-l-4 border-primary-500 bg-gray-700 bg-opacity-50;
+  @apply -mx-4 border-l-4 border-primary-400 bg-primary-400/15;
 }
 
 .line-number::before {

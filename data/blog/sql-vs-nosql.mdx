@@ -125,7 +125,11 @@ Below are **30 real-world production use cases** across SQL and the four NoSQL f
 - **Wide-Column (`Apache Cassandra`, `ScyllaDB`, `Bigtable`):** Groups rows by a `partition_key` and keeps them sorted on disk by a `clustering_key`. Built to absorb massive write streams and scan time-ordered histories fast.
 - **Graph (`Neo4j`, `Amazon Neptune`, `Spanner Graph`):** Stores entities (nodes) with direct pointers to connected entities (edges). Built to hop across 3, 4, or 6+ relationships in milliseconds without slow repeated SQL self-joins.
 
-<DatabasePicker />
+<Callout type="tip" title="Try the SQL vs. NoSQL Query Racer">
+  Want to see how SQL and NoSQL actually execute queries step by step? Open the [SQL vs. NoSQL Query
+  Racer](/interactives/database-picker) in Interactives to compare bank transfers, 4-hop fraud
+  rings, 100k RPS sessions, and IoT write streams.
+</Callout>
 
 <Callout type="note" title="Default to PostgreSQL First">
   Don't launch four databases on day one. Every extra database adds backup, security, and

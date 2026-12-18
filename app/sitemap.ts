@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { slug } from 'github-slugger'
 import { posts as allPosts } from '#site/content'
+import { SIMULATORS } from '@/data/simulators'
 import siteMetadata from '@/data/siteMetadata'
 
 const MIN_POSTS_FOR_INDEXED_TAG = 2
@@ -58,6 +59,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/interactives`,
+      lastModified: fallbackDate,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    ...SIMULATORS.map((sim) => ({
+      url: `${siteUrl}/interactives/${sim.slug}`,
+      lastModified: fallbackDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
     {
       url: `${siteUrl}/tags`,
       lastModified: fallbackDate,

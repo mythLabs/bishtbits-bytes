@@ -88,7 +88,7 @@ const ScrollTopAndComment = ({ tocItems }: ScrollTopAndCommentProps) => {
   return (
     <>
       <div
-        className={`focus-floating-pill fixed bottom-6 right-6 z-30 flex-col items-end gap-2.5 sm:bottom-8 sm:right-8 print:hidden ${
+        className={`focus-floating-pill fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 z-30 flex-col items-end gap-2.5 sm:bottom-8 sm:right-8 print:hidden ${
           show ? 'flex' : 'hidden'
         }`}
       >
@@ -172,7 +172,7 @@ const ScrollTopAndComment = ({ tocItems }: ScrollTopAndCommentProps) => {
                 </button>
               </div>
               <div
-                className="max-h-[calc(75vh-3.75rem)] overflow-y-auto px-5 py-4"
+                className="max-h-[calc(75vh-3.75rem)] overflow-y-auto px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
                 onClick={(e) => {
                   if ((e.target as HTMLElement).closest('a')) {
                     setTocOpen(false)

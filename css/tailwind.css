@@ -4,11 +4,23 @@
 
 @layer base {
   html {
+    color-scheme: light;
     accent-color: #9a4d17;
   }
 
   html.dark {
+    color-scheme: dark;
     accent-color: #de9b52;
+  }
+
+  ::selection {
+    background-color: rgb(154 77 23 / 0.2);
+    color: #1c1917;
+  }
+
+  html.dark ::selection {
+    background-color: rgb(222 155 82 / 0.25);
+    color: #f5f5f4;
   }
 
   :focus-visible {

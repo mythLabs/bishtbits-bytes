@@ -1,21 +1,38 @@
+import { slug } from 'github-slugger'
 import Image from '@/components/Image'
 import Link from '@/components/Link'
-import Tag from '@/components/Tag'
+import SimulatorBadge from '@/components/simulators/SimulatorBadge'
+import Tag, { formatTag } from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
+import { getSimulatorForPost } from '@/data/simulators'
 import { formatDate, hasUpdatedDate } from '@/lib/content'
 
-const TOPIC_LINKS = [
-  { label: 'Kubernetes', href: '/tags/kubernetes' },
-  { label: 'Docker', href: '/tags/docker' },
-  { label: 'Linux', href: '/tags/linux' },
-  { label: 'Terraform', href: '/tags/terraform' },
-  { label: 'Networking', href: '/tags/networking' },
-  { label: 'System design', href: '/tags/system-design' },
-]
+function getTopTopics(posts: Array<{ tags?: string[] }>, limit = 7) {
+  const counts = new Map<string, number>()
+  for (const post of posts) {
+    const seen = new Set<string>()
+    for (const rawTag of post.tags ?? []) {
+      const normalized = slug(rawTag)
+      if (!normalized || seen.has(normalized)) continue
+      seen.add(normalized)
+      counts.set(normalized, (counts.get(normalized) ?? 0) + 1)
+    }
+  }
+
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1] || formatTag(a[0]).localeCompare(formatTag(b[0])))
+    .slice(0, limit)
+    .map(([tag]) => ({
+      label: formatTag(tag),
+      href: `/tags/${tag}`,
+    }))
+}
 
 export default function Home({ posts }) {
   const [featuredPost, ...otherPosts] = posts
+  const featuredSimulator = featuredPost ? getSimulatorForPost(featuredPost.slug) : undefined
   const recentPosts = otherPosts.slice(0, 6)
+  const topicLinks = getTopTopics(posts, 7)
 
   return (
     <>
@@ -33,11 +50,11 @@ export default function Home({ posts }) {
               </p>
             </div>
             <div className="flex flex-wrap gap-2 pt-5">
-              {TOPIC_LINKS.map((topic) => (
+              {topicLinks.map((topic) => (
                 <Link
                   key={topic.href}
                   href={topic.href}
-                  className="inline-flex min-h-[36px] items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400 sm:min-h-0 sm:px-2.5 sm:py-1"
+                  className="inline-flex min-h-[40px] items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400 sm:min-h-0 sm:px-2.5 sm:py-1"
                 >
                   {topic.label}
                 </Link>
@@ -70,7 +87,7 @@ export default function Home({ posts }) {
               <div className="mt-2 flex items-center gap-2 text-xs font-medium">
                 <Link
                   href="/about"
-                  className="text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300"
+                  className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
                 >
                   About me &rarr;
                 </Link>
@@ -126,10 +143,11 @@ export default function Home({ posts }) {
                   {featuredPost.title}
                 </Link>
               </h2>
-              <div className="relative z-10 flex flex-wrap gap-2">
+              <div className="relative z-10 flex flex-wrap items-center gap-2">
                 {featuredPost.tags?.map((tag) => (
                   <Tag key={tag} text={tag} />
                 ))}
+                {featuredSimulator && <SimulatorBadge simulator={featuredSimulator} />}
               </div>
               <p className="prose max-w-none text-gray-600 dark:text-gray-300">
                 {featuredPost.summary}
@@ -153,6 +171,7 @@ export default function Home({ posts }) {
               {recentPosts.map((post) => {
                 const { slug, date, lastmod, title, summary, tags, readingTime } = post
                 const isUpdated = hasUpdatedDate(date, lastmod)
+                const simulator = getSimulatorForPost(slug)
                 return (
                   <li key={slug} className="py-2">
                     <article className="group relative -mx-3 rounded-xl px-3 py-4 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-4 sm:px-4">
@@ -184,10 +203,11 @@ export default function Home({ posts }) {
                                 {title}
                               </Link>
                             </h3>
-                            <div className="relative z-10 flex flex-wrap gap-2">
+                            <div className="relative z-10 flex flex-wrap items-center gap-2">
                               {tags?.map((tag) => (
                                 <Tag key={tag} text={tag} />
                               ))}
+                              {simulator && <SimulatorBadge simulator={simulator} />}
                             </div>
                           </div>
                           <p className="prose max-w-none text-gray-600 dark:text-gray-400">
@@ -212,8 +232,17 @@ export default function Home({ posts }) {
           </section>
         )}
       </div>
-      {posts.length > 7 && (
-        <div className="flex justify-end pt-4 text-base font-medium leading-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-4 text-base font-medium leading-6">
+        <Link
+          href="/interactives"
+          className="group inline-flex min-h-[44px] items-center gap-1 text-gray-700 hover:text-primary-600 dark:text-gray-300 dark:hover:text-primary-400 sm:min-h-0"
+        >
+          <span>Interactives</span>
+          <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
+            &rarr;
+          </span>
+        </Link>
+        {posts.length > 7 && (
           <Link
             href="/blog"
             className="group inline-flex min-h-[44px] items-center gap-1 text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300 sm:min-h-0"
@@ -223,8 +252,8 @@ export default function Home({ posts }) {
               &rarr;
             </span>
           </Link>
-        </div>
-      )}
+        )}
+      </div>
     </>
   )
 }

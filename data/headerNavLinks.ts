@@ -6,6 +6,7 @@ export interface HeaderNavLink {
 const headerNavLinks: HeaderNavLink[] = [
   { href: '/', title: 'Home' },
   { href: '/blog', title: 'Blog' },
+  { href: '/interactives', title: 'Interactives' },
   { href: '/about', title: 'About' },
 ]
 

@@ -322,7 +322,7 @@ export default function ReaderControls() {
           type="button"
           onClick={onToggleFocusMode}
           aria-label={`Exit focus mode (${readPercent}% read)`}
-          className="focus-floating-pill fixed bottom-6 left-6 z-30 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-gray-200 bg-[#faf9f6]/95 px-3.5 text-xs font-semibold text-gray-700 shadow-sm backdrop-blur transition hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-700 dark:bg-gray-800/95 dark:text-gray-200 dark:hover:border-primary-400/50 dark:hover:text-primary-400 sm:bottom-8 sm:left-8 sm:min-h-9 print:hidden"
+          className="focus-floating-pill fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-4 z-30 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-gray-200 bg-[#faf9f6]/95 px-3 text-xs font-semibold text-gray-700 shadow-sm backdrop-blur transition hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-700 dark:bg-gray-800/95 dark:text-gray-200 dark:hover:border-primary-400/50 dark:hover:text-primary-400 sm:bottom-8 sm:left-8 sm:min-h-9 sm:px-3.5 print:hidden"
         >
           <svg
             aria-hidden="true"

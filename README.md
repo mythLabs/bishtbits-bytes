@@ -10,7 +10,7 @@ Built on the [Tailwind Nextjs Starter Blog](https://github.com/timlrx/tailwind-n
 - **Content:** MDX via [Velite](https://velite.js.org/)
 - **Styling:** Tailwind CSS v3
 - **Search:** kbar (client-side)
-- **Analytics:** Umami
+- **Analytics:** Vercel Analytics & Speed Insights
 - **Deployment:** Vercel
 
 ## Getting Started
@@ -29,13 +29,13 @@ The site will be available at [http://localhost:3000](http://localhost:3000).
 
 ## Commands
 
-| Command | Description |
-|---------|-------------|
-| `yarn dev` | Start development server |
-| `yarn build` | Production build + RSS feed generation |
-| `yarn serve` | Serve production build |
-| `yarn lint` | Lint with ESLint (auto-fix) |
-| `yarn analyze` | Bundle size analysis |
+| Command        | Description                            |
+| -------------- | -------------------------------------- |
+| `yarn dev`     | Start development server               |
+| `yarn build`   | Production build + RSS feed generation |
+| `yarn serve`   | Serve production build                 |
+| `yarn lint`    | Lint with ESLint (auto-fix)            |
+| `yarn analyze` | Bundle size analysis                   |
 
 ## Project Structure
 
@@ -68,15 +68,7 @@ summary: 'A brief description of the post.'
 Your content here...
 ```
 
-**Optional frontmatter fields:** `lastmod`, `images`, `authors`, `layout` (`PostLayout` | `PostSimple` | `PostBanner`), `canonicalUrl`.
-
-## Environment Variables
-
-Create a `.env` file for optional integrations:
-
-```bash
-NEXT_UMAMI_ID=                          # Umami analytics website ID
-```
+**Optional frontmatter fields:** `lastmod`, `images`, `authors`, `canonicalUrl`.
 
 ## License
 
