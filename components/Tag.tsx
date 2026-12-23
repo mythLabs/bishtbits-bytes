@@ -15,6 +15,7 @@ const EXACT_TAG_LABELS: Record<string, string> = {
 }
 
 const ACRONYM_WORDS: Record<string, string> = {
+  ai: 'AI',
   api: 'API',
   avtl: 'AVTL',
   aws: 'AWS',
@@ -26,6 +27,7 @@ const ACRONYM_WORDS: Record<string, string> = {
   eks: 'EKS',
   http: 'HTTP',
   https: 'HTTPS',
+  llm: 'LLM',
   pip: 'pip',
   ssl: 'SSL',
   sso: 'SSO',

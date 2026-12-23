@@ -1,4 +1,24 @@
 {
+  "intro-to-llm-concepts-and-terminology": [
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "system-design"
+      ]
+    },
+    {
+      "slug": "sql-vs-nosql",
+      "sharedTags": [
+        "system-design"
+      ]
+    },
+    {
+      "slug": "distributed-systems-explained",
+      "sharedTags": [
+        "system-design"
+      ]
+    }
+  ],
   "p256-to-p384-cloud-crypto-shift": [
     {
       "slug": "aws-sso-eks-terminal-setup-guide",
@@ -117,17 +137,17 @@
       ]
     },
     {
-      "slug": "layer-4-vs-layer-7-load-balancer",
-      "sharedTags": [
-        "networking",
-        "system-design"
-      ]
-    },
-    {
       "slug": "http-caching-headers-explained",
       "sharedTags": [
         "networking",
         "web"
+      ]
+    },
+    {
+      "slug": "layer-4-vs-layer-7-load-balancer",
+      "sharedTags": [
+        "networking",
+        "system-design"
       ]
     }
   ],
@@ -192,7 +212,7 @@
       ]
     },
     {
-      "slug": "diagram-as-code",
+      "slug": "intro-to-llm-concepts-and-terminology",
       "sharedTags": [
         "system-design"
       ]
@@ -542,13 +562,13 @@
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "create-deploy-utilize-custom-python-package",
       "sharedTags": [
-        "system-design"
+        "python"
       ]
     },
     {
-      "slug": "create-deploy-utilize-custom-python-package",
+      "slug": "subprocesses-in-python",
       "sharedTags": [
         "python"
       ]

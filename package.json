@@ -9,6 +9,7 @@
     "serve": "next start",
     "analyze": "velite && ANALYZE=true next build",
     "generate:brand": "node ./scripts/generate-brand-assets.mjs",
+    "indexnow": "node ./scripts/indexnow.mjs",
     "lint": "eslint --fix app components layouts lib scripts velite.config.ts"
   },
   "dependencies": {

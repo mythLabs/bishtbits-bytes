@@ -158,7 +158,7 @@ export default function PostLayout({ content, next, prev, related, children }: L
                     .
                   </p>
                   <div className="flex shrink-0 items-center gap-3">
-                    <CopyLinkButton />
+                    <CopyLinkButton title={title} url={`${siteMetadata.siteUrl}/${path}`} />
                   </div>
                 </div>
               </div>

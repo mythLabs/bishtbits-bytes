@@ -1,0 +1,265 @@
+---
+title: 'AI Coding Agents & Harnesses Explained: From Tools to AGENTS.md'
+date: '2026-12-26'
+lastmod: '2026-12-26'
+tags: ['ai', 'llm', 'system-design', 'security']
+draft: true
+summary: 'Part 2 of the LLM engineering series—covering agent harnesses, tool calling, MCP, deferred tool loading, context engineering, skills, subagents, AGENTS.md/CLAUDE.md/SKILL.md config files, agent security (the Lethal Trifecta), and trajectory evals.'
+---
+
+## The 30-Second Mental Model
+
+A raw LLM only takes tokens in and predicts tokens out. It cannot read your repo, run `pytest`, open a pull request, or remember what failed three turns ago.
+
+Everything wrapped _around_ the model that makes it stateful, useful, bounded, and safe is the **agent harness**:
+
+**`Agent = Model + Harness`**
+
+```mermaid:Inside a Modern Coding Agent Harness
+flowchart LR
+    A["Task"] --> B["Context & Config Files"]
+    B --> C["LLM (w/ Prefix Cache)"]
+    C -->|"Tool call"| D["Hooks, Permissions & Sandbox"]
+    D --> E["Tool / MCP / Subagent"]
+    E -->|"Truncate / Compact"| B
+    C -->|"Done"| F["Output + Traces"]
+```
+
+This is **Part 2** of the series—focused on the **agent and harness layer**. New to tokens, KV/prompt caching, RAG, reasoning effort, or serving metrics? Start with **Part 1**: [LLM Concepts & Terminology](/blog/intro-to-llm-concepts-and-terminology).
+
+---
+
+## 1. Workflow vs. Agent (And Why the Harness Matters)
+
+- **Workflow:** Your code owns the control flow (`Step A -> Step B -> Step C`) and calls an LLM at specific nodes. Predictable, cheap, easy to test.
+- **Agent:** The LLM owns the **loop**—it plans a step, calls a tool, inspects the output, decides whether to retry or move on, and stops when finished (or hits a budget limit).
+
+Two coding tools running the **exact same frontier model** can feel worlds apart because of their harness:
+
+| Basic API Wrapper                 | Production Coding Agent Harness                                  |
+| --------------------------------- | ---------------------------------------------------------------- |
+| Sends raw message array to API    | Assembles rules, skills, diffs & compacted history per turn      |
+| Dumps all 40 tool schemas upfront | Uses **deferred tool loading** to keep input tokens & cache lean |
+| Lets model guess on errors        | Validates args, retries with backoff, truncates huge stdout      |
+| Unbounded loop / loses state      | Enforces turn/cost budgets, checkpoints state for clean resume   |
+| Trusts `"Looks fixed!"` as done   | Runs linters/tests/compilers and feeds failures back to repair   |
+| No visibility past final message  | Records full **trace/trajectory** (tokens, latency, tool calls)  |
+
+---
+
+## 2. Message Roles, Tool Calling & MCP
+
+### Message Roles
+
+Modern APIs structure every turn into explicit roles:
+
+- **`system` / `developer`:** High-priority harness/app instructions and tool policies.
+- **`user`:** The human request.
+- **`assistant`:** Model text, internal thinking blocks, and requested tool calls.
+- **`tool`:** Structured execution output returned back to the model by your harness.
+
+### Tool / Function Calling
+
+An LLM never executes code directly. You hand it JSON schemas of available functions; the model emits structured arguments, **your harness** validates and runs the action, and feeds the result back as a `tool` message:
+
+```json:Single tool-call round trip
+[
+  { "role": "user", "content": "Is pod api-7f8d healthy?" },
+  { "role": "assistant", "tool_calls": [{ "name": "get_pod_status", "args": { "pod": "api-7f8d" } }] },
+  { "role": "tool", "name": "get_pod_status", "content": "{\"phase\":\"CrashLoopBackOff\",\"restarts\":14}" },
+  { "role": "assistant", "content": "Pod api-7f8d is in CrashLoopBackOff with 14 restarts." }
+]
+```
+
+> Troubleshooting pod failures or traffic routing behind a service? See [Kubernetes Networking Concepts](/blog/kubernetes-networking-concepts).
+
+### MCP, CLI-First, Code-as-Action & A2A
+
+- **MCP (Model Context Protocol):** The open standard ("USB-C for AI tools") letting external integrations—GitHub, Postgres, Jira, Slack, cloud APIs—ship **one MCP server** exposing tools, resources, and prompts that any compatible client speaks natively.
+- **Deferred tool loading (tool search):** Passing 40+ MCP tool schemas upfront wastes thousands of input tokens on _every_ turn and degrades tool-selection accuracy. Modern harnesses mount only a lightweight tool index and load full schemas on demand when the agent searches for one.
+- **CLI-First vs. MCP:** When a mature CLI already exists (`gh`, `kubectl`, `aws`, `jq`, `ripgrep`), calling it directly often beats wrapping it in an MCP server—zero schema overhead, composable via pipes, and deeply represented in training data. Reach for **MCP** when you need OAuth/remote access, typed resources, or custom internal systems.
+- **Code-as-Action (Programmatic Tool Calling):** Instead of bouncing through the LLM for 15 separate tool round-trips (flooding context with raw payloads), the agent writes a small script inside a sandbox that calls multiple APIs/MCP tools, filters or aggregates results in code, and returns _only_ the compact summary to context.
+- **A2A (Agent2Agent Protocol):** While **MCP** connects an agent to **tools and data**, **A2A** is the complementary standard for **agent-to-agent** delegation across separate services, teams, or vendors.
+
+### Agentic Search vs. Vector DBs for Code
+
+For static knowledge bases (PDFs, runbooks, support docs), **hybrid RAG** with a vector DB shines. For **coding agents**, direct **agentic search** (`ripgrep`, glob, AST/LSP lookups, file-slice reads) often beats stale vector indexes—because code is exact, symbol-linked, and changes every second.
+
+---
+
+## 3. Context Engineering, Compaction & Memory
+
+Even with a `1M` advertised context window, **context rot** degrades model accuracy as stale tool outputs, failed patches, and irrelevant logs accumulate. That made **context engineering** a core discipline:
+
+- **Context editing / pruning:** Stripping noisy or superseded tool outputs (like a 3,000-line passing test log) before subsequent turns.
+- **Compaction:** Auto-summarizing older turns into a crisp state block (decisions made, files edited, failing checks) when approaching context thresholds—freeing room without dropping critical facts.
+- **Short-term vs. long-term memory:** Short-term = tokens inside the active window; long-term = durable notes, preferences, or project facts persisted on disk/DB and retrieved across sessions.
+
+> **Prompt vs. Context vs. Harness engineering:**
+>
+> - **Prompt engineering** writes clear instructions.
+> - **Context engineering** curates the exact tokens entering every turn.
+> - **Harness engineering** builds the runtime, tools, sandbox, verification loop, permissions, and tracing around the model.
+
+---
+
+## 4. Skills, Subagents, Teams & Orchestration Patterns
+
+- **Skills (`SKILL.md`):** Reusable, packaged task playbooks (plus optional helper scripts) loaded **lazily** only when a task matches—keeping base system context lean and prefix-cache friendly.
+- **Plugins:** Installable bundles packaging related **skills**, **MCP server configs**, **hooks**, **subagents**, and rules into one shareable unit across repos or teams.
+- **Subagents:** Delegated child agents launched with **isolated context windows** and focused roles/tools (e.g., codebase explorer, test runner, security reviewer). They absorb messy multi-step searches and return only concise summaries to the parent agent.
+- **Parallel Agent Teams & Git Worktree Fan-Out:** Going beyond one helper—a coordinator spins up multiple peer workers editing separate **git worktrees** concurrently (e.g., frontend, backend, tests), tracks shared tasks, and merges/verifies once each branch finishes.
+- **Generator–Verifier (Adversarial Review):** Separating _building_ from _reviewing_: a second agent with a **fresh context window** audits the diff, checks invariants, and tries to break edge cases rather than letting the author agent grade its own work.
+- **Fresh-Context Outer Loops ("Ralph" / Disk-State Loops):** For huge migrations or refactors, restarting the agent in an outer shell loop with a **clean context window every iteration**—persisting progress in git history, a task file, and failing test output on disk—beats compaction inside one marathon thread.
+- **Async / Background Agents:** Long-running agent jobs dispatched in isolated workspaces or branches that run tests, fix failures, and notify you or open a PR—without blocking your interactive session.
+- **Headless CI & Scheduled Automations:** Triggering coding agents automatically from **webhooks, cron schedules, failing CI jobs, or error alerts** (PR review, flaky-test triage, dependency bumps, doc sync)—not just interactive terminal or IDE sessions.
+- **Computer Use / Browser Use:** Agents driving GUIs or live browsers via screenshots, DOM trees, and click/type actions when no clean API or CLI exists.
+- **Plan Mode (Read-Only Exploration):** Running investigation and call-graph tracing first with writes disabled, letting a human approve a risk-ranked plan before edits begin.
+
+---
+
+## 5. Common Agent Context & Config Files
+
+Modern coding agents replace repetitive chat instructions with small, version-controlled files that load in **layers**: `global user config -> repo root -> nested subdirectory`.
+
+- **System prompt / `SYSTEM.md`** (_always, highest priority_): Base runtime rules defining persona, boundaries, tool policy, and output behavior.
+- **`AGENTS.md`** (_always, per repo/dir_): Open cross-tool convention file read by many coding agents (build/test commands, style rules, repo map, gotchas).
+- **`CLAUDE.md` / `GEMINI.md`** (_always, tool-specific_): Same role as `AGENTS.md` for Claude Code / Gemini CLI & Antigravity—often paired with untracked `*.local.md` personal overrides.
+- **`SKILL.md`** (`skills/<name>/SKILL.md`, _lazy-loaded_): On-demand multi-step playbooks and scripts (YAML frontmatter + Markdown instructions) pulled into context only when relevant.
+- **`.cursor/rules/*.mdc` / `.github/copilot-instructions.md`** (_always or glob-scoped_): Editor-specific rules—for example, rules that activate only on `**/*.tf` or `app/api/**`.
+- **`.mcp.json` / `mcp.json`** (_at harness startup_): MCP server registry declaring commands, URLs, transports, and environment-variable references.
+- **`settings.json` / hooks config** (_enforced by runtime_): Allow/deny tool permissions, sandbox boundaries, and deterministic pre/post tool hooks (e.g., auto-run formatter after edits, block `rm -rf` or prod writes).
+
+<Callout type="tip" title="Keep root instruction files lean">
+  Always-loaded files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) consume input tokens on **every single
+  turn**—and bloated 1,500-line wikis lower adherence. Keep root files crisp and high-signal, push
+  subsystem rules into nested folders, move rare workflows into **`SKILL.md`**, and enforce hard
+  security boundaries in **`settings.json`/hooks**—never prose alone.
+</Callout>
+
+Minimal examples of what these files look like in practice:
+
+```markdown:AGENTS.md
+## Commands
+- Test: `yarn test` | Lint: `yarn lint` | Build: `yarn build`
+
+## Conventions
+- TypeScript strict mode, single quotes, no semicolons.
+- Never edit generated files under `.velite/` or `dist/`.
+- Ask before running destructive DB or infra commands.
+```
+
+```markdown:skills/db-migration/SKILL.md
+---
+name: db-migration
+description: Safe expand-and-contract workflow for Postgres schema changes.
+---
+
+1. Add new nullable column or table first (never rename/drop in one deploy).
+2. Backfill in batches; verify row counts before switching reads/writes.
+3. Ship rollback SQL alongside the migration and run tests before finishing.
+```
+
+```json:.mcp.json
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+---
+
+## 6. Resilience, Verification & Observability
+
+A reliable harness treats model outputs as **untrusted drafts** until verified:
+
+- **Spec-Driven Development (SDD) & Test-First Agents:** Writing explicit specs/acceptance criteria—or **failing tests first**—before implementation begins, keeping agent edits tightly scoped and objectively verifiable.
+- **Deterministic Verification Loops:** Automatically running unit tests, typechecks (`tsc --noEmit`), linters, `terraform validate`, or schema validators after edits—and feeding real stderr/exit codes back so the agent repairs its own mistakes.
+- **Targeted Edits, Checkpointing & Rewind:** Applying **search-replace / unified-diff / AST edits** instead of rewriting entire large files—paired with per-turn checkpoints so you can safely rewind a bad turn and persist state across crashes.
+- **Budgets, Retries & Model Fallbacks:** Enforcing max-turn and dollar/token caps, backing off on `429` rate limits, and routing to a backup model/provider on outages.
+- **Observability & Tracing:** Recording every step as structured spans—exact prompt, **prefix cache hits**, retrieved chunks, tool arguments, latency, errors, and **input/output/cache/thinking token cost**.
+
+---
+
+## 7. Agent Security: Breaking the Lethal Trifecta
+
+**Indirect prompt injection** is the #1 security risk for tool-using agents: hidden instructions embedded in an email, GitHub issue, PR comment, webpage, or PDF attempt to hijack the next tool call.
+
+Risk spikes whenever **all three** legs of the **Lethal Trifecta** combine in one agent:
+
+1. Access to **untrusted content** (webpages, emails, external issues, third-party docs)
+2. Access to **private data / secrets** (env vars, prod DBs, internal repos, SSH keys)
+3. Ability to **exfiltrate or take external actions** (network egress, shell push, sending messages, deploys)
+
+<Callout type="warning" title="System prompts are not security boundaries">
+  Never rely on `"NEVER leak secrets"` in a prompt to protect production. Break the trifecta in the
+  **harness layer** with real enforcement:
+</Callout>
+
+- **Sandboxing:** Run generated code, shell commands, and browser tasks inside isolated containers, microVMs, or restricted working directories.
+- **Least-privilege credentials:** Use scoped, short-lived, read-only tokens by default—never mount prod admin keys into an exploratory agent.
+- **Egress allowlists & hooks:** Restrict outbound network hosts and block dangerous commands deterministically in pre-tool hooks.
+- **HITL (Human-in-the-Loop) approval:** Pause for explicit human sign-off before irreversible or high-blast-radius actions (`git push`, deletes, external sends, schema drops, deploys).
+
+---
+
+## 8. Trajectory Evals (Testing Agents)
+
+Grading only the final answer misses _how_ an agent got there. Production agent teams test both **end state** and **execution path**:
+
+- **Trajectory evals:** Inspect the full sequence of tool calls—did the agent choose the right tools, respect read-only constraints, skip redundant loops, and stay within token/turn budgets?
+- **State-based deterministic checks:** Assert real artifacts after the run (passing test suite, clean `git diff`, valid DB rows, zero lint errors) plus **`pass@k`** for stochastic reliability.
+- **Offline CI suites + online trace sampling:** Run golden tasks whenever changing prompts, `AGENTS.md`, skills, MCP tools, or models—and sample production traces for tool-error spikes, fallback rates, and cost regressions.
+
+---
+
+## Quick-Reference Agent Glossary
+
+- **A2A (Agent2Agent):** Standard protocol for cross-service agent-to-agent delegation (vs. MCP for tools).
+- **Agent Harness:** Runtime around an LLM (loop, context, tools, sandbox, checks, traces).
+- **Agentic Search:** Iterative tool-driven code/doc search (`ripgrep`, glob, LSP) vs. static index.
+- **`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`:** Always-loaded repo instruction files for coding agents.
+- **Async / Headless CI Agent:** Background or webhook/cron-triggered agent opening PRs or triaging alerts.
+- **CLI-First:** Calling native CLIs (`gh`, `kubectl`, `jq`) directly instead of wrapping them in MCP.
+- **Code-as-Action:** Writing a sandbox script to chain/filter tool calls instead of many LLM turns.
+- **Compaction / Context Editing:** Summarizing history and pruning stale tool outputs.
+- **Computer / Browser Use:** Operating GUIs or live browsers via screenshots and DOM actions.
+- **Deferred Tool Loading:** Lazy-loading MCP/tool schemas on demand instead of upfront.
+- **Fresh-Context Loop ("Ralph"):** Outer loop restarting with clean context from disk/git state each step.
+- **Generator–Verifier:** Separate fresh-context agent auditing diffs instead of self-review.
+- **Git Worktree Fan-Out:** Parallel peer agents editing isolated worktrees concurrently before merge.
+- **HITL:** Human-in-the-Loop approval gate before irreversible actions.
+- **Hooks:** Deterministic pre/post checks enforced by the harness around tool execution.
+- **Lethal Trifecta:** Untrusted input + private data + external action = injection risk.
+- **MCP / `.mcp.json`:** Standard tool/resource protocol and its server registry config.
+- **Plan Mode:** Read-only exploration and human plan approval before editing files.
+- **Plugins:** Installable bundles of skills, MCP configs, hooks, subagents, and rules.
+- **Sandbox:** Isolated container/VM/directory confining agent-executed commands.
+- **SDD (Spec-Driven Dev):** Writing specs/acceptance criteria or failing tests before agent edits.
+- **`settings.json`:** Runtime allow/deny permissions, sandbox limits, and hook definitions.
+- **`SKILL.md`:** Lazy-loaded, reusable multi-step playbook with optional helper scripts.
+- **Subagent:** Child agent with an isolated context window returning concise summaries.
+- **Trajectory Eval:** Grading an agent's full tool-call path, budget, and safety—not just final text.
+
+---
+
+## Putting It All Together
+
+```mermaid:Anatomy of a Production Coding Agent
+flowchart LR
+    A["Task + AGENTS.md"] --> B["Context + Lazy Skills"]
+    B --> C["Harness + Cached LLM"]
+    C <--> D["MCP / Subagents (Sandboxed + HITL)"]
+    C --> E["Tests / Hooks + Traces"]
+```
+
+A strong model matters—but in day-to-day engineering, **your harness, context hygiene, config files, verification loops, and security boundaries** decide whether an AI agent feels like a gimmick or a reliable teammate.
+
+> Missed the model fundamentals (tokens, KV/prompt cache, hybrid RAG, reasoning effort, quantization, inference metrics)? Read **Part 1**: [LLM Concepts & Terminology](/blog/intro-to-llm-concepts-and-terminology).

@@ -15,7 +15,6 @@ import siteMetadata from './data/siteMetadata'
 import { buildRelatedGraph } from './lib/related'
 
 const root = process.cwd()
-const isProduction = process.env.NODE_ENV === 'production'
 
 export interface TocItem {
   value: string
@@ -311,7 +310,7 @@ export default defineConfig({
     ],
   },
   prepare: ({ posts: allPosts }) => {
-    const publishedPosts = allPosts.filter((file) => !isProduction || file.draft !== true)
+    const publishedPosts = allPosts.filter((file) => file.draft !== true)
 
     const tagCount: Record<string, number> = {}
     for (const file of publishedPosts) {

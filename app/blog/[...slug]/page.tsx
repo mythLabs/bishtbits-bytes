@@ -17,7 +17,9 @@ import { DEFAULT_RSS_ALTERNATES, serializeJsonLd } from 'app/seo'
 const sortedCoreContents = allCoreContent(sortPosts(allPosts))
 const postIndexBySlug = new Map(sortedCoreContents.map((item, idx) => [item.slug, idx]))
 const corePostBySlug = new Map(sortedCoreContents.map((item) => [item.slug, item]))
-const fullPostBySlug = new Map(allPosts.map((item) => [item.slug, item]))
+const fullPostBySlug = new Map(
+  allPosts.filter((item) => item.draft !== true).map((item) => [item.slug, item])
+)
 const relatedGraph = relatedData as RelatedGraph
 
 function getAuthorDetails(authors?: string[]) {
@@ -99,6 +101,8 @@ export async function generateMetadata({
     },
   }
 }
+
+export const dynamicParams = false
 
 export const generateStaticParams = async () => {
   return sortedCoreContents.map((p) => ({ slug: p.slug.split('/') }))

@@ -27,15 +27,12 @@ export function coreContent<T extends { body?: unknown }>(content: T): CoreConte
 }
 
 /**
- * Strips compiled MDX bodies and excludes draft posts in production builds.
+ * Strips compiled MDX bodies and always excludes draft posts.
  */
 export function allCoreContent<T extends { body?: unknown; draft?: boolean }>(
   contents: T[]
 ): CoreContent<T>[] {
-  const isProduction = process.env.NODE_ENV === 'production'
-  return contents
-    .filter((item) => !isProduction || item.draft !== true)
-    .map((item) => coreContent(item))
+  return contents.filter((item) => item.draft !== true).map((item) => coreContent(item))
 }
 
 /**

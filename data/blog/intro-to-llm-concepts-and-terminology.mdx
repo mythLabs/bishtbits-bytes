@@ -1,0 +1,250 @@
+---
+title: 'LLM Concepts & Terminology: A Plain-English Guide for Engineers'
+date: '2026-12-23'
+lastmod: '2026-12-23'
+tags: ['ai', 'llm', 'system-design']
+draft: false
+summary: 'A plain-English guide to the model and serving layer of LLMs—input/output/cache tokens, embeddings, vector DBs, hybrid RAG, brief architecture basics, caching, reasoning effort, training, quantization, inference metrics, and evals.'
+---
+
+## The 30-Second Mental Model
+
+A **Large Language Model (LLM)** is not a database that looks up facts. At its core, it is a **next-token prediction engine**: given a sequence of text fragments (**tokens**), it computes probabilities for what token comes next, picks one, appends it, and repeats.
+
+```mermaid:End-to-End Flow of a Single LLM Call
+flowchart LR
+    A["Prompt (Text / Image / Audio)"] --> B["Tokenizer"]
+    B --> C["Embeddings"]
+    C --> D["Transformer"]
+    D --> E["Sampling"]
+    E --> F["Next Token"]
+    F -->|"Loop until stop"| D
+```
+
+This guide covers the **model and serving layer**—how LLMs read, retrieve, think, train, and run in production. A follow-up post (**Part 2: AI Coding Agents & Harnesses Explained**) covering tools, MCP, `AGENTS.md`/`CLAUDE.md`, harnesses, and agent security is coming soon.
+
+---
+
+## 1. Tokens, Embeddings & Vector DBs
+
+### Tokens & Tokenization
+
+A **token** is the smallest chunk an LLM reads and writes—usually a **subword** (e.g., `tokenization` -> `token` + `ization`). Spaces, punctuation, and JSON symbols all count.
+
+- **Rule of thumb (English):** `1 token ≈ 4 characters ≈ ¾ of a word`.
+- **Vocabulary & BPE:** Models map tokens to integer IDs using a fixed table (commonly 100k–200k+ entries), built with **BPE (Byte Pair Encoding)** plus **special tokens** (like **EOS** to stop generation and message-role delimiters).
+
+### Input, Output, Cache & Thinking Tokens
+
+In modern API billing and performance debugging, tokens fall into **five buckets**:
+
+| Token Type             | What It Is, Latency & Typical Cost                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| **Input tokens**       | Uncached prompt (system, history, RAG, tools). Fast parallel prefill; baseline cost.    |
+| **Cache write tokens** | New prefix stored in prompt cache. Normal prefill; slightly above input cost.           |
+| **Cache read tokens**  | Repeated prefix served from cache. Very fast (skips prefill); **~75%–90% cheaper**.     |
+| **Output tokens**      | Visible generated reply. Slow (1 token/step); often **3x–10x** input cost.              |
+| **Thinking tokens**    | Internal reasoning before/between steps. Slow sequential decode; billed at output rate. |
+
+> **Example:** At \$3/M input, \$0.30/M cache read, and \$15/M output, generating **500 output tokens costs more than half as much as 4,000 fresh input tokens**. In multi-turn chats or agent loops, history is resent on every call—so cache hit rate dominates cost.
+
+**What quietly burns your token budget:**
+
+- **Upfront tool schemas:** Passing 30+ verbose JSON tool definitions wastes thousands of input tokens per turn—solved with deferred tool loading (covered in Part 2).
+- **Noisy payloads:** Pretty-printed JSON, huge stack traces, and raw HTML logs burn far more tokens than compact Markdown or filtered excerpts.
+- **Non-English text & code:** Non-Latin scripts and symbol-heavy code often tokenize at 2x–4x more tokens per word than English prose.
+
+### Embeddings
+
+Token IDs are just random catalog numbers—ID `15496` doesn't tell a computer what a word _means_, or that `"puppy"` is related to `"dog"`. An **embedding** solves that by turning a piece of text into a **list of scores** that capture its meaning.
+
+Imagine rating sentences from `0` to `1` on just three simple ideas—`[servers, broken, food]`:
+
+```text:Toy example (real models learn hundreds or thousands of hidden scores)
+"pod CrashLoopBackOff"       -> [0.95, 0.90, 0.02]   \__ almost identical
+"container keeps restarting" -> [0.91, 0.85, 0.03]   /
+"pepperoni pizza recipe"     -> [0.02, 0.01, 0.98]       completely different
+```
+
+That's the big magic: `"pod CrashLoopBackOff"` and `"container keeps restarting"` **share zero words**, yet they get almost the same list of numbers—so a computer can tell they mean roughly the same thing.
+
+- **How closeness is measured:** Usually with **cosine similarity**—think of two arrows pointing in the same direction (`1.0` = same meaning, `0` = unrelated).
+- **Separate helper model:** A small, fast **embedding model** creates these number lists (you don't need a huge chat LLM just to index documents).
+- **Two simple rules to remember:**
+  1. **Stick to one embedding model per database**—different models use different hidden scales, so switching means regenerating your stored numbers.
+  2. **Pair with normal keyword search**—embeddings are great at _meaning_, but exact codes like `ERR_0x4F2A` or invoice IDs are still found best by plain text matching (**BM25**).
+
+### Vector Database (Vector DB)
+
+SQL excels at exact matches (`WHERE user_id = 42`). A **vector DB** (Qdrant, Pinecone, Milvus, Weaviate—or **`pgvector`** inside Postgres) stores embeddings alongside source text and **metadata** for **semantic search**.
+
+- **Collection / Namespace:** Logical bucket isolating apps, environments, or tenants.
+- **Chunking:** Splitting long documents into searchable slices (typically 300–800 tokens with 10%–20% **overlap**). **Recursive chunking** (split by headings/paragraphs first) and **structure-aware chunking** (AST for code, sections for Markdown) beat naive fixed-character splits.
+- **Contextual retrieval:** Prepending a short document summary/heading to each chunk _before_ embedding so a slice like `"Revenue grew 18%"` still knows _which company and quarter_ it belongs to.
+- **Vector Index (`HNSW` / `DiskANN`):** Graph-based **ANN (Approximate Nearest Neighbor)** indexes for fast lookups across millions or billions of vectors without brute-force scanning.
+- **Metadata Filtering:** Combining semantic similarity with exact rules (`tenant_id = 'acme' AND updated_at >= '2026-01-01'`)—mandatory for multi-tenant access control.
+- **Hybrid Search:** Combining **BM25** (exact IDs, SKUs, error codes) with **dense vector search** (meaning/synonyms), merged via **RRF (Reciprocal Rank Fusion)**.
+
+> For choosing `pgvector` vs. a dedicated vector DB, see [SQL vs. NoSQL](/blog/sql-vs-nosql).
+
+---
+
+## 2. Architecture Basics (Brief)
+
+Just enough to read model cards without drowning in math:
+
+- **Transformer:** Processes prompt tokens in **parallel** on GPUs. Chat, coding, and reasoning LLMs are mostly **decoder-only**; embedding and reranker models are typically **encoder-only**.
+- **Parameters & Weights (`8B`, `70B`, `1T`):** The billions of learned numbers inside the network. Rough memory rule: **2 bytes/param in BF16**, **1 byte in FP8**, **~0.5 bytes in FP4/INT4**.
+- **Self-Attention:** Lets each token weigh earlier tokens to resolve meaning (linking **`it`** back to **`server`** in `"The server crashed because it ran out of memory"`).
+- **Dense vs. MoE (Mixture of Experts):** Dense models activate **100%** of weights per token. MoE routes each token to a small subset of "expert" sub-networks—all weights must fit in memory, but compute only pays for **active** parameters (why most frontier models use MoE).
+- **Multimodal (Native):** Modern models natively ingest text, images, audio, and video as unified token streams inside the same transformer.
+
+<DeepDive title="Under the hood: Q/K/V, RoPE, FlashAttention & GQA/MLA">
+
+- **Q / K / V:** Each token emits a **Query** (what it seeks), **Key** (its label), and **Value** (its content). Multi-head attention runs many lookups in parallel.
+- **RoPE:** _Rotary Position Embedding_ encodes relative token order for long contexts.
+- **FlashAttention:** Fast GPU kernel avoiding giant intermediate attention matrices from $O(n^2)$ comparisons.
+- **GQA / MLA:** _Grouped-Query Attention_ and _Multi-head Latent Attention_ compress Key/Value states to drastically shrink **KV cache** VRAM.
+
+</DeepDive>
+
+---
+
+## 3. Context Window & Caching
+
+- **Context Window:** Maximum total tokens in **one request**—system instructions, history, retrieved docs, tool outputs, thinking tokens, _and_ generated output combined. (Larger windows exist, up to 1M+ tokens, but **effective** accuracy still drops as irrelevant noise piles up.)
+- **Statelessness:** LLM APIs keep zero memory between requests. Your app sends the active context (or compacted state) on every turn.
+
+Three caching layers matter in production—don't confuse them:
+
+| Cache Type         | Where It Lives, Hit Rule & Savings                                                    |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| **KV Cache**       | GPU VRAM (per call). Earlier tokens in same generation — skips recomputing attention. |
+| **Prompt Cache**   | Serving engine / API. Exact prefix from token 1 — cuts prefill & **~75%–90%** cost.   |
+| **Semantic Cache** | App layer (Redis/DB). Embedding-similar prompt — skips entire LLM call (cost = 0).    |
+
+<Callout type="tip" title="One dynamic byte breaks prefix caching">
+  Because prompt caching matches an **exact prefix from the very start**, putting a live timestamp
+  or random request ID at the top of your system prompt destroys your cache hit rate. Keep **static
+  instructions, tool definitions, and shared docs first**, and dynamic user input **last**.
+</Callout>
+
+Be careful with **semantic caching** on personalized or time-sensitive data—`"What is my invoice?"` and `"What was last month's invoice?"` embed closely but must never share a cached reply.
+
+---
+
+## 4. Reasoning Effort, Structured Outputs & Sampling
+
+At each step the model produces raw scores (**logits**), converted via **softmax** into probabilities. In modern APIs, **structured outputs** and **reasoning effort** matter far more than tweaking legacy sampling knobs:
+
+- **Reasoning Effort / Thinking Budget:** Controls how many **thinking tokens** a reasoning model may spend planning, checking edge cases, and backtracking before (or between) tool calls (**interleaved thinking**). Also called **test-time compute**.
+- **Structured Outputs:** Uses **constrained decoding** (a JSON Schema / grammar state machine) to mask invalid tokens at every step—guaranteeing schema-valid JSON instead of hoping the prompt complies.
+- **`max_output_tokens`:** Hard cap protecting latency, cost, and runaway generation (reasoning tokens usually count inside this cap).
+- **Temperature (`0`–`2`) & `top_p`:** Still used on standard/open-weight models to control randomness (`0` for extraction/RAG, `0.7–1.0` for creative writing). Many reasoning models **fix or ignore** custom temperature/top-p settings—stick to provider defaults there.
+
+| Task                       | Controls & Why                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| **JSON / Data extraction** | Structured output schema (`temp = 0`) — guaranteed valid shape, zero parse errors |
+| **Grounded RAG Q&A**       | Low `temp` (0–0.2) + citation schema — stays faithful to retrieved chunks         |
+| **Hard debugging / math**  | High reasoning effort (default sampling) — trades thinking tokens for accuracy    |
+| **Creative / copywriting** | `temp = 0.8–1.0`, `top_p = 0.95` — natural variety without drifting off-topic     |
+
+---
+
+## 5. How Models Are Trained & Quantized
+
+```mermaid:Modern LLM Training Pipeline
+flowchart LR
+    A["Pre-training"] --> B["Base Model"]
+    B --> C["SFT (Instructions)"]
+    C --> D["RLVR / GRPO & DPO"]
+    D --> E["Post-Trained Model"]
+```
+
+- **Pre-training -> Base Model:** Self-supervised next-token prediction on trillions of tokens (including curated **synthetic data**). Produces broad knowledge, not assistant behavior.
+- **SFT (Supervised Fine-Tuning):** Trains on curated `(prompt, ideal trajectory)` examples—including tool calls and multi-step formats.
+- **DPO (Direct Preference Optimization):** Aligns outputs directly on `(chosen, rejected)` pairs without a separate reward model.
+- **RLVR / GRPO (Reinforcement Learning with Verifiable Rewards):** The workhorse behind modern reasoning and coding models—optimizes against objective checks (compilers, unit tests, math verifiers). _(Classical **RLHF** with a separate reward model still applies to subjective chat style and safety.)_
+- **Fine-Tuning vs. LoRA / QLoRA:** Full fine-tuning updates all weights (expensive, risks **catastrophic forgetting**). **LoRA** trains tiny adapter matrices on frozen weights; **QLoRA** runs LoRA over quantized weights.
+- **Distillation:** Trains a smaller, faster **student** model on outputs or reasoning traces from a larger **teacher** model.
+- **Quantization:** Lowers weight precision to cut VRAM and accelerate memory-bound decoding (**FP8** and **FP4**—such as `NVFP4`/`MXFP4`—on modern datacenter GPUs; **INT4 / `GGUF`** for local runners like Ollama / `llama.cpp`).
+
+| Precision      | Size, ~VRAM (`8B` / `70B`) & Typical Use                                  |
+| -------------- | ------------------------------------------------------------------------- |
+| **BF16**       | 2.0 B/param · ~16 GB / ~140 GB — training & baseline full precision       |
+| **FP8**        | 1.0 B/param · ~8 GB / ~70 GB — default production GPU serving             |
+| **FP4 / INT4** | ~0.5–0.6 B/param · ~5 GB / ~40 GB — high-throughput GPUs & local (`GGUF`) |
+
+_(Always add headroom on top for KV cache, activations, and concurrency.)_
+
+- **Overfitting & Validation Loss:** When fine-tuning, if training loss keeps falling while validation loss rises, the model is memorizing rather than generalizing—stop early or diversify your dataset.
+
+---
+
+## 6. RAG (Retrieval-Augmented Generation)
+
+Gives a model access to private or live knowledge **without retraining**—retrieve evidence first, then ground the reply in it.
+
+```mermaid:Two Pipelines Inside Every RAG System
+flowchart LR
+    A["Ingestion: Docs -> Chunk + Context -> Embed -> Vector DB"] --> B["Hybrid Index"]
+    C["Query: Rewrite/Embed -> Hybrid Search + Rerank"] --> D["Top-K Chunks -> LLM -> Cited Answer"]
+    B -.-> C
+```
+
+1. **Ingestion:** Parse docs (including tables/PDFs), chunk cleanly with overlap, add **contextual headers**, embed, and store in a **hybrid index** (`BM25` + vector + ACL metadata).
+2. **Retrieval:** Convert/rewrite the query, run **hybrid search** with permission filters, and pass top candidates through a **reranker** (cross-encoder) to pick the sharpest matches.
+3. **Generation:** Inject winning chunks and require inline **citations** (plus refusal when evidence is missing).
+
+**Main patterns:** **Hybrid RAG** (baseline production standard), **Agentic RAG** (model iteratively rewrites queries, searches multiple sources, and inspects full docs), and **GraphRAG** (adds a knowledge graph for multi-hop entity relationships).
+
+**Debugging RAG (the RAG Triad):** Check **context recall/precision** (right chunks fetched?), **faithfulness/groundedness** (every claim backed by chunks?), and **answer relevance**. Always debug **retrieval first**—a stronger LLM can't invent facts that never entered the prompt.
+
+---
+
+## 7. Core Model Failure Modes
+
+- **Hallucination:** Fluent, confident falsehoods (invented flags, fake citations). _Fix:_ ground with RAG/tools, enforce citations, allow explicit uncertainty, verify deterministically.
+- **Knowledge Cutoff:** Built-in knowledge freezes at training time. _Fix:_ live search, RAG, or tool calls.
+- **Sycophancy:** Agreeing with false premises or flipping right answers after pushback. _Fix:_ test against objective verifiers, not user vibes.
+- **Non-determinism:** Identical calls can differ slightly due to MoE routing and GPU batching. _Fix:_ schema constraints + tolerant eval graders.
+- **Context Rot:** Attention degrades as irrelevant history and noise pile up—even well below the advertised context limit. _Fix:_ prune noise and keep windows tight.
+
+---
+
+## 8. Inference, Serving Metrics & Evals
+
+LLM inference runs in **two distinct phases**, which modern serving stacks (**vLLM**, **SGLang**, **TensorRT-LLM**) increasingly split across separate GPU pools (**disaggregated prefill/decode**) with **prefix-aware routing** to maximize prompt-cache hits:
+
+```mermaid:Two Phases of LLM Inference
+flowchart LR
+    A["Prefill (Read prompt — Compute-bound)"] --> B["First Token (TTFT)"]
+    B --> C["Decode (1 token/step — Memory-bandwidth-bound)"]
+```
+
+| Metric              | Meaning & User Impact                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| **TTFT**            | Time to First Token (dominated by prefill) — how fast the reply starts                   |
+| **ITL / TPOT**      | Inter-Token Latency / Time Per Output Token — streaming smoothness                       |
+| **TPS**             | Tokens Per Second (per user or aggregate) — how fast long replies finish                 |
+| **RPM / TPM**       | Requests / Tokens Per Minute limits (often split `ITPM` / `OTPM`) — API capacity ceiling |
+| **SSE (Streaming)** | Server-Sent Events pushing tokens live — instant perceived speed                         |
+
+> **Latency formula:** `E2E = TTFT + (output_tokens - 1) × ITL`. A 400 ms TTFT with 500 output tokens at 20 ms/token takes **~10.4 seconds**—reducing output/thinking bloat often helps UX more than changing regions.
+
+- **Continuous Batching & Speculative Decoding:** Serving engines slot new requests into GPU batches every token step and verify fast draft tokens in parallel without losing output quality.
+- **Model Routing & Fallbacks:** Route simple tasks (triage, titles, extraction) to small cheap models and hard work to frontier/reasoning models, failing over automatically on outages or `429` limits.
+- **Open-Weight vs. Proprietary:** Self-hostable weights (e.g., Llama, Qwen, DeepSeek, Mistral) for data control, custom tuning, and scale economics vs. managed APIs with zero GPU ops.
+
+### Model Evals
+
+- **Offline / Golden Dataset:** Versioned test cases run in CI before changing prompts or model versions.
+- **Deterministic Graders & `pass@k`:** Unit tests, compilers, and schema checks (`pass@k` = probability at least 1 of `k` attempts passes).
+- **LLM-as-a-Judge:** Rubric-based grading for open-ended traits (faithfulness, clarity), calibrated against human spot-checks.
+- **Online Monitoring:** Sampling live traces for cache hit rates, latency, errors, cost per request, and user feedback.
+
+---
+
+## Next in This Series
+
+Now that you know how the **model and serving layer** work, **Part 2: AI Coding Agents & Harnesses Explained** (coming soon) will cover how modern coding agents wrap LLMs with tools, MCP, `AGENTS.md`/`CLAUDE.md`/`SKILL.md`, harnesses, sandboxes, and trajectory evals.
