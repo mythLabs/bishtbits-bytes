@@ -1,4 +1,4 @@
-export interface HeaderNavLink {
+interface HeaderNavLink {
   href: string
   title: string
 }

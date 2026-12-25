@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 
-export type CalloutType = 'note' | 'tip' | 'warning' | 'important'
+type CalloutType = 'note' | 'tip' | 'warning' | 'important'
 
 interface CalloutProps {
   type?: CalloutType

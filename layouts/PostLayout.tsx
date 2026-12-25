@@ -33,7 +33,7 @@ interface PostLink {
   readingTime?: { text?: string }
 }
 
-export interface SeriesPostLink extends PostLink {
+interface SeriesPostLink extends PostLink {
   partNumber: number
 }
 

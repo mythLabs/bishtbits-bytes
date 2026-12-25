@@ -1,10 +1,9 @@
-import { Mail, Github, Linkedin, Twitter } from './icons'
+import { Mail, Github, Linkedin } from './icons'
 
 const components = {
   mail: Mail,
   github: Github,
   linkedin: Linkedin,
-  twitter: Twitter,
 }
 
 const SIZE_CLASSES: Record<number, string> = {

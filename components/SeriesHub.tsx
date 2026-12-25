@@ -6,7 +6,7 @@ import { SeriesCardProgress } from '@/components/SeriesProgress'
 import { formatTag } from '@/components/Tag'
 import type { SeriesCategory, SeriesMeta } from '@/data/series'
 
-export interface SeriesPostPreview {
+interface SeriesPostPreview {
   slug: string
   path: string
   title: string

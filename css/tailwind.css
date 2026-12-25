@@ -275,8 +275,7 @@ article[data-focus='true'] .reader-post-extras:focus-within {
     border-color: #cbd5e1 !important;
   }
 
-  .prose pre,
-  .prose .remark-code-title {
+  .prose pre {
     background: #f8fafc !important;
     color: #0f172a !important;
     border: 1px solid #cbd5e1 !important;
@@ -285,10 +284,6 @@ article[data-focus='true'] .reader-post-extras:focus-within {
 
   .prose .codeblock-pre {
     border: none !important;
-  }
-
-  .prose .remark-code-title {
-    border-bottom: none !important;
   }
 
   .prose pre,

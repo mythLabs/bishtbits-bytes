@@ -4,7 +4,7 @@ interface NestedTocItem extends TocItem {
   children?: NestedTocItem[]
 }
 
-export interface TOCInlineProps {
+interface TOCInlineProps {
   toc: TocItem[]
   fromHeading?: number
   toHeading?: number

@@ -4,20 +4,6 @@
  * strain on long reads; Night Owl-inspired palette in dark mode (#1c1917).
  */
 
-/* Code title styles */
-.remark-code-title {
-  @apply mt-6 flex items-center gap-2 rounded-t-lg border border-b-0 border-stone-300/80 bg-[#ebe5d9]/90 px-4 py-2 font-mono text-xs font-semibold tracking-wide text-stone-800 dark:border-stone-800 dark:bg-gray-900/90 dark:text-gray-200;
-}
-
-.remark-code-title::before {
-  content: '';
-  @apply inline-block h-2 w-2 rounded-full bg-primary-500 dark:bg-primary-400;
-}
-
-.remark-code-title + div > pre {
-  @apply !mt-0 !rounded-t-none border-t border-stone-300/80 dark:border-stone-800;
-}
-
 /* Code block styles */
 pre,
 code {

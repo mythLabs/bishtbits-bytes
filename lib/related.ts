@@ -2,7 +2,7 @@ import GithubSlugger from 'github-slugger'
 
 const slugTag = (tag: string) => GithubSlugger.slug(tag)
 
-export interface RelatedEdge {
+interface RelatedEdge {
   slug: string
   sharedTags: string[]
 }
