@@ -1,6 +1,5 @@
 import { ReactNode } from 'react'
 import type { Author } from '#site/content'
-import SocialIcon from '@/components/social-icons'
 import Image from '@/components/Image'
 
 interface Props {
@@ -9,7 +8,7 @@ interface Props {
 }
 
 export default function AuthorLayout({ children, content }: Props) {
-  const { name, avatar, occupation, company, email, twitter, linkedin, github } = content
+  const { name, avatar, occupation, company } = content
 
   return (
     <>
@@ -27,6 +26,7 @@ export default function AuthorLayout({ children, content }: Props) {
                 alt={name}
                 width={192}
                 height={192}
+                sizes="192px"
                 priority
                 className="h-48 w-48 rounded-full object-cover ring-2 ring-amber-500/20 dark:ring-amber-400/20"
               />
@@ -36,12 +36,6 @@ export default function AuthorLayout({ children, content }: Props) {
             </h2>
             <div className="text-gray-600 dark:text-gray-400">{occupation}</div>
             <div className="text-gray-600 dark:text-gray-400">{company}</div>
-            <div className="flex space-x-3 pt-6">
-              <SocialIcon kind="mail" href={`mailto:${email}`} />
-              <SocialIcon kind="github" href={github} />
-              <SocialIcon kind="linkedin" href={linkedin} />
-              <SocialIcon kind="twitter" href={twitter} />
-            </div>
           </div>
           <div className="prose max-w-none pb-8 pt-6 text-base leading-[1.7] dark:prose-invert md:pt-8 md:text-[1.09375rem] md:leading-[1.75] xl:col-span-2 [&>p]:max-w-[68ch] [&>ul]:max-w-[68ch]">
             {children}

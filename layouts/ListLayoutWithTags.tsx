@@ -13,12 +13,12 @@ import {
 import { SearchIndexEntry, loadSearchIndex } from '@/lib/search-client'
 import { useHorizontalOverflow } from '@/lib/useHorizontalOverflow'
 import Link from '@/components/Link'
-import InteractiveBadge from '@/components/interactives/InteractiveBadge'
+import SeriesBadge from '@/components/SeriesBadge'
 import Tag, { formatTag } from '@/components/Tag'
 import Pagination, { PaginationProps } from '@/components/Pagination'
 import WritingTimelineChart, { YearStat } from '@/components/WritingTimelineChart'
 import siteMetadata from '@/data/siteMetadata'
-import { getInteractiveForPost } from '@/data/interactives'
+import { getSeriesForPost } from '@/data/series'
 import tagData from 'app/tag-data.json'
 
 interface ListLayoutProps {
@@ -46,7 +46,7 @@ export default function ListLayoutWithTags({
 }: ListLayoutProps) {
   const pathname = usePathname()
   const [searchValue, setSearchValue] = useState('')
-  const [interactiveOnly, setInteractiveOnly] = useState(false)
+  const [seriesOnly, setSeriesOnly] = useState(false)
   const [selectedYear, setSelectedYear] = useState<string>('all')
   const [shouldLoadIndex, setShouldLoadIndex] = useState(false)
   const [indexedPosts, setIndexedPosts] = useState<SearchIndexEntry[] | null>(null)
@@ -64,7 +64,7 @@ export default function ListLayoutWithTags({
 
   useEffect(() => {
     setSelectedYear('all')
-    setInteractiveOnly(false)
+    setSeriesOnly(false)
   }, [pathname])
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export default function ListLayoutWithTags({
       !needsRemoteIndex ||
       indexedPosts ||
       indexError ||
-      (!shouldLoadIndex && !searchValue.trim() && !interactiveOnly)
+      (!shouldLoadIndex && !searchValue.trim() && !seriesOnly)
     )
       return
 
@@ -96,7 +96,7 @@ export default function ListLayoutWithTags({
     return () => {
       cancelled = true
     }
-  }, [indexError, indexedPosts, interactiveOnly, needsRemoteIndex, searchValue, shouldLoadIndex])
+  }, [indexError, indexedPosts, seriesOnly, needsRemoteIndex, searchValue, shouldLoadIndex])
 
   const yearCounts = new Map<string, number>()
   for (const post of posts) {
@@ -116,9 +116,9 @@ export default function ListLayoutWithTags({
 
   const trimmedQuery = searchValue.trim().toLowerCase()
   const searchPool: SearchIndexEntry[] = indexedPosts ?? posts
-  const basePool: SearchIndexEntry[] = trimmedQuery || interactiveOnly ? searchPool : posts
+  const basePool: SearchIndexEntry[] = trimmedQuery || seriesOnly ? searchPool : posts
   const queryFilteredPosts = basePool.filter((post) => {
-    if (interactiveOnly && !getInteractiveForPost(post.path)) return false
+    if (seriesOnly && !getSeriesForPost(post.path)) return false
     if (!trimmedQuery) return true
     const searchable = [
       post.title,
@@ -161,7 +161,7 @@ export default function ListLayoutWithTags({
   const renderPostCardContent = (post: SearchIndexEntry, compactDate: boolean) => {
     const { path, date, lastmod, title: postTitle, summary, tags, readingTime } = post
     const isUpdated = hasUpdatedDate(date, lastmod)
-    const interactive = getInteractiveForPost(path)
+    const seriesMembership = getSeriesForPost(path)
     const TitleTag = compactDate ? 'h3' : 'h2'
     return (
       <article className="group relative -mx-2 flex flex-col space-y-2 rounded-xl px-2 py-2.5 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-3 sm:px-3 xl:space-y-0">
@@ -189,7 +189,7 @@ export default function ListLayoutWithTags({
             )}
           </dd>
         </dl>
-        <div className="space-y-3">
+        <div className="space-y-2">
           <div className="space-y-2">
             <TitleTag className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
               <Link
@@ -200,19 +200,15 @@ export default function ListLayoutWithTags({
               </Link>
             </TitleTag>
             <div className="relative z-10 flex flex-wrap items-center gap-2">
-              {tags?.map((tag) => (
+              {tags?.slice(0, 2).map((tag) => (
                 <Tag key={tag} text={tag} />
               ))}
-              {interactive && <InteractiveBadge interactive={interactive} />}
+              {seriesMembership && <SeriesBadge membership={seriesMembership} />}
             </div>
           </div>
-          <div className="prose max-w-none text-gray-600 dark:text-gray-400">{summary}</div>
-          <div className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 dark:text-primary-400">
-            <span>Read article</span>
-            <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
-              &rarr;
-            </span>
-          </div>
+          <p className="line-clamp-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400 sm:text-base">
+            {summary}
+          </p>
         </div>
       </article>
     )
@@ -246,8 +242,8 @@ export default function ListLayoutWithTags({
 
         {listTotal > 1 && (
           <div className="mt-4 space-y-2">
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-              <div className="relative w-full max-w-md">
+            <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
+              <div className="relative min-w-0 flex-1 sm:max-w-xl">
                 <label htmlFor="blog-filter-input" className="sr-only">
                   Filter articles
                 </label>
@@ -273,7 +269,7 @@ export default function ListLayoutWithTags({
                   value={searchValue}
                   onFocus={() => setShouldLoadIndex(true)}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  placeholder="Filter posts by title, tag, or topic..."
+                  placeholder="Filter posts…"
                   className="block w-full rounded-lg border border-gray-200 bg-white/80 py-2 pl-9 pr-16 text-base text-gray-900 placeholder-gray-500 transition focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-100 dark:placeholder-gray-400 dark:focus:border-primary-400 dark:focus:ring-primary-400 sm:text-sm"
                 />
                 {searchValue && (
@@ -289,13 +285,13 @@ export default function ListLayoutWithTags({
               </div>
               <button
                 type="button"
-                aria-pressed={interactiveOnly}
+                aria-pressed={seriesOnly}
                 onClick={() => {
                   setShouldLoadIndex(true)
-                  setInteractiveOnly((prev) => !prev)
+                  setSeriesOnly((prev) => !prev)
                 }}
                 className={`inline-flex min-h-[40px] w-fit shrink-0 touch-manipulation items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs font-medium transition sm:min-h-[38px] ${
-                  interactiveOnly
+                  seriesOnly
                     ? 'border-primary-500 bg-primary-500/15 text-primary-700 dark:border-primary-400 dark:bg-primary-400/15 dark:text-primary-300'
                     : 'border-gray-200 bg-white/80 text-gray-700 hover:border-primary-500/50 hover:text-primary-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-300 dark:hover:border-primary-400/50 dark:hover:text-primary-300'
                 }`}
@@ -310,36 +306,35 @@ export default function ListLayoutWithTags({
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M4 7h8m4 0h4" />
-                  <circle cx="14" cy="7" r="2" />
-                  <path d="M4 17h4m4 0h8" />
-                  <circle cx="10" cy="17" r="2" />
+                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
                 </svg>
-                <span>Interactive only</span>
+                <span>In a series</span>
               </button>
             </div>
-            {(trimmedQuery || interactiveOnly) && (
+            {(trimmedQuery || seriesOnly) && (
               <p aria-live="polite" className="text-xs text-gray-600 dark:text-gray-400">
                 {needsRemoteIndex && !indexedPosts && isLoadingIndex
                   ? `Searching all ${listTotal} posts…`
                   : needsRemoteIndex && !indexedPosts && indexError
                     ? `Showing ${displayPosts.length} of ${posts.length} posts on this page (full search index unavailable)`
-                    : `Showing ${displayPosts.length} of ${searchedTotal} ${searchedTotal === 1 ? 'post' : 'posts'}${interactiveOnly ? ' with interactives' : ''}`}
+                    : `Showing ${displayPosts.length} of ${searchedTotal} ${searchedTotal === 1 ? 'post' : 'posts'}${seriesOnly ? ' in learning series' : ''}${trimmedQuery ? ` matching “${searchValue.trim()}”` : ''}`}
               </p>
             )}
           </div>
         )}
 
-        {groupByYear && availableYears.length > 1 && (
-          <WritingTimelineChart
-            stats={yearStats}
-            totalCount={posts.length}
-            selectedYear={selectedYear}
-            onSelectYear={setSelectedYear}
-          />
+        {groupByYear && availableYears.length > 1 && !trimmedQuery && (
+          <div className="hidden sm:block">
+            <WritingTimelineChart
+              stats={yearStats}
+              totalCount={posts.length}
+              selectedYear={selectedYear}
+              onSelectYear={setSelectedYear}
+            />
+          </div>
         )}
 
-        <nav aria-label="Topics" className="relative mt-4 md:hidden">
+        <nav aria-label="Topics" className="relative mt-4 lg:hidden">
           <div ref={tagScrollRef} className="flex gap-2 overflow-x-auto pb-2 pr-6">
             <Link
               href="/blog"
@@ -385,10 +380,10 @@ export default function ListLayoutWithTags({
         </nav>
       </div>
 
-      <div className="flex md:space-x-8 lg:space-x-12 xl:space-x-16">
+      <div className="flex lg:space-x-8 xl:space-x-12">
         <nav
           aria-label="Browse by topic"
-          className="hidden h-full max-h-screen min-w-[230px] max-w-[230px] flex-wrap overflow-auto rounded bg-gray-50 pt-5 shadow-md dark:bg-gray-900/70 dark:shadow-gray-800/40 md:flex lg:min-w-[260px] lg:max-w-[260px]"
+          className="hidden h-full max-h-screen min-w-[230px] max-w-[230px] flex-wrap overflow-auto rounded bg-gray-50 pt-5 shadow-md dark:bg-gray-900/70 dark:shadow-gray-800/40 lg:flex xl:min-w-[250px] xl:max-w-[250px]"
         >
           <div className="w-full px-6 py-4">
             {isBlogIndex ? (
@@ -456,7 +451,7 @@ export default function ListLayoutWithTags({
                 type="button"
                 onClick={() => {
                   setSearchValue('')
-                  setInteractiveOnly(false)
+                  setSeriesOnly(false)
                   setSelectedYear('all')
                 }}
                 className="font-medium text-primary-600 hover:underline dark:text-primary-400"
@@ -504,7 +499,7 @@ export default function ListLayoutWithTags({
             </ul>
           )}
           {!trimmedQuery &&
-            !interactiveOnly &&
+            !seriesOnly &&
             selectedYear === 'all' &&
             pagination &&
             pagination.totalPages > 1 && (

@@ -13,8 +13,8 @@ export default function Footer() {
           <Link href="/blog" className="hover:text-primary-500 dark:hover:text-primary-400">
             Blog
           </Link>
-          <Link href="/interactives" className="hover:text-primary-500 dark:hover:text-primary-400">
-            Interactives
+          <Link href="/series" className="hover:text-primary-500 dark:hover:text-primary-400">
+            Series
           </Link>
           <Link href="/tags" className="hover:text-primary-500 dark:hover:text-primary-400">
             Tags

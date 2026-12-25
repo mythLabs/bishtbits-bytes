@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import path from 'path'
 import GithubSlugger from 'github-slugger'
 import siteMetadata from '../data/siteMetadata.js'
+import seriesList from '../data/series.json' with { type: 'json' }
 import tagData from '../app/tag-data.json' with { type: 'json' }
 
 const HTML_ESCAPES = {
@@ -19,7 +20,7 @@ const sortPosts = (posts) =>
 
 const generateRssItem = (config, post) => `
   <item>
-    <guid>${config.siteUrl}/blog/${post.slug}</guid>
+    <guid isPermaLink="true">${config.siteUrl}/blog/${post.slug}</guid>
     <title>${escape(post.title)}</title>
     <link>${config.siteUrl}/blog/${post.slug}</link>
     ${post.summary ? `<description>${escape(post.summary)}</description>` : ''}
@@ -32,13 +33,18 @@ const generateRssItem = (config, post) => `
 const generateRss = (
   config,
   posts,
-  { page = 'feed.xml', title = config.title, link = `${config.siteUrl}/blog` } = {}
+  {
+    page = 'feed.xml',
+    title = config.title,
+    link = `${config.siteUrl}/blog`,
+    description = config.description,
+  } = {}
 ) => `
   <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
     <channel>
       <title>${escape(title)}</title>
       <link>${escape(link)}</link>
-      <description>${escape(config.description)}</description>
+      <description>${escape(description)}</description>
       <language>${escape(config.language)}</language>
       <managingEditor>${escape(config.email)} (${escape(config.author)})</managingEditor>
       <webMaster>${escape(config.email)} (${escape(config.author)})</webMaster>
@@ -71,6 +77,28 @@ async function generateRSS(config, allPosts, page = 'feed.xml') {
         link: `${config.siteUrl}/tags/${tag}`,
       })
       const rssPath = path.join(tagsRoot, tag)
+      mkdirSync(rssPath, { recursive: true })
+      writeFileSync(path.join(rssPath, page), rss)
+    }
+  }
+
+  const seriesRoot = path.join('public', 'series')
+  rmSync(seriesRoot, { recursive: true, force: true })
+
+  if (publishPosts.length > 0) {
+    const publishedBySlug = new Map(publishPosts.map((post) => [post.slug, post]))
+    for (const series of seriesList) {
+      const seriesPosts = sortPosts(
+        series.postSlugs.map((postSlug) => publishedBySlug.get(postSlug)).filter(Boolean)
+      )
+      if (seriesPosts.length === 0) continue
+      const rss = generateRss(config, seriesPosts, {
+        page: `series/${series.slug}/${page}`,
+        title: `${series.title} | ${config.title}`,
+        link: `${config.siteUrl}/series/${series.slug}`,
+        description: series.description || config.description,
+      })
+      const rssPath = path.join(seriesRoot, series.slug)
       mkdirSync(rssPath, { recursive: true })
       writeFileSync(path.join(rssPath, page), rss)
     }

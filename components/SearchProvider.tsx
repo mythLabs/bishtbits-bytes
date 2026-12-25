@@ -20,7 +20,7 @@ import {
 import { formatDate } from '@/lib/content'
 import { loadSearchIndex } from '@/lib/search-client'
 import { formatTag } from '@/components/Tag'
-import { INTERACTIVES } from '@/data/interactives'
+import { SERIES } from '@/data/series'
 import siteMetadata from '@/data/siteMetadata'
 import tagData from 'app/tag-data.json'
 
@@ -158,12 +158,12 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
         perform: () => router.push('/blog'),
       },
       {
-        id: 'nav:interactives',
-        name: 'Interactives',
-        keywords: 'interactives interactive playground lab visualizers checkers',
+        id: 'nav:series',
+        name: 'Learning Series',
+        keywords: 'series learning path track guide roadmap curriculum',
         section: 'Navigation',
-        shortcut: ['g', 'i'],
-        perform: () => router.push('/interactives'),
+        shortcut: ['g', 's'],
+        perform: () => router.push('/series'),
       },
       {
         id: 'nav:tags',
@@ -237,13 +237,13 @@ function KBarModal({ searchDocumentsPath }: { searchDocumentsPath?: string }) {
             },
           ]
         : []),
-      ...INTERACTIVES.map((item) => ({
-        id: `interactive:${item.slug}`,
+      ...SERIES.map((item) => ({
+        id: `series:${item.slug}`,
         name: item.title,
-        keywords: `interactives interactive ${item.category} ${item.description} ${item.highlights.join(' ')}`,
-        section: 'Interactives',
-        subtitle: item.category,
-        perform: () => router.push(`/interactives/${item.slug}`),
+        keywords: `series learning path ${item.category} ${item.description} ${item.tags.join(' ')}`,
+        section: 'Learning Series',
+        subtitle: `${item.category} · ${item.postSlugs.length} parts`,
+        perform: () => router.push(`/series/${item.slug}`),
       })),
       ...topicActions,
     ]

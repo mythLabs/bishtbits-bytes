@@ -235,7 +235,9 @@ export default function ReaderControls() {
     <>
       <div
         ref={rootRef}
-        className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-medium print:hidden"
+        role="group"
+        aria-label="Reading controls"
+        className="mt-3 inline-flex flex-wrap items-center justify-center divide-x divide-gray-300/80 rounded-lg border border-gray-300/80 bg-[#f6f3ec]/80 p-0.5 text-xs font-medium shadow-sm dark:divide-gray-700 dark:border-gray-700/80 dark:bg-gray-900/70 print:hidden"
       >
         <button
           type="button"
@@ -244,14 +246,19 @@ export default function ReaderControls() {
           title={
             textSize === 'large' ? 'Switch to standard text size' : 'Increase reading text size'
           }
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 py-1.5 transition sm:min-h-0 ${
+          className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 transition sm:min-h-[30px] sm:gap-1.5 sm:px-3 ${
             textSize === 'large'
-              ? 'border-primary-500/60 bg-primary-500/10 text-primary-600 dark:border-primary-400/60 dark:text-primary-400'
-              : 'border-gray-200 bg-gray-100/70 text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-100'
+              ? 'bg-primary-500/15 text-primary-700 dark:bg-primary-400/20 dark:text-primary-300'
+              : 'text-gray-700 hover:bg-white/90 hover:text-primary-600 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-primary-300'
           }`}
         >
-          <span className="font-mono text-[11px]">A{textSize === 'large' ? '−' : '+'}</span>
-          <span>{textSize === 'large' ? 'Larger text' : 'Text size'}</span>
+          <span className="font-mono text-[11px] font-semibold">
+            A{textSize === 'large' ? '−' : '+'}
+          </span>
+          <span className="sm:hidden">{textSize === 'large' ? 'Large' : 'Text'}</span>
+          <span className="hidden sm:inline">
+            {textSize === 'large' ? 'Larger text' : 'Text size'}
+          </span>
         </button>
 
         <button
@@ -263,10 +270,10 @@ export default function ReaderControls() {
               ? 'Show navigation chrome and sidebar'
               : 'Minimize navigation chrome and sidebar for focused reading'
           }
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 py-1.5 transition sm:min-h-0 ${
+          className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 transition sm:min-h-[30px] sm:gap-1.5 sm:px-3 ${
             focusMode
-              ? 'border-primary-500/60 bg-primary-500/10 text-primary-600 dark:border-primary-400/60 dark:text-primary-400'
-              : 'border-gray-200 bg-gray-100/70 text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-100'
+              ? 'bg-primary-500/15 text-primary-700 dark:bg-primary-400/20 dark:text-primary-300'
+              : 'text-gray-700 hover:bg-white/90 hover:text-primary-600 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-primary-300'
           }`}
         >
           <svg
@@ -290,7 +297,8 @@ export default function ReaderControls() {
               />
             )}
           </svg>
-          <span>{focusMode ? 'Exit focus' : 'Focus mode'}</span>
+          <span className="sm:hidden">{focusMode ? 'Exit' : 'Focus'}</span>
+          <span className="hidden sm:inline">{focusMode ? 'Exit focus' : 'Focus mode'}</span>
         </button>
 
         {hasDeepDives && (
@@ -303,13 +311,16 @@ export default function ReaderControls() {
                 ? 'Collapse all technical deep dives'
                 : 'Expand all technical deep dives'
             }
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 py-1.5 transition sm:min-h-0 ${
+            className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 transition sm:min-h-[30px] sm:gap-1.5 sm:px-3 ${
               deepDivesOpen
-                ? 'border-primary-500/60 bg-primary-500/10 text-primary-600 dark:border-primary-400/60 dark:text-primary-400'
-                : 'border-gray-200 bg-gray-100/70 text-gray-700 hover:border-gray-300 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900/70 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-100'
+                ? 'bg-primary-500/15 text-primary-700 dark:bg-primary-400/20 dark:text-primary-300'
+                : 'text-gray-700 hover:bg-white/90 hover:text-primary-600 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-primary-300'
             }`}
           >
-            <span>{deepDivesOpen ? 'Collapse deep dives' : 'Expand deep dives'}</span>
+            <span className="sm:hidden">{deepDivesOpen ? 'Collapse' : 'Deep dives'}</span>
+            <span className="hidden sm:inline">
+              {deepDivesOpen ? 'Collapse deep dives' : 'Expand deep dives'}
+            </span>
           </button>
         )}
         <span className="sr-only" aria-live="polite">

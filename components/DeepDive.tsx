@@ -15,7 +15,7 @@ export default function DeepDive({
     <details
       data-deep-dive
       open={defaultOpen || undefined}
-      className="group my-5 overflow-hidden rounded-lg border border-gray-200 bg-[#fcfbf8] dark:border-gray-800 dark:bg-gray-900/60"
+      className="bg-surface/60 group my-5 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800 dark:bg-gray-900/60"
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold text-gray-800 transition hover:bg-gray-100/70 dark:text-gray-200 dark:hover:bg-gray-800/60 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2.5">

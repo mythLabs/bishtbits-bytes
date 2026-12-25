@@ -1,5 +1,5 @@
 ---
-title: 'Multi stage and multi platform docker build'
+title: 'Multi-Stage and Multi-Platform Docker Builds'
 date: '2023-12-16'
 lastmod: '2023-12-16'
 tags: ['docker']
@@ -20,12 +20,6 @@ Let's take a look at both.
 Generally, when we build a Docker image, we take a base image and iteratively configure it according to our application's needs. However, there are scenarios where we need some files from one base image and some from another, or we need to cache specific heavy layers.
 
 To address this, Docker multi-stage builds allow us to provide multiple base images (`FROM` statements) and pass specific artifacts from one stage to another. This can be used to reduce image size, narrow the security surface, and enable effective layer caching.
-
-<Callout type="tip" title="Try the Docker Multi-Stage Layer Visualizer">
-  Compare which layers ship and which get dropped across single-stage, slim, multi-stage, and
-  distroless/scratch builds in the [Docker Multi-Stage Layer
-  Visualizer](/interactives/docker-multi-stage).
-</Callout>
 
 ### Splitting Build and Runtime Stages
 

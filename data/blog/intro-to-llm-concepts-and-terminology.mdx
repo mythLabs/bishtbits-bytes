@@ -4,7 +4,7 @@ date: '2026-12-23'
 lastmod: '2026-12-23'
 tags: ['ai', 'llm', 'system-design']
 draft: false
-summary: 'A plain-English guide to the model and serving layer of LLMs—input/output/cache tokens, embeddings, vector DBs, hybrid RAG, brief architecture basics, caching, reasoning effort, training, quantization, inference metrics, and evals.'
+summary: 'Part 1 of the LLM series: tokens, embeddings, hybrid RAG, KV/prompt caching, reasoning effort, quantization, inference metrics, and evals.'
 ---
 
 ## The 30-Second Mental Model
@@ -21,7 +21,7 @@ flowchart LR
     F -->|"Loop until stop"| D
 ```
 
-This guide covers the **model and serving layer**—how LLMs read, retrieve, think, train, and run in production. A follow-up post (**Part 2: AI Coding Agents & Harnesses Explained**) covering tools, MCP, `AGENTS.md`/`CLAUDE.md`, harnesses, and agent security is coming soon.
+This guide covers the **model and serving layer**—how LLMs read, retrieve, think, train, and run in production. Continue with **Part 2**: [AI Coding Agents & Harnesses Explained](/blog/ai-coding-agents-and-harnesses) for tools, MCP, `AGENTS.md`/`CLAUDE.md`, harnesses, and agent security.
 
 ---
 
@@ -247,4 +247,4 @@ flowchart LR
 
 ## Next in This Series
 
-Now that you know how the **model and serving layer** work, **Part 2: AI Coding Agents & Harnesses Explained** (coming soon) will cover how modern coding agents wrap LLMs with tools, MCP, `AGENTS.md`/`CLAUDE.md`/`SKILL.md`, harnesses, sandboxes, and trajectory evals.
+Now that you know how the **model and serving layer** work, continue with **Part 2**: [AI Coding Agents & Harnesses Explained](/blog/ai-coding-agents-and-harnesses)—covering how modern coding agents wrap LLMs with tools, MCP, `AGENTS.md`/`CLAUDE.md`/`SKILL.md`, harnesses, sandboxes, and trajectory evals.

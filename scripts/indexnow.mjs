@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import path from 'path'
 import siteMetadata from '../data/siteMetadata.js'
-import { loadInteractives } from './read-interactives.mjs'
+import seriesList from '../data/series.json' with { type: 'json' }
 
 const INDEXNOW_KEY = process.env.INDEXNOW_KEY || 'dc56809cac88941439508630ab337e4d'
 const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow'
@@ -14,15 +14,15 @@ export default async function submitIndexNow() {
   const publishedUrls = allPosts
     .filter((post) => post.draft !== true)
     .map((post) => `${siteUrl}/${post.path}`)
-  const interactiveUrls = loadInteractives().map((item) => `${siteUrl}/interactives/${item.slug}`)
+  const seriesUrls = seriesList.map((item) => `${siteUrl}/series/${item.slug}`)
 
   const urlList = [
     siteUrl,
     `${siteUrl}/blog`,
-    `${siteUrl}/interactives`,
+    `${siteUrl}/series`,
     `${siteUrl}/tags`,
     `${siteUrl}/about`,
-    ...interactiveUrls,
+    ...seriesUrls,
     ...publishedUrls,
   ]
 

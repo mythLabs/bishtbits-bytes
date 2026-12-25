@@ -4,7 +4,7 @@ date: '2026-12-18'
 lastmod: '2026-12-18'
 tags: ['security', 'networking', 'aws', 'web']
 draft: false
-summary: 'A plain-English guide to the December 2026 NSA advisory, why browsers are blocking P-256 certificate authorities in early 2027, and how AWS, Google Cloud, Cloudflare, and Microsoft are migrating to P-384 and post-quantum cryptography.'
+summary: 'Why browsers are blocking P-256 CAs in early 2027, and how AWS, Google Cloud, Cloudflare, and Microsoft are moving to P-384 and PQC TLS.'
 ---
 
 ## The 30-Second Version
@@ -190,7 +190,7 @@ To keep things easy to scan on mobile, here are two focused views: **today's P-3
 
 ## 5 Simple Steps to Check Your Own Stack
 
-If you use **Cloudflare** or **Let's Encrypt** with default settings, most of the heavy lifting is already happening automatically. Still, it takes five minutes to verify your own setup—and you can play with certificate chains and the 2027 dates in the [2027 TLS Chain & Time-Machine](/interactives/tls-readiness):
+If you use **Cloudflare** or **Let's Encrypt** with default settings, most of the heavy lifting is already happening automatically. Still, it takes five minutes to verify your own setup:
 
 1. **Check your site's full certificate chain (not just your leaf cert):**
    Make sure none of the intermediate or root certificates above your domain—including **CloudFront** distributions and **Kubernetes Ingress/Gateway** endpoints—use `P-256` / `prime256v1`.

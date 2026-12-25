@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next'
 import { slug } from 'github-slugger'
 import { posts as allPosts } from '#site/content'
-import { INTERACTIVES } from '@/data/interactives'
+import { SERIES } from '@/data/series'
 import siteMetadata from '@/data/siteMetadata'
 
 const MIN_POSTS_FOR_INDEXED_TAG = 2
@@ -60,13 +60,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
-      url: `${siteUrl}/interactives`,
+      url: `${siteUrl}/series`,
       lastModified: fallbackDate,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
-    ...INTERACTIVES.map((item) => ({
-      url: `${siteUrl}/interactives/${item.slug}`,
+    ...SERIES.map((item) => ({
+      url: `${siteUrl}/series/${item.slug}`,
       lastModified: fallbackDate,
       changeFrequency: 'monthly' as const,
       priority: 0.7,

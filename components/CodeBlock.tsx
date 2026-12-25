@@ -32,27 +32,27 @@ export default function CodeBlock({ language = null, title = null, children }: C
   }
 
   return (
-    <div className="group my-6 overflow-hidden rounded-lg border border-stone-800 bg-[#1c1917] dark:border-white/[0.08] print:border-gray-300 print:bg-slate-50">
+    <div className="group my-6 overflow-hidden rounded-lg border border-stone-300/80 bg-[#f4f0e8] text-stone-900 dark:border-white/[0.08] dark:bg-[#1c1917] dark:text-gray-100 print:border-gray-300 print:bg-slate-50">
       <div
-        className={`flex items-center justify-between gap-3 border-b border-gray-800/90 bg-gray-900/90 px-4 py-1.5 print:bg-slate-50 ${
+        className={`flex items-center justify-between gap-3 border-b border-stone-300/70 bg-[#ebe5d9]/90 px-4 py-1.5 dark:border-gray-800/90 dark:bg-gray-900/90 print:bg-slate-50 ${
           title ? 'print:border-gray-300' : 'print:hidden'
         }`}
       >
         <div className="flex min-w-0 items-center gap-2 font-mono text-xs">
           {title ? (
             <>
-              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary-400 print:hidden" />
-              <span className="truncate font-semibold tracking-wide text-gray-200 print:text-slate-900">
+              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-primary-500 dark:bg-primary-400 print:hidden" />
+              <span className="truncate font-semibold tracking-wide text-stone-800 dark:text-gray-200 print:text-slate-900">
                 {title}
               </span>
               {language && (
-                <span className="shrink-0 rounded bg-gray-800 px-1.5 py-0.5 text-[11px] font-medium text-gray-400 print:hidden">
+                <span className="shrink-0 rounded bg-stone-200/80 px-1.5 py-0.5 text-[11px] font-medium text-stone-700 dark:bg-gray-800 dark:text-gray-400 print:hidden">
                   {language}
                 </span>
               )}
             </>
           ) : language ? (
-            <span className="font-medium text-gray-400">{language}</span>
+            <span className="font-medium text-stone-600 dark:text-gray-400">{language}</span>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1.5 print:hidden">
@@ -64,8 +64,8 @@ export default function CodeBlock({ language = null, title = null, children }: C
             onClick={() => setWrapped((prev) => !prev)}
             className={`flex h-8 items-center justify-center gap-1 rounded border px-2.5 text-xs transition sm:h-6 sm:px-2 ${
               wrapped
-                ? 'border-primary-400/70 bg-primary-500/10 text-primary-300'
-                : 'border-gray-700/80 bg-gray-800/60 text-gray-300 hover:border-gray-500 hover:text-white'
+                ? 'border-primary-500/60 bg-primary-500/10 text-primary-700 dark:border-primary-400/70 dark:text-primary-300'
+                : 'border-stone-300/90 bg-white/70 text-stone-700 hover:border-stone-400 hover:text-stone-900 dark:border-gray-700/80 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:text-white'
             }`}
           >
             <svg
@@ -93,8 +93,8 @@ export default function CodeBlock({ language = null, title = null, children }: C
             onClick={onCopy}
             className={`flex h-8 items-center justify-center gap-1 rounded border px-2.5 text-xs transition sm:h-6 sm:px-2 ${
               copied
-                ? 'border-green-400/80 bg-green-500/10 text-green-400'
-                : 'border-gray-700/80 bg-gray-800/60 text-gray-300 hover:border-gray-500 hover:text-white'
+                ? 'border-emerald-600/70 bg-emerald-500/10 text-emerald-700 dark:border-green-400/80 dark:text-green-400'
+                : 'border-stone-300/90 bg-white/70 text-stone-700 hover:border-stone-400 hover:text-stone-900 dark:border-gray-700/80 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:border-gray-500 dark:hover:text-white'
             }`}
           >
             <svg
@@ -153,7 +153,7 @@ export default function CodeBlock({ language = null, title = null, children }: C
         {canScrollRight && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#1c1917] to-transparent print:hidden"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#f4f0e8] to-transparent dark:from-[#1c1917] print:hidden"
           />
         )}
       </div>

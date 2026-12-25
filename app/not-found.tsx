@@ -30,10 +30,10 @@ export default function NotFound() {
             All posts
           </Link>
           <Link
-            href="/interactives"
+            href="/series"
             className="inline-flex min-h-[44px] items-center rounded-md border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400 sm:min-h-0"
           >
-            Interactives
+            Learning series
           </Link>
           <Link
             href="/tags"

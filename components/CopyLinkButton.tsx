@@ -55,7 +55,7 @@ export default function CopyLinkButton({ title, url }: CopyLinkButtonProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {canNativeShare && (
-        <button type="button" onClick={onNativeShare} className={linkButtonClass}>
+        <button type="button" onClick={onNativeShare} className={`${linkButtonClass} sm:hidden`}>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"

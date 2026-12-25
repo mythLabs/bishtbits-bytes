@@ -1,7 +1,7 @@
 {
   "name": "Amit.Brews.Code",
   "short_name": "Amit.Brews.Code",
-  "description": "Friendly deep dives into architecture, containers, networking, and Linux—plus hands-on interactive explainers.",
+  "description": "Friendly deep dives into architecture, containers, networking, and Linux—organized into curated learning series.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -30,10 +30,10 @@
   ],
   "shortcuts": [
     {
-      "name": "Interactives",
-      "short_name": "Interactives",
-      "url": "/interactives",
-      "description": "Open hands-on visual explainers"
+      "name": "Learning Series",
+      "short_name": "Series",
+      "url": "/series",
+      "description": "Follow structured reading paths across topics"
     },
     {
       "name": "Blog",

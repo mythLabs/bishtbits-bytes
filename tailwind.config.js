@@ -43,8 +43,9 @@ module.exports = {
         DEFAULT: {
           css: {
             '--tw-prose-body': '#292524',
-            '--tw-prose-headings': theme('colors.gray.900'),
-            '--tw-prose-pre-bg': '#1c1917',
+            '--tw-prose-headings': '#231f1d',
+            '--tw-prose-pre-bg': '#f4f0e8',
+            '--tw-prose-pre-code': '#292524',
             p: {
               marginTop: '1.35em',
               marginBottom: '1.35em',
@@ -70,7 +71,7 @@ module.exports = {
               letterSpacing: theme('letterSpacing.tight'),
             },
             h2: {
-              marginTop: '2.25em',
+              marginTop: '2.6em',
               marginBottom: '0.85em',
             },
             h3: {
@@ -100,7 +101,7 @@ module.exports = {
             pre: {
               fontSize: '0.84375rem',
               lineHeight: '1.65',
-              border: '1px solid rgb(255 255 255 / 0.08)',
+              border: '1px solid rgb(214 211 209 / 0.7)',
               '@screen md': {
                 fontSize: '0.875rem',
               },
@@ -131,23 +132,25 @@ module.exports = {
             },
             'thead th': {
               padding: '0.625rem 0.75rem',
-              backgroundColor: theme('colors.gray.100'),
+              backgroundColor: '#f3efe7',
               borderBottomWidth: '1px',
-              borderBottomColor: theme('colors.gray.300'),
+              borderBottomColor: '#d6d3d1',
             },
             'tbody td': {
               padding: '0.625rem 0.75rem',
+              borderBottomColor: '#e7e5e4',
             },
             'tbody tr:nth-child(even)': {
-              backgroundColor: theme('colors.gray.50'),
+              backgroundColor: 'rgb(246 243 236 / 0.55)',
             },
           },
         },
         invert: {
           css: {
             '--tw-prose-invert-body': theme('colors.gray.300'),
-            '--tw-prose-invert-headings': theme('colors.gray.100'),
+            '--tw-prose-invert-headings': '#e7e5e4',
             '--tw-prose-invert-pre-bg': '#1c1917',
+            '--tw-prose-invert-pre-code': '#e7e5e4',
             a: {
               color: theme('colors.primary.400'),
               '&:hover': {
@@ -156,7 +159,7 @@ module.exports = {
               code: { color: theme('colors.primary.300') },
             },
             'h1,h2,h3,h4,h5,h6': {
-              color: theme('colors.gray.100'),
+              color: '#e7e5e4',
             },
             blockquote: {
               color: theme('colors.gray.300'),

@@ -8,7 +8,8 @@ import type { RelatedGraph, RelatedPostSummary } from '@/lib/related'
 import relatedData from 'app/related-data.json'
 import { posts as allPosts, authors as allAuthors } from '#site/content'
 import type { Author, Post } from '#site/content'
-import PostLayout from '@/layouts/PostLayout'
+import { getRelatedSeries, getSeriesForPost } from '@/data/series'
+import PostLayout, { SeriesNavContext } from '@/layouts/PostLayout'
 import { Metadata } from 'next'
 import siteMetadata from '@/data/siteMetadata'
 import { notFound } from 'next/navigation'
@@ -212,6 +213,48 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
   const mdxContent = <MDXContent code={post.body} components={components} toc={post.toc} />
   const hasMath = /className:"[^"]*\bkatex\b/.test(post.body)
 
+  const seriesMembership = getSeriesForPost(mainContent.slug)
+  const toSeriesLink = (targetSlug: string | undefined, partNumber: number) => {
+    if (!targetSlug) return undefined
+    const target = corePostBySlug.get(targetSlug)
+    if (!target) return undefined
+    return {
+      path: target.path,
+      title: target.title,
+      summary: target.summary,
+      tags: target.tags || [],
+      readingTime: target.readingTime,
+      partNumber,
+    }
+  }
+
+  const seriesContext: SeriesNavContext | undefined = seriesMembership
+    ? {
+        membership: seriesMembership,
+        prevPost: toSeriesLink(seriesMembership.prevSlug, seriesMembership.partNumber - 1),
+        nextPost: toSeriesLink(seriesMembership.nextSlug, seriesMembership.partNumber + 1),
+        followingPost: toSeriesLink(
+          seriesMembership.series.postSlugs[seriesMembership.partNumber + 1],
+          seriesMembership.partNumber + 2
+        ),
+        allParts: seriesMembership.series.postSlugs.flatMap((partSlug, idx) => {
+          const target = corePostBySlug.get(partSlug)
+          return target
+            ? [{ slug: target.slug, path: target.path, title: target.title, partNumber: idx + 1 }]
+            : []
+        }),
+        relatedSeries: getRelatedSeries(seriesMembership.series)
+          .slice(0, 1)
+          .map((item) => ({
+            slug: item.slug,
+            title: item.title,
+            category: item.category,
+            description: item.description,
+            partCount: item.postSlugs.length,
+          }))[0],
+      }
+    : undefined
+
   return (
     <>
       {hasMath && <KatexStyles />}
@@ -219,7 +262,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string[
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd([jsonLd, breadcrumbJsonLd]) }}
       />
-      <PostLayout content={mainContent} next={next} prev={prev} related={related}>
+      <PostLayout
+        content={mainContent}
+        next={next}
+        prev={prev}
+        related={related}
+        seriesContext={seriesContext}
+      >
         {mdxContent}
       </PostLayout>
     </>

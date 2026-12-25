@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { posts as allPosts } from '#site/content'
-import { getInteractiveBySlug } from '@/data/interactives'
+import { getSeriesBySlug } from '@/data/series'
 import siteMetadata from '@/data/siteMetadata'
 import { formatTag } from '@/components/Tag'
 import { getBrandLogoDataUri, getOgFonts } from '../../og-fonts'
@@ -9,25 +9,25 @@ import { getBrandLogoDataUri, getOgFonts } from '../../og-fonts'
 const OG_CACHE_CONTROL = 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400'
 
 export async function GET(req: NextRequest) {
-  const interactiveSlug = req.nextUrl.searchParams.get('interactive')?.trim() || ''
+  const seriesSlug = req.nextUrl.searchParams.get('series')?.trim() || ''
   const slug = req.nextUrl.searchParams.get('slug')?.trim() || ''
 
-  const interactive = interactiveSlug ? getInteractiveBySlug(interactiveSlug) : undefined
+  const series = seriesSlug ? getSeriesBySlug(seriesSlug) : undefined
   const post =
-    !interactive && slug ? allPosts.find((p) => p.slug === slug && p.draft !== true) : undefined
+    !series && slug ? allPosts.find((p) => p.slug === slug && p.draft !== true) : undefined
 
-  if (!interactive && !post) {
+  if (!series && !post) {
     return new Response('Not found', { status: 404 })
   }
 
   const [fonts, logoSrc] = await Promise.all([getOgFonts(), getBrandLogoDataUri()])
-  const title = interactive ? interactive.title : post!.title
-  const summary = interactive ? interactive.description : post!.summary
-  const badges = interactive
-    ? interactive.highlights.slice(0, 3)
+  const title = series ? series.title : post!.title
+  const summary = series ? series.description : post!.summary
+  const badges = series
+    ? series.tags.slice(0, 4).map((tag) => formatTag(tag))
     : (post!.tags ?? []).slice(0, 4).map((tag) => formatTag(tag))
-  const topRightLabel = interactive
-    ? `Interactive · ${interactive.category}`
+  const topRightLabel = series
+    ? `Series · ${series.postSlugs.length} parts`
     : post!.readingTime?.text
 
   return new ImageResponse(
@@ -72,12 +72,12 @@ export async function GET(req: NextRequest) {
           <span
             style={{
               fontSize: 21,
-              color: interactive ? '#efc084' : '#a8a29e',
-              fontWeight: interactive ? 600 : 500,
-              backgroundColor: interactive ? 'rgba(222, 155, 82, 0.14)' : 'transparent',
-              border: interactive ? '1px solid rgba(222, 155, 82, 0.35)' : 'none',
-              padding: interactive ? '6px 14px' : '0',
-              borderRadius: interactive ? 8 : 0,
+              color: series ? '#efc084' : '#a8a29e',
+              fontWeight: series ? 600 : 500,
+              backgroundColor: series ? 'rgba(222, 155, 82, 0.14)' : 'transparent',
+              border: series ? '1px solid rgba(222, 155, 82, 0.35)' : 'none',
+              padding: series ? '6px 14px' : '0',
+              borderRadius: series ? 8 : 0,
             }}
           >
             {topRightLabel}

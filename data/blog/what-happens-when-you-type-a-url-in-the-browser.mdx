@@ -59,10 +59,6 @@ flowchart LR
 2. **DNS** — Finds IP address(es) for the site name.
 3. **Connect + encrypt** — Opens a channel (TCP or QUIC) and negotiates **HTTPS**.
 
-<Callout type="tip" title="Try the URL-to-Page Request Waterfall">
-  Toggle DNS cache, keep-alive, TLS resumption, HTTP/3 (QUIC), and CDN edge hits to watch each
-  latency bar shrink in the [URL-to-Page Request Waterfall](/interactives/url-to-page).
-</Callout>
 4. **CDN (if used)** — Serves a cached copy or forwards to the company’s servers. 5. **Load balancer
 + proxy** — Sends the request to a healthy app server. 6. **App + database** — Runs code, loads
 article data (often via **Redis** first). 7. **Response** — HTML (and headers) travel back; the

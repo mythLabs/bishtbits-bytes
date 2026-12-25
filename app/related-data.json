@@ -1,8 +1,10 @@
 {
-  "intro-to-llm-concepts-and-terminology": [
+  "ai-coding-agents-and-harnesses": [
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "intro-to-llm-concepts-and-terminology",
       "sharedTags": [
+        "ai",
+        "llm",
         "system-design"
       ]
     },
@@ -13,7 +15,29 @@
       ]
     },
     {
-      "slug": "distributed-systems-explained",
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "system-design"
+      ]
+    }
+  ],
+  "intro-to-llm-concepts-and-terminology": [
+    {
+      "slug": "ai-coding-agents-and-harnesses",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "sharedTags": [
+        "system-design"
+      ]
+    },
+    {
+      "slug": "sql-vs-nosql",
       "sharedTags": [
         "system-design"
       ]
@@ -35,10 +59,10 @@
       ]
     },
     {
-      "slug": "ssl-lifecycle-components",
+      "slug": "cors",
       "sharedTags": [
         "security",
-        "networking"
+        "web"
       ]
     }
   ],
@@ -190,9 +214,9 @@
       ]
     },
     {
-      "slug": "ssl-lifecycle-components",
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
-        "security"
+        "web"
       ]
     }
   ],
@@ -494,9 +518,9 @@
       ]
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "load-testing-with-locust",
       "sharedTags": [
-        "system-design"
+        "scaling"
       ]
     }
   ],
@@ -556,12 +580,6 @@
   ],
   "diagram-as-code": [
     {
-      "slug": "sql-vs-nosql",
-      "sharedTags": [
-        "system-design"
-      ]
-    },
-    {
       "slug": "create-deploy-utilize-custom-python-package",
       "sharedTags": [
         "python"
@@ -571,6 +589,12 @@
       "slug": "subprocesses-in-python",
       "sharedTags": [
         "python"
+      ]
+    },
+    {
+      "slug": "sql-vs-nosql",
+      "sharedTags": [
+        "system-design"
       ]
     }
   ],

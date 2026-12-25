@@ -11,7 +11,7 @@ const EXACT_TAG_LABELS: Record<string, string> = {
   pypi: 'PyPI',
   bestpractices: 'Best practices',
   loadtesting: 'Load testing',
-  nginx: 'NGINX',
+  nginx: 'Nginx',
 }
 
 const ACRONYM_WORDS: Record<string, string> = {

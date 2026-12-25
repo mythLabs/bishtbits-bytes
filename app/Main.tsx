@@ -1,10 +1,11 @@
 import { slug } from 'github-slugger'
+import ContinueSeriesBanner, { ResumeSeriesItem } from '@/components/ContinueSeriesBanner'
 import Image from '@/components/Image'
 import Link from '@/components/Link'
-import InteractiveBadge from '@/components/interactives/InteractiveBadge'
+import SeriesBadge from '@/components/SeriesBadge'
 import Tag, { formatTag } from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
-import { INTERACTIVES, getInteractiveForPost } from '@/data/interactives'
+import { SERIES, getSeriesForPost } from '@/data/series'
 import { formatDate, hasUpdatedDate } from '@/lib/content'
 
 function getTopTopics(posts: Array<{ tags?: string[] }>, limit = 7) {
@@ -30,10 +31,19 @@ function getTopTopics(posts: Array<{ tags?: string[] }>, limit = 7) {
 
 export default function Home({ posts }) {
   const [featuredPost, ...otherPosts] = posts
-  const featuredInteractive = featuredPost ? getInteractiveForPost(featuredPost.slug) : undefined
+  const featuredSeriesMembership = featuredPost ? getSeriesForPost(featuredPost.slug) : undefined
   const recentPosts = otherPosts.slice(0, 6)
-  const topicLinks = getTopTopics(posts, 7)
-  const featuredInteractives = INTERACTIVES.slice(0, 4)
+  const topicLinks = getTopTopics(posts, 5)
+  const featuredSeries = SERIES.slice(0, 4)
+  const titleBySlug = new Map<string, string>(posts.map((p) => [p.slug, p.title]))
+  const resumeSeriesList: ResumeSeriesItem[] = SERIES.map((s) => ({
+    slug: s.slug,
+    title: s.title,
+    parts: s.postSlugs.flatMap((slug, idx) => {
+      const title = titleBySlug.get(slug)
+      return title ? [{ slug, path: `blog/${slug}`, title, partNumber: idx + 1 }] : []
+    }),
+  })).filter((s) => s.parts.length > 0)
 
   return (
     <>
@@ -43,19 +53,21 @@ export default function Home({ posts }) {
             <div className="max-w-2xl space-y-3">
               <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-gray-900 dark:text-gray-100 sm:text-4xl md:text-5xl">
                 Think in systems,{' '}
-                <span className="text-primary-600 dark:text-primary-400">not syntax.</span>
+                <span className="whitespace-nowrap text-primary-600 dark:text-primary-400">
+                  not syntax.
+                </span>
               </h1>
               <p className="text-base leading-7 text-gray-600 dark:text-gray-300 sm:text-lg">
                 Friendly deep dives into architecture, containers, networking, and Linux—focused on
                 how things really behave underneath.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2 pt-5">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 pt-5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {topicLinks.map((topic) => (
                 <Link
                   key={topic.href}
                   href={topic.href}
-                  className="inline-flex min-h-[40px] items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400 sm:min-h-0 sm:px-2.5 sm:py-1"
+                  className="inline-flex min-h-[38px] shrink-0 items-center rounded-md border border-gray-200 px-3 py-1 text-sm font-medium text-gray-700 transition hover:border-primary-500/60 hover:text-primary-600 dark:border-gray-800 dark:text-gray-300 dark:hover:border-primary-400/60 dark:hover:text-primary-400 sm:min-h-0 sm:px-2.5 sm:py-1"
                 >
                   {topic.label}
                 </Link>
@@ -65,7 +77,7 @@ export default function Home({ posts }) {
 
           <aside
             aria-label="About the author"
-            className="mt-6 flex items-center gap-4 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-4 dark:border-gray-800 dark:bg-gray-900/60 xl:mt-0 xl:w-80 xl:shrink-0 xl:p-5"
+            className="mt-5 flex items-center gap-3.5 rounded-xl border border-gray-200 bg-[#f6f3ec]/70 p-3.5 dark:border-gray-800 dark:bg-gray-900/60 sm:p-4 xl:mt-0 xl:w-80 xl:shrink-0 xl:p-5"
           >
             <Image
               src="/static/images/profile.jpg"
@@ -73,19 +85,16 @@ export default function Home({ posts }) {
               width={64}
               height={64}
               priority
-              className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-amber-500/30 dark:ring-amber-400/30 sm:h-16 sm:w-16"
+              className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-amber-500/30 dark:ring-amber-400/30 sm:h-14 sm:w-14"
             />
             <div className="min-w-0">
               <p className="font-display text-sm font-bold text-gray-900 dark:text-gray-100">
                 Hey, I&apos;m Amit
               </p>
-              <p className="text-xs font-medium text-primary-600 dark:text-primary-400">
-                Writing software since 2016
+              <p className="text-xs text-gray-600 dark:text-gray-300">
+                Software engineer since 2016
               </p>
-              <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
-                Welcome to my Engineering Notes
-              </p>
-              <div className="mt-2 flex items-center gap-2 text-xs font-medium">
+              <div className="mt-1.5 flex items-center gap-2 text-xs font-medium">
                 <Link
                   href="/about"
                   className="text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
@@ -106,6 +115,8 @@ export default function Home({ posts }) {
           </aside>
         </div>
 
+        <ContinueSeriesBanner seriesList={resumeSeriesList} />
+
         {!posts.length && <p className="py-8 text-gray-600 dark:text-gray-400">No posts found.</p>}
 
         {featuredPost && (
@@ -119,7 +130,7 @@ export default function Home({ posts }) {
                   {formatDate(featuredPost.date, siteMetadata.locale)}
                 </time>
                 {hasUpdatedDate(featuredPost.date, featuredPost.lastmod) && (
-                  <>
+                  <span className="inline-flex items-center gap-x-2">
                     <span aria-hidden="true">·</span>
                     <span>
                       Updated{' '}
@@ -127,13 +138,13 @@ export default function Home({ posts }) {
                         {formatDate(featuredPost.lastmod, siteMetadata.locale)}
                       </time>
                     </span>
-                  </>
+                  </span>
                 )}
                 {featuredPost.readingTime?.text && (
-                  <>
+                  <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
                     <span aria-hidden="true">·</span>
                     <span>{featuredPost.readingTime.text}</span>
-                  </>
+                  </span>
                 )}
               </div>
               <h2 className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
@@ -145,10 +156,10 @@ export default function Home({ posts }) {
                 </Link>
               </h2>
               <div className="relative z-10 flex flex-wrap items-center gap-2">
-                {featuredPost.tags?.map((tag) => (
+                {featuredPost.tags?.slice(0, 3).map((tag) => (
                   <Tag key={tag} text={tag} />
                 ))}
-                {featuredInteractive && <InteractiveBadge interactive={featuredInteractive} />}
+                {featuredSeriesMembership && <SeriesBadge membership={featuredSeriesMembership} />}
               </div>
               <p className="prose max-w-none text-gray-600 dark:text-gray-300">
                 {featuredPost.summary}
@@ -172,7 +183,7 @@ export default function Home({ posts }) {
               {recentPosts.map((post) => {
                 const { slug, date, lastmod, title, summary, tags, readingTime } = post
                 const isUpdated = hasUpdatedDate(date, lastmod)
-                const interactive = getInteractiveForPost(slug)
+                const seriesMembership = getSeriesForPost(slug)
                 return (
                   <li key={slug} className="py-2">
                     <article className="group relative -mx-3 rounded-xl px-3 py-4 transition hover:bg-[#f6f3ec]/60 active:bg-[#f6f3ec] has-[.stretched-link:focus-visible]:ring-2 has-[.stretched-link:focus-visible]:ring-primary-500/70 dark:hover:bg-gray-900/50 dark:active:bg-gray-900 dark:has-[.stretched-link:focus-visible]:ring-primary-400/70 sm:-mx-4 sm:px-4">
@@ -194,7 +205,7 @@ export default function Home({ posts }) {
                             )}
                           </dd>
                         </dl>
-                        <div className="space-y-3 lg:col-span-3">
+                        <div className="space-y-2 lg:col-span-3">
                           <div className="space-y-2">
                             <h3 className="font-display text-xl font-bold leading-7 tracking-tight sm:text-2xl sm:leading-8">
                               <Link
@@ -205,24 +216,15 @@ export default function Home({ posts }) {
                               </Link>
                             </h3>
                             <div className="relative z-10 flex flex-wrap items-center gap-2">
-                              {tags?.map((tag) => (
+                              {tags?.slice(0, 2).map((tag) => (
                                 <Tag key={tag} text={tag} />
                               ))}
-                              {interactive && <InteractiveBadge interactive={interactive} />}
+                              {seriesMembership && <SeriesBadge membership={seriesMembership} />}
                             </div>
                           </div>
-                          <p className="prose max-w-none text-gray-600 dark:text-gray-400">
+                          <p className="line-clamp-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400 sm:text-base">
                             {summary}
                           </p>
-                          <div className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 dark:text-primary-400">
-                            <span>Read article</span>
-                            <span
-                              aria-hidden="true"
-                              className="transition-transform group-hover:translate-x-1"
-                            >
-                              &rarr;
-                            </span>
-                          </div>
                         </div>
                       </div>
                     </article>
@@ -232,37 +234,37 @@ export default function Home({ posts }) {
             </ul>
           </section>
         )}
-        {featuredInteractives.length > 0 && (
+        {featuredSeries.length > 0 && (
           <section className="mt-8 border-t border-gray-200 pt-8 dark:border-gray-800">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <div className="space-y-1">
                 <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-600 dark:text-gray-400">
-                  Interactives
+                  Learning Series
                 </h2>
                 <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Hands-on visual playgrounds to build intuition before diving into the code.
+                  Curated reading paths that build understanding step by step.
                 </p>
               </div>
               <Link
-                href="/interactives"
+                href="/series"
                 className="group inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300 sm:min-h-0"
               >
-                <span>View all ({INTERACTIVES.length})</span>
+                <span>View all ({SERIES.length})</span>
                 <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
                   &rarr;
                 </span>
               </Link>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {featuredInteractives.map((item) => (
+              {featuredSeries.map((item) => (
                 <Link
                   key={item.slug}
-                  href={`/interactives/${item.slug}`}
+                  href={`/series/${item.slug}`}
                   className="group flex min-w-0 flex-col justify-between rounded-xl border border-gray-200 bg-[#f6f3ec]/60 p-4 transition hover:border-primary-500/45 hover:bg-[#f6f3ec] dark:border-gray-800 dark:bg-gray-900/50 dark:hover:border-primary-400/45 dark:hover:bg-gray-900"
                 >
                   <div className="space-y-1.5">
                     <div className="font-mono text-[11px] font-medium text-primary-600 dark:text-primary-400">
-                      {item.category}
+                      {item.category} &middot; {item.postSlugs.length} parts
                     </div>
                     <div className="font-display text-base font-bold leading-snug text-gray-900 group-hover:text-primary-600 dark:text-gray-100 dark:group-hover:text-primary-400">
                       {item.title}
@@ -277,16 +279,7 @@ export default function Home({ posts }) {
           </section>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-4 text-base font-medium leading-6">
-        <Link
-          href="/interactives"
-          className="group inline-flex min-h-[44px] items-center gap-1 text-gray-700 hover:text-primary-600 dark:text-gray-300 dark:hover:text-primary-400 sm:min-h-0"
-        >
-          <span>Interactives</span>
-          <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
-            &rarr;
-          </span>
-        </Link>
+      <div className="flex flex-wrap items-center justify-end gap-4 pt-4 text-base font-medium leading-6">
         {posts.length > 7 && (
           <Link
             href="/blog"

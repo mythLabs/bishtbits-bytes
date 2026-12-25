@@ -1,0 +1,144 @@
+[
+  {
+    "slug": "docker-foundations",
+    "title": "Docker: From First Dockerfile to Lean Production Images",
+    "shortTitle": "Docker Path",
+    "category": "Containers & Orchestration",
+    "level": "Beginner → Advanced",
+    "description": "Start with Dockerfile fundamentals and Compose workflows, then graduate to multi-stage, multi-platform builds and slim Node.js and Go production images.",
+    "tags": ["docker", "go"],
+    "postSlugs": [
+      "dockerfile-best-practices",
+      "quality-docker-starters-with-docker-init",
+      "docker-compose-makes-life-easier",
+      "Multi-stage-docker-builds",
+      "smaller-faster-docker-images-node-go"
+    ],
+    "relatedSeriesSlugs": ["kubernetes-in-depth", "linux-fundamentals"]
+  },
+  {
+    "slug": "kubernetes-in-depth",
+    "title": "Kubernetes: Networking, Workloads & Extensibility",
+    "shortTitle": "Kubernetes Path",
+    "category": "Containers & Orchestration",
+    "level": "Intermediate",
+    "description": "Set up EKS terminal access, unpack cluster networking and StatefulSets, template manifests with Helm, and finish by building a custom Kubernetes Operator in Go.",
+    "tags": ["kubernetes", "helm", "aws", "go"],
+    "postSlugs": [
+      "aws-sso-eks-terminal-setup-guide",
+      "kubernetes-networking-concepts",
+      "understanding-kubernetes-statefulsets",
+      "helm-charts-basics",
+      "helm-charts-templating",
+      "building-kubernetes-operator"
+    ],
+    "relatedSeriesSlugs": ["docker-foundations", "terraform-iac"]
+  },
+  {
+    "slug": "web-request-lifecycle",
+    "title": "How the Web Works: From URL to Edge",
+    "shortTitle": "Web Request Path",
+    "category": "Networking & Web",
+    "level": "Beginner → Advanced",
+    "description": "Follow a request end to end—DNS, TCP/TLS, L4 vs. L7 load balancing, Nginx reverse proxies, and HTTP caching headers across browsers and CDNs.",
+    "tags": ["networking", "web", "nginx", "scaling"],
+    "postSlugs": [
+      "what-happens-when-you-type-a-url-in-the-browser",
+      "layer-4-vs-layer-7-load-balancer",
+      "configuring-nginx",
+      "http-caching-headers-explained"
+    ],
+    "relatedSeriesSlugs": ["web-tls-security", "system-design-distributed"]
+  },
+  {
+    "slug": "web-tls-security",
+    "title": "Web & TLS Security in Practice",
+    "shortTitle": "Web Security Path",
+    "category": "Security",
+    "level": "Intermediate",
+    "description": "Understand certificate lifecycles, the cloud shift from P-256 to P-384 and post-quantum TLS, cross-origin rules with CORS, and browser-enforced defenses.",
+    "tags": ["security", "networking", "web"],
+    "postSlugs": [
+      "ssl-lifecycle-components",
+      "p256-to-p384-cloud-crypto-shift",
+      "cors",
+      "browser-enforced-security"
+    ],
+    "relatedSeriesSlugs": ["web-request-lifecycle", "kubernetes-in-depth"]
+  },
+  {
+    "slug": "system-design-distributed",
+    "title": "System Design & Distributed Systems",
+    "shortTitle": "System Design Path",
+    "category": "Systems & Design",
+    "level": "Intermediate",
+    "description": "Build intuition for distributed system trade-offs, pick the right database across 30+ real-world SQL vs. NoSQL scenarios, and design resilient rate limiters.",
+    "tags": ["system-design", "distributed-system", "databases", "scaling"],
+    "postSlugs": [
+      "distributed-systems-explained",
+      "sql-vs-nosql",
+      "understanding_rate_limiting_algos"
+    ],
+    "relatedSeriesSlugs": ["web-request-lifecycle", "llm-engineering"]
+  },
+  {
+    "slug": "llm-engineering",
+    "title": "LLM Engineering: From Fundamentals to Coding Agents",
+    "shortTitle": "LLM Path",
+    "category": "AI & LLMs",
+    "level": "Beginner → Advanced",
+    "description": "Build a plain-English mental model of tokens, caching, RAG, and serving metrics, then step into agent harnesses, MCP, context engineering, and agent security.",
+    "tags": ["ai", "llm", "system-design", "security"],
+    "postSlugs": [
+      "intro-to-llm-concepts-and-terminology",
+      "ai-coding-agents-and-harnesses"
+    ],
+    "relatedSeriesSlugs": ["system-design-distributed", "web-tls-security"]
+  },
+  {
+    "slug": "linux-fundamentals",
+    "title": "Linux Systems & CLI Toolkit",
+    "shortTitle": "Linux Path",
+    "category": "Systems & Design",
+    "level": "Beginner → Advanced",
+    "description": "Master processes, signals, systemd services, essential network debugging commands, and structured text processing with AWK.",
+    "tags": ["linux", "networking"],
+    "postSlugs": [
+      "linux-process-management",
+      "mastering-linux-services",
+      "networking-tools-unpacked-linux-edition",
+      "awk-guide"
+    ],
+    "relatedSeriesSlugs": ["docker-foundations", "web-request-lifecycle"]
+  },
+  {
+    "slug": "terraform-iac",
+    "title": "Infrastructure as Code with Terraform",
+    "shortTitle": "Terraform Path",
+    "category": "Containers & Orchestration",
+    "level": "Beginner",
+    "description": "Learn how Terraform resource blocks and state tracking work, then keep real-world infrastructure aligned by detecting and fixing drift.",
+    "tags": ["terraform", "aws"],
+    "postSlugs": [
+      "understanding-terraform-resource-blocks",
+      "managing-terraform-drift"
+    ],
+    "relatedSeriesSlugs": ["kubernetes-in-depth", "docker-foundations"]
+  },
+  {
+    "slug": "python-engineering",
+    "title": "Practical Python for Automation & Tooling",
+    "shortTitle": "Python Path",
+    "category": "Systems & Design",
+    "level": "Intermediate",
+    "description": "Automate CLI workflows with subprocesses, generate architecture diagrams as code, load-test APIs with Locust, and publish your own Python packages.",
+    "tags": ["python", "scaling", "system-design"],
+    "postSlugs": [
+      "subprocesses-in-python",
+      "diagram-as-code",
+      "load-testing-with-locust",
+      "create-deploy-utilize-custom-python-package"
+    ],
+    "relatedSeriesSlugs": ["system-design-distributed", "linux-fundamentals"]
+  }
+]

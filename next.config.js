@@ -57,6 +57,65 @@ const securityHeaders = [
   },
 ]
 
+const legacyInteractiveRedirects = [
+  { source: '/interactives', destination: '/series', permanent: true },
+  {
+    source: '/interactives/rate-limiter',
+    destination: '/blog/understanding_rate_limiting_algos',
+    permanent: true,
+  },
+  {
+    source: '/interactives/http-caching',
+    destination: '/blog/http-caching-headers-explained',
+    permanent: true,
+  },
+  {
+    source: '/interactives/url-to-page',
+    destination: '/blog/what-happens-when-you-type-a-url-in-the-browser',
+    permanent: true,
+  },
+  {
+    source: '/interactives/l4-vs-l7-load-balancer',
+    destination: '/blog/layer-4-vs-layer-7-load-balancer',
+    permanent: true,
+  },
+  {
+    source: '/interactives/tls-readiness',
+    destination: '/blog/p256-to-p384-cloud-crypto-shift',
+    permanent: true,
+  },
+  {
+    source: '/interactives/cors-preflight',
+    destination: '/blog/cors',
+    permanent: true,
+  },
+  {
+    source: '/interactives/docker-multi-stage',
+    destination: '/blog/smaller-faster-docker-images-node-go',
+    permanent: true,
+  },
+  {
+    source: '/interactives/database-picker',
+    destination: '/blog/sql-vs-nosql',
+    permanent: true,
+  },
+  {
+    source: '/interactives/k8s-networking',
+    destination: '/blog/kubernetes-networking-concepts',
+    permanent: true,
+  },
+  {
+    source: '/interactives/git-rebase',
+    destination: '/blog/git-rebase-and-merge',
+    permanent: true,
+  },
+  {
+    source: '/interactives/linux-processes',
+    destination: '/blog/linux-process-management',
+    permanent: true,
+  },
+]
+
 /**
  * @type {import('next').NextConfig}
  **/
@@ -66,6 +125,9 @@ module.exports = () => {
     pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
     images: {
       formats: ['image/avif', 'image/webp'],
+    },
+    async redirects() {
+      return legacyInteractiveRedirects
     },
     async headers() {
       return [
