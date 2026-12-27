@@ -25,7 +25,7 @@ flowchart LR
     C -->|"Done"| F["Output + Traces"]
 ```
 
-This is **Part 2** of the series—focused on the **agent and harness layer**. New to tokens, KV/prompt caching, RAG, reasoning effort, or serving metrics? Start with **Part 1**: [LLM Concepts & Terminology](/blog/intro-to-llm-concepts-and-terminology).
+This is **Part 2** of the series—focused on the **agent building blocks and security layer** (what tools, configs, orchestration patterns, and defenses exist). New to tokens, caching, RAG, or serving metrics? Start with **Part 1**: [LLM Concepts & Terminology](/blog/intro-to-llm-concepts-and-terminology). Ready to put these into practice at team scale? Jump next to **Part 3**: [Harness Engineering](/blog/harness-engineering-in-practice).
 
 ---
 
@@ -136,6 +136,8 @@ Modern coding agents replace repetitive chat instructions with small, version-co
   subsystem rules into nested folders, move rare workflows into **`SKILL.md`**, and enforce hard
   security boundaries in **`settings.json`/hooks**—never prose alone.
 </Callout>
+
+> _Want to know what actually pays off in late-2026 benchmarks (and what bloated rules to delete)? See **Part 3**: [Bad vs. good `AGENTS.md` & the 2026 ablation lessons](/blog/harness-engineering-in-practice#2-guides-make-the-right-path-obvious)._
 
 Minimal examples of what these files look like in practice:
 
@@ -262,4 +264,5 @@ flowchart LR
 
 A strong model matters—but in day-to-day engineering, **your harness, context hygiene, config files, verification loops, and security boundaries** decide whether an AI agent feels like a gimmick or a reliable teammate.
 
-> Missed the model fundamentals (tokens, KV/prompt cache, hybrid RAG, reasoning effort, quantization, inference metrics)? Read **Part 1**: [LLM Concepts & Terminology](/blog/intro-to-llm-concepts-and-terminology).
+- **Missed the model fundamentals?** Read **Part 1**: [LLM Concepts & Terminology](/blog/intro-to-llm-concepts-and-terminology) (tokens, KV/prompt cache, hybrid RAG, reasoning effort, quantization, inference metrics).
+- **Ready to apply this in real repos?** Continue to **Part 3**: [Harness Engineering](/blog/harness-engineering-in-practice) (2026 ablation lessons, Guides vs. Sensors matrix, bad vs. good `AGENTS.md`, neuro-symbolic oversight, org-scale CI bottlenecks, and 2027 outlook).

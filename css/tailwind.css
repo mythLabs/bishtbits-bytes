@@ -188,6 +188,19 @@ article[data-focus='true'] .reader-post-extras:focus-within {
   opacity: 1;
 }
 
+.mermaid-card .edgeLabel rect,
+.mermaid-card .labelBkg {
+  opacity: 1 !important;
+  fill: #fcfbf8 !important;
+  background-color: #fcfbf8 !important;
+}
+
+.mermaid-card[data-mermaid-theme='dark'] .edgeLabel rect,
+.mermaid-card[data-mermaid-theme='dark'] .labelBkg {
+  fill: #1c1917 !important;
+  background-color: #1c1917 !important;
+}
+
 @media print {
   @page {
     margin: 1.5cm;
