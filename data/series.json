@@ -83,16 +83,15 @@
   },
   {
     "slug": "llm-engineering",
-    "title": "LLM Engineering: From Fundamentals to Harness Engineering",
+    "title": "LLM Engineering: From Fundamentals to Coding Agents",
     "shortTitle": "LLM Path",
     "category": "AI & LLMs",
     "level": "Beginner → Advanced",
-    "description": "Build a plain-English mental model of tokens, caching, RAG, and serving metrics, explore coding agents and MCP, then build, secure, and ablate late-2026 agent harnesses.",
+    "description": "Build a plain-English mental model of tokens, caching, RAG, and serving metrics, then step into agent harnesses, MCP, context engineering, and agent security.",
     "tags": ["ai", "llm", "system-design", "security"],
     "postSlugs": [
       "intro-to-llm-concepts-and-terminology",
-      "ai-coding-agents-and-harnesses",
-      "harness-engineering-in-practice"
+      "ai-coding-agents-and-harnesses"
     ],
     "relatedSeriesSlugs": ["system-design-distributed", "web-tls-security"]
   },

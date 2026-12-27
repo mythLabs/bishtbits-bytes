@@ -1,38 +1,6 @@
 {
-  "harness-engineering-in-practice": [
-    {
-      "slug": "ai-coding-agents-and-harnesses",
-      "sharedTags": [
-        "ai",
-        "llm",
-        "system-design"
-      ]
-    },
-    {
-      "slug": "intro-to-llm-concepts-and-terminology",
-      "sharedTags": [
-        "ai",
-        "llm",
-        "system-design"
-      ]
-    },
-    {
-      "slug": "sql-vs-nosql",
-      "sharedTags": [
-        "system-design"
-      ]
-    }
-  ],
   "ai-coding-agents-and-harnesses": [
     {
-      "slug": "harness-engineering-in-practice",
-      "sharedTags": [
-        "ai",
-        "llm",
-        "system-design"
-      ]
-    },
-    {
       "slug": "intro-to-llm-concepts-and-terminology",
       "sharedTags": [
         "ai",
@@ -42,6 +10,12 @@
     },
     {
       "slug": "sql-vs-nosql",
+      "sharedTags": [
+        "system-design"
+      ]
+    },
+    {
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "system-design"
       ]
@@ -57,15 +31,13 @@
       ]
     },
     {
-      "slug": "harness-engineering-in-practice",
+      "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
-        "ai",
-        "llm",
         "system-design"
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "sql-vs-nosql",
       "sharedTags": [
         "system-design"
       ]
@@ -620,9 +592,9 @@
       ]
     },
     {
-      "slug": "load-testing-with-locust",
+      "slug": "sql-vs-nosql",
       "sharedTags": [
-        "python"
+        "system-design"
       ]
     }
   ],
