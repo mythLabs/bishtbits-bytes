@@ -137,10 +137,6 @@ html[data-focus='true'] .focus-toc-trigger {
   display: inline-flex;
 }
 
-html[data-focus='true'] .focus-toc-portal {
-  display: flex;
-}
-
 html[data-focus='true'] .focus-floating-pill {
   opacity: 0.68;
   transition: opacity 200ms ease;
@@ -199,6 +195,166 @@ article[data-focus='true'] .reader-post-extras:focus-within {
 .mermaid-card[data-mermaid-theme='dark'] .labelBkg {
   fill: #1c1917 !important;
   background-color: #1c1917 !important;
+}
+
+/* Native <dialog> modal scroll containment (progressive enhancement; avoids locking body overflow). */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Smooth <details> open/close animation (progressive enhancement; Chrome/Edge 129+, instant elsewhere). */
+@supports (interpolate-size: allow-keywords) {
+  details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  details:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    details::details-content {
+      transition: block-size, content-visibility, display;
+      transition-duration: 0.28s;
+      transition-timing-function: ease-in-out;
+      transition-behavior: allow-discrete;
+    }
+  }
+}
+
+/* Compositor-only scroll progress indicator (JS fallback runs when unsupported or reduced motion). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes reading-progress-grow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .reading-progress-bar {
+      animation: reading-progress-grow auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* Native <dialog> animations & backdrop styling for overlays (theme-aware via dark class). */
+dialog.lightbox-dialog {
+  width: fit-content;
+  max-width: min(64rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+dialog.lightbox-dialog.lightbox-dialog-wide {
+  width: min(64rem, calc(100vw - 2rem));
+}
+
+dialog.lightbox-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  dialog.lightbox-dialog {
+    max-width: min(64rem, calc(100vw - 4rem));
+    max-height: calc(100dvh - 4rem);
+  }
+
+  dialog.lightbox-dialog.lightbox-dialog-wide {
+    width: min(64rem, calc(100vw - 4rem));
+  }
+}
+
+dialog.lightbox-dialog::backdrop {
+  background: rgb(3 7 18 / 0.85);
+  backdrop-filter: blur(4px);
+}
+
+dialog.toc-sheet-dialog {
+  width: 100%;
+  max-width: 32rem;
+  max-height: 75vh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid #e7e5e4;
+  border-radius: 1rem 1rem 0 0;
+  background: #faf9f6;
+  color: inherit;
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.2);
+}
+
+html.dark dialog.toc-sheet-dialog {
+  border-top-color: #292524;
+  background: #141210;
+}
+
+dialog.toc-sheet-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+dialog.toc-sheet-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(1px);
+}
+
+dialog.mobile-nav-dialog {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #faf9f6;
+  color: inherit;
+}
+
+html.dark dialog.mobile-nav-dialog {
+  background: #141210;
+}
+
+dialog.mobile-nav-dialog[open] {
+  display: block;
+  overflow-y: auto;
+}
+
+dialog.mobile-nav-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+@media (min-width: 640px) {
+  dialog.mobile-nav-dialog {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1280px) {
+  html:not([data-focus='true']) dialog.toc-sheet-dialog {
+    display: none !important;
+  }
 }
 
 @media print {

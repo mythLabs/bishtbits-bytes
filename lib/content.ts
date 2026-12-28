@@ -14,7 +14,7 @@ export interface PostListItem {
  * Sorts posts in descending order by date (newest first).
  */
 export function sortPosts<T extends { date: string }>(posts: T[]): T[] {
-  return [...posts].sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
+  return posts.toSorted((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
 }
 
 /**

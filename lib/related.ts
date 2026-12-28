@@ -100,7 +100,7 @@ function tokenizeText(post: IndexablePost): Set<string> {
  * Scales linearly with post/topic count instead of O(N^2) pairwise scanning on every route.
  */
 export function buildRelatedGraph(posts: IndexablePost[], limit = 3): RelatedGraph {
-  const sorted = [...posts].sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
+  const sorted = posts.toSorted((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0))
   const total = sorted.length
 
   const tagIndex = new Map<string, number[]>()

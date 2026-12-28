@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { attachDialogFocusRestore, bindDialogLightDismiss } from '@/lib/dialog-light-dismiss'
 import TableOfContents, { TocItem } from './TableOfContents'
 
 interface ScrollTopAndCommentProps {
@@ -11,17 +11,10 @@ interface ScrollTopAndCommentProps {
 const ScrollTopAndComment = ({ tocItems }: ScrollTopAndCommentProps) => {
   const [show, setShow] = useState(false)
   const [tocOpen, setTocOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const tocButtonRef = useRef<HTMLButtonElement>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
-  const drawerRef = useRef<HTMLDivElement>(null)
-  const wasOpenRef = useRef(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
 
   const hasMobileToc = Boolean(tocItems && tocItems.length >= 3)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     const handleWindowScroll = () => {
@@ -34,52 +27,40 @@ const ScrollTopAndComment = ({ tocItems }: ScrollTopAndCommentProps) => {
   }, [])
 
   useEffect(() => {
-    if (!tocOpen) {
-      if (wasOpenRef.current) {
-        wasOpenRef.current = false
-        tocButtonRef.current?.focus()
-      }
-      return
-    }
+    const dialog = dialogRef.current
+    if (!dialog) return
 
-    wasOpenRef.current = true
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    closeButtonRef.current?.focus()
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setTocOpen(false)
-        return
+    if (tocOpen) {
+      if (!dialog.open) {
+        dialog.showModal()
       }
-      if (e.key === 'Tab' && drawerRef.current) {
-        const focusable = drawerRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], [tabindex]:not([tabindex="-1"])'
-        )
-        if (focusable.length === 0) return
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (!drawerRef.current.contains(document.activeElement)) {
-          e.preventDefault()
-          first.focus()
-          return
+      const unbindDismiss = bindDialogLightDismiss(dialog, () => dialog.close())
+
+      // Close sheet if user expands viewport to desktop outside Focus Mode.
+      const mediaQuery = window.matchMedia('(min-width: 1280px)')
+      const onBreakpointChange = (event: MediaQueryListEvent) => {
+        const isFocus = document.documentElement.dataset.focus === 'true'
+        if (event.matches && !isFocus && dialog.open) {
+          dialog.close()
         }
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first.focus()
-        }
+      }
+      mediaQuery.addEventListener('change', onBreakpointChange)
+
+      return () => {
+        unbindDismiss()
+        mediaQuery.removeEventListener('change', onBreakpointChange)
       }
     }
 
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
+    if (dialog.open) {
+      dialog.close()
     }
   }, [tocOpen])
+
+  const handleClose = () => {
+    setTocOpen(false)
+    attachDialogFocusRestore(tocButtonRef)
+  }
 
   const handleScrollTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -129,62 +110,46 @@ const ScrollTopAndComment = ({ tocItems }: ScrollTopAndCommentProps) => {
         </button>
       </div>
 
-      {mounted &&
-        hasMobileToc &&
-        tocOpen &&
-        createPortal(
+      {hasMobileToc && (
+        <dialog
+          ref={dialogRef}
+          aria-label="Table of contents"
+          onClose={handleClose}
+          {...({ closedby: 'any' } as Record<string, string>)}
+          className="toc-sheet-dialog print:hidden"
+        >
+          <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3.5 dark:border-gray-800">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
+              Contents
+            </span>
+            <button
+              type="button"
+              autoFocus
+              aria-label="Close table of contents"
+              onClick={() => dialogRef.current?.close()}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+            >
+              <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fillRule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </button>
+          </div>
           <div
-            className="focus-toc-portal fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[1px] xl:hidden"
+            className="max-h-[calc(75vh-3.75rem)] overflow-y-auto px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
             onClick={(e) => {
-              if (e.target === e.currentTarget) setTocOpen(false)
+              if ((e.target as HTMLElement).closest('a')) {
+                dialogRef.current?.close()
+              }
             }}
           >
-            <div
-              ref={drawerRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Table of contents"
-              className="max-h-[75vh] w-full max-w-lg overflow-hidden rounded-t-2xl border-t border-gray-200 bg-[#faf9f6] shadow-xl dark:border-gray-800 dark:bg-[#141210]"
-            >
-              <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3.5 dark:border-gray-800">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
-                  Contents
-                </span>
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  aria-label="Close table of contents"
-                  onClick={() => setTocOpen(false)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                >
-                  <svg
-                    aria-hidden="true"
-                    className="h-5 w-5"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </button>
-              </div>
-              <div
-                className="max-h-[calc(75vh-3.75rem)] overflow-y-auto px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('a')) {
-                    setTocOpen(false)
-                  }
-                }}
-              >
-                <TableOfContents items={tocItems!} />
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+            <TableOfContents items={tocItems!} />
+          </div>
+        </dialog>
+      )}
     </>
   )
 }

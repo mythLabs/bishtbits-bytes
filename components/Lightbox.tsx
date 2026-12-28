@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, RefObject, useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { attachDialogFocusRestore, bindDialogLightDismiss } from '@/lib/dialog-light-dismiss'
 
 interface LightboxProps {
   label: string
@@ -18,7 +18,8 @@ interface LightboxProps {
 }
 
 /**
- * Accessible click-to-zoom wrapper with keyboard focus trapping and return-focus on close.
+ * Accessible click-to-zoom wrapper backed by native <dialog>.showModal().
+ * Uses browser-native top layer, inert background, focus containment, and Esc/back dismissal.
  */
 export default function Lightbox({
   label,
@@ -45,63 +46,37 @@ export default function Lightbox({
   )
 
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const closeBtnRef = useRef<HTMLButtonElement>(null)
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const wasOpenRef = useRef(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    if (!isOpen) {
-      if (wasOpenRef.current) {
-        wasOpenRef.current = false
-        ;(returnFocusRef?.current ?? triggerRef.current)?.focus()
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    if (isOpen) {
+      if (!dialog.open) {
+        dialog.showModal()
       }
-      return
+      return bindDialogLightDismiss(dialog, () => dialog.close())
     }
 
-    wasOpenRef.current = true
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    closeBtnRef.current?.focus()
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setIsOpen(false)
-        return
-      }
-      if (event.key === 'Tab' && dialogRef.current) {
-        const focusable = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-          )
-        ).filter((el) => el.offsetParent !== null)
-        if (focusable.length === 0) return
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        const active = document.activeElement
-        if (!dialogRef.current.contains(active)) {
-          event.preventDefault()
-          first.focus()
-          return
-        }
-        if (event.shiftKey && active === first) {
-          event.preventDefault()
-          last.focus()
-        } else if (!event.shiftKey && active === last) {
-          event.preventDefault()
-          first.focus()
-        }
-      }
+    if (dialog.open) {
+      dialog.close()
     }
+  }, [isOpen])
 
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
+  const handleClose = () => {
+    setIsOpen(false)
+    // Native <dialog> restores focus automatically when opened from a visible trigger;
+    // returnFocusRef handles controlled triggers like Mermaid's Zoom button.
+    if (returnFocusRef?.current) {
+      attachDialogFocusRestore(returnFocusRef)
+    } else if (!hideTrigger) {
+      triggerRef.current?.focus()
     }
-  }, [isOpen, returnFocusRef, setIsOpen])
+  }
 
   const baseBorder = buttonClassName.includes('border-') ? '' : 'border-transparent'
+  const isWideModal = modalBoxClassName.includes('w-full')
 
   return (
     <>
@@ -121,40 +96,35 @@ export default function Lightbox({
         </button>
       )}
 
-      {isOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={modalCaption || label}
-            onClick={() => setIsOpen(false)}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gray-950/85 p-4 backdrop-blur-sm sm:p-8 print:hidden"
-          >
+      <dialog
+        ref={dialogRef}
+        aria-label={modalCaption || label}
+        onClose={handleClose}
+        {...({ closedby: 'any' } as Record<string, string>)}
+        className={`lightbox-dialog ${isWideModal ? 'lightbox-dialog-wide' : ''} print:hidden`.trim()}
+      >
+        {isOpen && (
+          <>
             <button
-              ref={closeBtnRef}
               type="button"
-              onClick={() => setIsOpen(false)}
+              autoFocus
+              onClick={() => dialogRef.current?.close()}
               aria-label="Close expanded preview"
-              className="absolute right-4 top-4 rounded-lg border border-white/15 bg-gray-900/90 px-3 py-2 text-xs font-semibold text-gray-100 transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+              className="fixed right-4 top-4 rounded-lg border border-white/15 bg-gray-900/90 px-3 py-2 text-xs font-semibold text-gray-100 transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
             >
               Esc / Close
             </button>
             <div
-              role="presentation"
-              tabIndex={0}
-              onClick={(e) => e.stopPropagation()}
-              className={`relative max-h-[85vh] overflow-auto rounded-xl border border-gray-200 bg-[#faf9f6] shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:border-white/10 dark:bg-[#1c1917] ${modalBoxClassName}`.trim()}
+              className={`relative max-h-[82dvh] max-w-full overflow-auto rounded-xl border border-gray-200 bg-[#faf9f6] shadow-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:border-white/10 dark:bg-[#1c1917] ${modalBoxClassName}`.trim()}
             >
               {renderModalContent()}
             </div>
             {modalCaption && (
               <p className="mt-3 max-w-2xl text-center text-sm text-gray-300">{modalCaption}</p>
             )}
-          </div>,
-          document.body
+          </>
         )}
+      </dialog>
     </>
   )
 }

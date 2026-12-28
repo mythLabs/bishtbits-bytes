@@ -104,7 +104,7 @@ export default function ListLayoutWithTags({
     yearCounts.set(yr, (yearCounts.get(yr) ?? 0) + 1)
   }
   const availableYears = [...yearCounts.keys()].sort((a, b) => b.localeCompare(a))
-  const chronologicalYears = [...availableYears].reverse()
+  const chronologicalYears = availableYears.toReversed()
   const yearStats = chronologicalYears.reduce<YearStat[]>((acc, yr) => {
     const count = yearCounts.get(yr) ?? 0
     const prevCumulative = acc.length > 0 ? acc[acc.length - 1].cumulative : 0
