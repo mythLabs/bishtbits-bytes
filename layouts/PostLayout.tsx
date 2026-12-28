@@ -403,7 +403,7 @@ export default function PostLayout({
             </div>
             <footer className="reader-sidebar xl:col-start-1 xl:row-start-1 print:hidden">
               <div className="relative xl:sticky xl:top-24">
-                <div className="xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pb-12 xl:pr-2">
+                <div className="toc-scroll-area xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto xl:pb-12 xl:pr-2">
                   <div className="divide-gray-200 text-sm font-medium leading-5 dark:divide-gray-700 xl:divide-y">
                     {tocItems.length >= 3 && (
                       <div className="hidden py-4 xl:block xl:pb-8 xl:pt-10">

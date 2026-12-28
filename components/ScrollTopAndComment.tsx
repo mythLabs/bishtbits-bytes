@@ -139,7 +139,7 @@ const ScrollTopAndComment = ({ tocItems }: ScrollTopAndCommentProps) => {
             </button>
           </div>
           <div
-            className="max-h-[calc(75vh-3.75rem)] overflow-y-auto px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
+            className="toc-scroll-area max-h-[calc(75vh-3.75rem)] overflow-y-auto px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4"
             onClick={(e) => {
               if ((e.target as HTMLElement).closest('a')) {
                 dialogRef.current?.close()

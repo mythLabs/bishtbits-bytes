@@ -7,6 +7,8 @@
     color-scheme: light;
     accent-color: #9a4d17;
     -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
+    scroll-padding-top: 5.5rem;
   }
 
   html.dark {
@@ -63,6 +65,84 @@ input:-webkit-autofill:focus {
 
 .reader-prose :not(pre) > code {
   overflow-wrap: anywhere;
+}
+
+/* Balanced headings and orphan-free prose (progressive enhancement for text-wrap: pretty). */
+.reader-prose :is(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+
+.reader-prose :is(p, blockquote, li) {
+  text-wrap: pretty;
+}
+
+/* Muted thin scrollbar for desktop sticky TOC and mobile TOC sheet. */
+.toc-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(120 113 108 / 0.35) transparent;
+}
+
+html.dark .toc-scroll-area {
+  scrollbar-color: rgb(168 162 158 / 0.28) transparent;
+}
+
+/* Defer rendering strictly below-the-fold archive items while remembering measured height. */
+.blog-list-item-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 168px;
+}
+
+/* State-aware sticky header (progressive enhancement; Chrome/Edge 144+).
+   Default styling keeps a crisp readable bar in Firefox and Safari. */
+.site-header {
+  container-type: scroll-state;
+  container-name: site-header;
+}
+
+.site-header-backdrop {
+  --header-rest-bg: rgb(250 249 246 / 0.88);
+  --header-stuck-bg: rgb(250 249 246 / 0.96);
+  --header-stuck-border: rgb(214 211 209 / 0.85);
+  --header-stuck-shadow: 0 1px 12px rgb(28 25 23 / 0.06);
+  background-color: rgb(250 249 246 / 0.98);
+  border-bottom: 1px solid rgb(231 229 228 / 0.8);
+  backdrop-filter: blur(8px);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+html.dark .site-header-backdrop {
+  --header-rest-bg: rgb(20 18 16 / 0.88);
+  --header-stuck-bg: rgb(20 18 16 / 0.96);
+  --header-stuck-border: rgb(68 64 60 / 0.65);
+  --header-stuck-shadow: 0 1px 16px rgb(0 0 0 / 0.35);
+  background-color: rgb(20 18 16 / 0.98);
+  border-bottom-color: rgb(41 37 36 / 0.8);
+}
+
+@supports (container-type: scroll-state) {
+  html:not([data-focus='true']) .site-header-backdrop {
+    background-color: var(--header-rest-bg);
+    border-bottom-color: transparent;
+    box-shadow: none;
+  }
+
+  @container site-header scroll-state(stuck: top) {
+    html:not([data-focus='true']) .site-header-backdrop {
+      background-color: var(--header-stuck-bg);
+      border-bottom-color: var(--header-stuck-border);
+      box-shadow: var(--header-stuck-shadow);
+    }
+  }
+}
+
+/* Cross-document view transitions (progressive enhancement; instant navigation fallback in Firefox). */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

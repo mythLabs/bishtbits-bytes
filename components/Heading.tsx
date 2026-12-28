@@ -53,8 +53,12 @@ function createHeading(Tag: HeadingTag) {
     }
 
     return (
-      <Tag id={id} className={`group flex items-baseline gap-2 ${className}`.trim()} {...rest}>
-        <span>{content}</span>
+      <Tag
+        id={id}
+        className={`group flex items-baseline gap-2 text-balance ${className}`.trim()}
+        {...rest}
+      >
+        <span className="text-balance">{content}</span>
         {id && (
           <>
             <a

@@ -461,38 +461,57 @@ export default function ListLayoutWithTags({
             </div>
           ) : groupByYear ? (
             <div className="space-y-10 pb-8 pt-2">
-              {groupedByYear.map(({ year, items }) => (
-                <section key={year} aria-labelledby={`year-heading-${year}`}>
-                  <div className="mb-5 flex items-center gap-3">
-                    <h2
-                      id={`year-heading-${year}`}
-                      className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100"
-                    >
-                      {year}
-                    </h2>
-                    <div className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
-                    <span className="rounded-md border border-gray-200 bg-[#f6f3ec]/80 px-2.5 py-0.5 font-mono text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-400">
-                      {items.length} {items.length === 1 ? 'article' : 'articles'}
-                    </span>
-                  </div>
-                  <ul className="ml-1.5 space-y-4 border-l-2 border-gray-200 pl-4 dark:border-gray-800 sm:pl-6">
-                    {items.map((post) => (
-                      <li key={post.path} className="relative">
-                        <span
-                          aria-hidden="true"
-                          className="absolute -left-[22px] top-[18px] h-2.5 w-2.5 rounded-full border-2 border-[#faf9f6] bg-primary-500 dark:border-[#141210] dark:bg-primary-400 sm:-left-[30px]"
-                        />
-                        {renderPostCardContent(post, true)}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+              {(() => {
+                let cardIndex = 0
+                return groupedByYear.map(({ year, items }) => (
+                  <section key={year} aria-labelledby={`year-heading-${year}`}>
+                    <div className="mb-5 flex items-center gap-3">
+                      <h2
+                        id={`year-heading-${year}`}
+                        className="font-display text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100"
+                      >
+                        {year}
+                      </h2>
+                      <div className="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
+                      <span className="rounded-md border border-gray-200 bg-[#f6f3ec]/80 px-2.5 py-0.5 font-mono text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-400">
+                        {items.length} {items.length === 1 ? 'article' : 'articles'}
+                      </span>
+                    </div>
+                    <ul className="ml-1.5 space-y-4 border-l-2 border-gray-200 pl-4 dark:border-gray-800 sm:pl-6">
+                      {items.map((post) => {
+                        const isDeferred = cardIndex++ >= 5
+                        return (
+                          <li key={post.path} className="relative">
+                            <span
+                              aria-hidden="true"
+                              className="absolute -left-[22px] top-[18px] h-2.5 w-2.5 rounded-full border-2 border-[#faf9f6] bg-primary-500 dark:border-[#141210] dark:bg-primary-400 sm:-left-[30px]"
+                            />
+                            {isDeferred ? (
+                              <div className="blog-list-item-deferred -mx-2 px-2 sm:-mx-3 sm:px-3">
+                                {renderPostCardContent(post, true)}
+                              </div>
+                            ) : (
+                              renderPostCardContent(post, true)
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
+                ))
+              })()}
             </div>
           ) : (
             <ul className="divide-y divide-gray-200 dark:divide-gray-800">
-              {displayPosts.map((post) => (
-                <li key={post.path} className="py-2.5">
+              {displayPosts.map((post, index) => (
+                <li
+                  key={post.path}
+                  className={
+                    index >= 5
+                      ? 'blog-list-item-deferred -mx-2 px-2 py-2.5 sm:-mx-3 sm:px-3'
+                      : 'py-2.5'
+                  }
+                >
                   {renderPostCardContent(post, false)}
                 </li>
               ))}

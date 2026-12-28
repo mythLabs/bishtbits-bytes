@@ -22,7 +22,7 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
     const navEl = navRef.current
     if (!navEl || !activeId) return
 
-    const scrollContainer = navEl.closest<HTMLElement>('.xl\\:overflow-y-auto')
+    const scrollContainer = navEl.closest<HTMLElement>('.toc-scroll-area')
     if (!scrollContainer || scrollContainer.scrollHeight <= scrollContainer.clientHeight) return
 
     const activeLink = navEl.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(activeId)}"]`)
@@ -99,10 +99,10 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
               <a
                 href={item.url}
                 aria-current={isActive ? 'location' : undefined}
-                className={`block border-l-2 py-0.5 pl-2.5 transition-colors ${
+                className={`block border-l-2 py-0.5 pl-2.5 ${
                   isActive
                     ? 'border-primary-500 font-semibold text-primary-600 dark:border-primary-400 dark:text-primary-400'
-                    : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-primary-600 dark:text-gray-400 dark:hover:border-gray-600 dark:hover:text-primary-400'
+                    : 'border-transparent text-gray-600 [@media(hover:hover)]:hover:border-gray-300 [@media(hover:hover)]:hover:text-primary-600 dark:text-gray-400 dark:[@media(hover:hover)]:hover:border-gray-600 dark:[@media(hover:hover)]:hover:text-primary-400'
                 }`}
               >
                 {item.value}

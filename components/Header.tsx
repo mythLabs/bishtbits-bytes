@@ -11,7 +11,7 @@ const Header = () => {
     <header className="site-header sticky top-0 z-30 flex items-center justify-between py-3 sm:py-4 print:hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 border-b border-gray-200/80 bg-[#faf9f6]/[0.98] backdrop-blur dark:border-gray-800/80 dark:bg-[#141210]/[0.98]"
+        className="site-header-backdrop pointer-events-none absolute inset-0 -z-10"
       />
       <div className="min-w-0">
         <Link href="/" aria-label={siteMetadata.headerTitle} className="group block">
