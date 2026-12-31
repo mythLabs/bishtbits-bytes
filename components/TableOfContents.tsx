@@ -102,7 +102,7 @@ export default function TableOfContents({ items }: TableOfContentsProps) {
                 className={`block border-l-2 py-0.5 pl-2.5 ${
                   isActive
                     ? 'border-primary-500 font-semibold text-primary-600 dark:border-primary-400 dark:text-primary-400'
-                    : 'border-transparent text-gray-600 [@media(hover:hover)]:hover:border-gray-300 [@media(hover:hover)]:hover:text-primary-600 dark:text-gray-400 dark:[@media(hover:hover)]:hover:border-gray-600 dark:[@media(hover:hover)]:hover:text-primary-400'
+                    : 'border-transparent text-gray-600 dark:text-gray-400 [@media(hover:hover)]:hover:border-gray-300 [@media(hover:hover)]:hover:text-primary-600 dark:[@media(hover:hover)]:hover:border-gray-600 dark:[@media(hover:hover)]:hover:text-primary-400'
                 }`}
               >
                 {item.value}
