@@ -1,15 +1,6 @@
 {
   "2026-changed-coding-2027-cybersecurity": [
     {
-      "slug": "building-mcp-servers",
-      "sharedTags": [
-        "ai",
-        "llm",
-        "system-design",
-        "security"
-      ]
-    },
-    {
       "slug": "ai-coding-agents-and-harnesses",
       "sharedTags": [
         "ai",
@@ -20,6 +11,15 @@
     },
     {
       "slug": "mcp-servers-for-users",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "building-mcp-servers",
       "sharedTags": [
         "ai",
         "llm",
