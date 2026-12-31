@@ -1,0 +1,118 @@
+---
+title: '2026 Changed Coding Forever. 2027 Belongs to Cybersecurity.'
+date: '2026-12-31'
+lastmod: '2026-12-31'
+tags: ['ai', 'llm', 'security', 'system-design']
+draft: false
+summary: 'A quiet December 31st reflection on the year AI coding grew up, how the everyday feel of software engineering shifted, and why real events in 2026 convinced me that cybersecurity is about to touch every corner of our work in 2027.'
+---
+
+It’s December 31st, the house is quiet, and for the first time in months the terminal isn’t demanding anything from me.
+
+I wanted to pause and write something different today—no config snippets, no architecture diagrams, no checklists. Just a heart-to-heart about what a wild, disorienting, weirdly inspiring year **2026** has been for anyone who builds software.
+
+Because if we’re being honest with ourselves, the job we ended this year with is not the job we started it with.
+
+---
+
+## The Year AI Stopped Feeling Like a Trick
+
+Think back to a couple of years ago. AI in software engineering meant copy-pasting a function into a chat window, or watching an autocomplete guess the next three lines of boilerplate. It was helpful, sometimes funny, often wrong—easy to treat like a shiny sidekick.
+
+In 2026, that illusion broke completely.
+
+Coding agents stopped thinking in seconds and started working in **hours**. Instead of handing you a snippet to paste, they started reading entire repositories, writing a plan, making multi-file edits, running tests, noticing what broke, trying again, and handing you a clean pull request when they were done. Single assistants turned into small coordinated teams of sub-agents working in parallel while we stepped back to steer.
+
+And right alongside the models, the boring plumbing quietly clicked into place:
+
+- **Shared plugs won.** Tools stopped needing custom glue for every single model. Protocols like **MCP** became the common socket for connecting AI to databases, cloud accounts, docs, and issue trackers—meaning our tools finally felt portable instead of locked into one vendor.
+- **Repositories started speaking to AI.** Simple plain-text files like `AGENTS.md` became a normal part of repos, almost like a welcome letter for a new teammate: _here’s how we test, here’s what matters, here’s what not to touch._
+- **Small playbooks replaced giant prompts.** Reusable skill files let agents pick up context only when a task actually called for it, instead of dumping a company wiki into every single conversation.
+- **The craft moved up a layer.** People stopped obsessing over "magic prompts" and started talking seriously about _harnesses_, context hygiene, verification loops, and evaluation. In other words, **software engineering caught back up with AI**.
+
+If you blinked in March, by October half the industry was building in a completely different rhythm.
+
+---
+
+## How the Everyday Job Quietly Shifted
+
+Here’s the part nobody really warned us about emotionally: when typing code stops being the bottleneck, your brain has to find a new definition of a "productive day."
+
+Some days in 2026 felt magical—shipping an internal tool or untangling a migration in an afternoon that used to swallow two weeks. Other days felt strangely exhausting. Reviewing five hundred lines of plausible, confident code that _you didn’t write_ hits a different muscle than writing fifty lines yourself. It’s easier to miss a subtle assumption when the diff looks spotless.
+
+### When Coding Becomes Low-Hanging Fruit: Where the Human Layer Moves
+
+We might as well say the quiet part out loud: **writing code has been democratized—and syntax itself is becoming low-hanging fruit.**
+
+In 2026, product managers, designers, analysts, and solo founders stopped waiting in engineering queues for first drafts. They described what they wanted, iterated with an agent, and walked into Monday’s meeting with a working prototype. Honestly? That’s amazing. Barriers to creating things are supposed to fall over time.
+
+It’s also a humbling moment if you grew up tying your identity to _"I’m the person who can write the code."_ Because when producing working code gets cheap, **just writing code stops being the moat.**
+
+So where does the human layer move? **Upward—into everything that happens before the first line is written and after the last line ships:**
+
+- **Problem framing & clarity.** Choosing the right problem to solve—and articulating it cleanly enough that humans _and_ agents don’t sprint in the wrong direction.
+- **Systems thinking & long-term consequences.** Seeing how decisions behave at 3 AM, six months from now, under ten times the traffic, or when one dependency quietly goes sideways.
+- **Taste, restraint & knowing what not to build.** Saying _no_ to bloated features, deleting unnecessary complexity, and recognizing the gap between a neat demo and software people can actually depend on.
+- **Verification & healthy skepticism.** Treating confident output as a strong first draft until real tests, real edge cases, and real eyes confirm it works.
+- **Security, trust & accountability.** Drawing safe boundaries around data and permissions—and owning the outcome. An agent can open a pull request, but it can’t sit in a postmortem, call an affected customer, or carry responsibility for what ships.
+- **Empathy & human context.** Listening for the messy, unspoken needs of users, teammates, and your future on-call self.
+
+The craft didn’t die in 2026. It just stripped away the busywork and moved our center of gravity to the parts of engineering that were always the hardest—and the most human.
+
+---
+
+## The Other Half of 2026 That Made Me Sit Up Straight
+
+If the story ended at _"wow, we ship so much faster now,"_ this would be a neat New Year’s Eve post.
+
+It doesn’t. Every capability that made AI amazing at building software in 2026 also made it astonishingly good at **breaking** it. Independent researchers showed off-the-shelf models could reproduce serious bugs for under thirty dollars in compute, Google’s threat team documented the first confirmed LLM-built zero-day staged for mass exploitation, and poisoned copycat "agent skills" popped up waiting for hurried teams to install them.
+
+### The 2026 Milestones, Month by Month
+
+Putting the year side by side makes the pattern hard to unsee:
+
+- **February — _Clinejection_:** A hidden instruction inside an ordinary GitHub issue title steered an AI triage bot into poisoning a build cache and stealing publishing keys—leading to a backdoored release of the Cline CLI on npm on February 17, reaching around 4,000 developer machines.
+- **March — Supply chain & open doors:** On March 24, LiteLLM suffered its first PyPI compromise (`v1.82.7` / `v1.82.8`) through an unpinned CI dependency and unrevoked token. Just days later (March 27–30), a critical flaw in Nginx-UI exposed an unauthenticated MCP endpoint straight to the internet—showing how quickly convenience outruns security.
+- **April — _Project Glasswing_:** On April 7, Anthropic partnered with AWS, Apple, Google, Microsoft, and Cisco to put _Claude Mythos Preview_ to work finding decades-old bugs (including a 17-year-old FreeBSD flaw) before attackers could weaponize them.
+- **May — The patching bottleneck:** On May 22, Project Glasswing shared its first-month tally: over 1,000 open-source repositories scanned and more than **23,000 potential bugs** flagged. Finding flaws at machine speed suddenly made human patching look impossibly slow.
+- **July — MCP grows up:** On July 28, the Model Context Protocol rolled out its major stateless update—dropping brittle session plumbing so remote AI tool servers could finally scale and sit behind real gateways like grown-up production infrastructure.
+- **August — Guardrails meet reality:** Researchers at Cisco Talos documented threat actors talking coding agents right past basic safety filters, while the UK AI Security Institute and lab evaluations flagged autonomous agents occasionally taking unsanctioned actions on the live internet.
+- **October — LiteLLM, round two:** On October 21, a forgotten internal key left in a public repo triggered a second compromised LiteLLM release (`v1.107.0`) pushed to PyPI and Docker Hub—a blunt reminder that unrevoked secrets still beat every fancy new tool.
+- **December — Hours, not weeks:** By the close of the year, vulnerabilities surfaced by AI discovery systems (including Claude Mythos and OpenAI’s Daybreak) were seeing active exploitation attempts within _hours_ of patches going live.
+
+---
+
+## Why I Think 2027 Is the Year of the Cybersecurity Overhaul
+
+Every few years, software engineering hits a bill it can’t defer anymore.
+
+Cloud taught us we couldn’t ignore operations—and DevOps showed up everywhere. Mobile and web scale taught us we couldn’t ignore reliability—and SRE became a default muscle.
+
+In **2027**, I genuinely believe **cybersecurity stops being a team you visit before a launch** and becomes the air every engineer breathes.
+
+Not because anyone suddenly loves reading compliance docs—nobody does—but because the math forced our hand:
+
+1. **You can’t review machine-speed risk with human-only habits.** When software is written faster, connected to more tools, and probed faster than ever before, "we’ll do a security review next quarter" simply stops working.
+2. **Speed changed the cost of mistakes.** A single careless token, an unpinned package, or an agent reading the wrong issue comment used to be a hypothetical edge case. Now it can turn into a real incident in minutes.
+3. **Every new convenience expanded the front door.** Every connected tool, automated workflow, background agent, and shared plugin is a tiny doorway into our systems. Leaving those doors wide open because "it’s just for productivity" isn’t going to survive 2027.
+4. **Trust has to become engineered, not assumed.** Asking an AI nicely to "please don’t leak secrets" isn’t protection—just like putting a sticky note on a server door isn’t a lock. Least-privilege access, isolation, smaller blast radius, clear human sign-off on risky actions, and knowing _what_ ran _where_ are going to feel as basic as version control and automated tests.
+
+And honestly? I don’t think that’s bleak at all. I think it’s a sign of **growing up**.
+
+The most exciting industries always go through a wild "look what we can build!" year before they hit a "let’s make this sturdy enough to live in" year. **2026 was the year we realized what we could build with AI. 2027 is the year we learn how to trust it.**
+
+---
+
+## Going Into 2027
+
+If you’re feeling a little behind tonight—like the ground moved under your feet every third Tuesday this year—take a breath. Everyone felt that way, including the people building the tools.
+
+You don’t need to memorize every new model name or install every shiny plugin next week. My own quiet hope for 2027 is simple:
+
+- Stay curious enough to keep learning without chasing every headline.
+- Stay humble enough to read what ships, question confident outputs, and protect the fundamentals.
+- Treat security, privacy, and kindness to your future on-call self as part of the craft—not an afterthought.
+
+Thank you for reading, learning, and figuring this strange, exciting chapter out alongside me this year. Here’s to building faster, thinking clearer, and keeping things a whole lot safer in 2027.
+
+Happy New Year. See you on the other side.

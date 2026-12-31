@@ -1,0 +1,391 @@
+---
+title: 'MCP Servers Explained: A Consumer Guide to Using & Governing Them'
+date: '2026-12-30'
+lastmod: '2026-12-30'
+tags: ['ai', 'llm', 'system-design', 'security']
+draft: false
+summary: 'What MCP servers are, when to use (or skip) them, how to vet, configure, and authenticate them with OAuth 2.1 + CIMD, and how to consume them safely without bloating context or exposing secrets.'
+---
+
+## The 30-Second Mental Model
+
+An **MCP (Model Context Protocol) server** is a standardized adapter that sits between your AI app (IDE, chat client, CI agent) and an external tool or data source—GitHub, Postgres, Slack, Jira, cloud APIs, or local files—and exposes its capabilities over **JSON-RPC 2.0**.
+
+Think of it as a **USB-C port for AI tools**: once a service speaks MCP, any compatible AI host can discover what it does, authenticate, and use it without custom per-app glue code.
+
+```mermaid:MCP Architecture from the Consumer Point of View
+flowchart LR
+    subgraph Host["AI Host (IDE, Chat App, Agent Runtime)"]
+        C1["MCP Client"]
+        C2["MCP Client"]
+    end
+    C1 <-->|"STDIO (local subprocess)"| S1["Local MCP Server"]
+    C2 <-->|"HTTP + OAuth 2.1"| GW["MCP Gateway"]
+    GW <--> S2["Remote MCP Server"]
+    S1 <--> D1["Local Files / DB / CLI"]
+    S2 <--> D2["SaaS / Cloud / Internal APIs"]
+```
+
+> **Part 3 of the LLM Engineering series:** This guide covers **consuming, vetting, authenticating, and safely using** MCP servers. Want to design, code, test, deploy, and operate your own? Continue with **Part 4**: [Building MCP Servers for Production](/blog/building-mcp-servers). (New to LLMs or agent harnesses? Start with **Part 1**: [LLM Concepts & Terminology](/blog/intro-to-llm-concepts-and-terminology) and **Part 2**: [AI Coding Agents & Harnesses](/blog/ai-coding-agents-and-harnesses).)
+
+---
+
+## 1. What Is an MCP Server?
+
+MCP splits every integration into three clean roles so you know what runs where and what holds your credentials:
+
+| Role           | What It Is                                               | Concrete Examples                                   |
+| -------------- | -------------------------------------------------------- | --------------------------------------------------- |
+| **MCP Host**   | The AI application or agent runtime you interact with    | IDE, desktop chat app, CI agent, Slack bot          |
+| **MCP Client** | Protocol connector inside the host (1 per target server) | Built into the host or agent SDK                    |
+| **MCP Server** | Local process or remote service exposing capabilities    | GitHub MCP, Postgres MCP, internal incident-ops MCP |
+
+A single **Host** creates one isolated **Client** per server—keeping each server's configuration, scopes, and tokens separate.
+
+### The Three Core Primitives
+
+When you connect an MCP server, it can expose any mix of three primitives:
+
+| Primitive     | Controlled By | HTTP Analogy      | What You Actually See / Use                                               |
+| ------------- | ------------- | ----------------- | ------------------------------------------------------------------------- |
+| **Tools**     | Model         | `POST` / RPC      | Actions the model can invoke (`get_service_health`, `create_issue`)       |
+| **Resources** | Application   | `GET` (read-only) | Read-only context attached by you or the app (`runbook://checkout-api`)   |
+| **Prompts**   | User          | Saved template    | Reusable parameterized workflows you trigger explicitly (e.g., `/triage`) |
+
+Tools can carry **behavior hints** (`ToolAnnotations`)—`readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`—that help your host decide whether to prompt you before running an action. Treat these strictly as **UI hints**, not security guarantees (more in Section 5).
+
+### Interactive Extensions You Will Encounter
+
+- **Elicitation (`input_required`):** A server pauses mid-action to ask _you_ for structured input. **Form mode** renders a form right inside your client (for non-sensitive choices—**never** enter passwords, API keys, or payment details, because responses enter model context). **URL mode** opens a secure HTTPS page out-of-band for sensitive credentials or third-party OAuth consent.
+- **Tasks (`io.modelcontextprotocol/tasks`):** Long-running jobs (CI pipelines, migrations, batch exports) return a durable task handle instead of hanging your chat turn, progressing through `working`, `input_required`, `completed`, `failed`, or `cancelled`.
+- **Roots & MCP Apps UI:** **Roots** let your host restrict which local directories a server is allowed to access; the optional **UI extension** (`io.modelcontextprotocol/ui`) lets compatible hosts render interactive panels returned by a server.
+
+### Local vs. Remote Transports (and the `2026-07-28` Stateless Spec)
+
+- **STDIO (local):** Your host spawns the server as a child process and exchanges JSON-RPC over `stdin`/`stdout` (logs go to `stderr`). No open ports; runs with your local OS permissions and env vars.
+- **Streamable HTTP (remote):** The standard transport for shared SaaS and internal company servers. Under the **`2026-07-28` stateless specification**, every request is self-contained—carrying protocol version and capabilities in `_meta` and mirroring routing fields into HTTP headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`)—so remote servers scale cleanly behind standard gateways and load balancers.
+
+| Dimension          | STDIO (Local Subprocess)                  | Streamable HTTP (Remote Service)                |
+| ------------------ | ----------------------------------------- | ----------------------------------------------- |
+| **Runs On**        | Your laptop / CI runner as child process  | Shared cloud service, container, or edge worker |
+| **Authentication** | Local env vars / OS permissions           | OAuth 2.1 + RFC 9728 + RFC 8707 + CIMD          |
+| **Scaling**        | 1 process per host instance               | Horizontally scaled behind L7 load balancers    |
+| **Isolation**      | Host filesystem & env unless sandboxed    | Containerized server + gateway policy           |
+| **Best For**       | Local files, personal SQLite, dev tooling | Team/enterprise SaaS, internal APIs, prod ops   |
+| **Common Failure** | Stray `stdout` log breaks JSON framing    | `401` scope mismatch, `-32022`, or `-32020`     |
+
+---
+
+## 2. Why Use MCP Servers? (And When Not To)
+
+Without a shared protocol, connecting `M` AI apps (IDE, chat client, CI bot, incident responder) to `N` systems (GitHub, Postgres, Jira, Slack) forces **`M × N` bespoke integrations**. With MCP, each app speaks one client protocol and each system ships one server—collapsing maintenance to **`M + N`**.
+
+```mermaid:Custom Glue (M × N) vs. MCP (M + N)
+flowchart LR
+    subgraph Before["Without MCP: M × N Custom Glue"]
+        A1["IDE"] --- B1["GitHub"]
+        A1 --- B2["Postgres"]
+        A2["Chat App"] --- B1
+        A2 --- B2
+        A3["CI Agent"] --- B1
+        A3 --- B2
+    end
+    subgraph After["With MCP: M + N Standard Interfaces"]
+        C1["IDE"] --- P["MCP"]
+        C2["Chat App"] --- P
+        C3["CI Agent"] --- P
+        P --- D1["GitHub Server"]
+        P --- D2["Postgres Server"]
+    end
+```
+
+Beyond fewer adapters, consumers gain **credential isolation** (the server holds upstream tokens, not the LLM), **standardized OAuth 2.1**, **runtime discovery**, and **vendor-neutral governance** under the **Agentic AI Foundation (Linux Foundation)** with a shared public registry (`registry.modelcontextprotocol.io`).
+
+### When NOT to Reach for an MCP Server
+
+MCP is not automatically better than every alternative. Use this quick filter before installing yet another server:
+
+| Your Situation                                                    | Better Choice                | Why                                                                      |
+| ----------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| Local dev machine with mature CLIs (`gh`, `kubectl`, `jq`, `aws`) | **CLI-first**                | Zero schema token overhead, pipe-composable, strong model familiarity    |
+| Chaining 10+ API calls to filter or aggregate data                | **Code-as-Action (sandbox)** | Keeps large intermediate payloads out of your model context              |
+| Single app calling one fixed internal API                         | **Direct SDK / REST**        | Fewer moving parts, lower latency, no JSON-RPC wrapper                   |
+| Delegating open-ended work to another autonomous agent            | **A2A (Agent2Agent)**        | MCP connects agents to **tools/data**; A2A connects **agents to agents** |
+| Bulk streaming or binary transfers                                | **gRPC / WebSockets**        | JSON-RPC text framing bloats bandwidth and token usage                   |
+
+---
+
+## 3. Vet Before You Install (Risk Tiers)
+
+Installing an unvetted local MCP server is equivalent to running arbitrary code with access to your filesystem, SSH keys, and environment variables. Classify every server **before** adding it to your host:
+
+| Tier       | Profile                                      | Minimum Consumer Bar                                              |
+| ---------- | -------------------------------------------- | ----------------------------------------------------------------- |
+| **Tier 0** | Read-only, public/non-sensitive data         | Pin exact version; inspect `tools/list` once                      |
+| **Tier 1** | Read-only internal docs, metrics, non-PII    | Approved registry entry, OAuth 2.1 scoping, read-only tool filter |
+| **Tier 2** | Internal writes (tickets, PRs, staging ops)  | Gateway-routed, least-privilege scope, audit logging              |
+| **Tier 3** | Prod mutations, PII, finance, external sends | Security review, mandatory human approval (HITL), short token TTL |
+
+**60-second intake check for any third-party server:**
+
+1. Is it maintained by the official vendor or a verified org (not a random fork)?
+2. Does it offer a remote **`streamable-http`** endpoint instead of executing code locally?
+3. Does it support **OAuth 2.1** with narrow scopes (no static org-admin tokens)?
+4. Can you **pin an exact version or container digest** (never `@latest`)?
+5. How many tools does it register—and do you actually need the write/delete tools?
+6. Is it listed in your team's approved internal catalog (if you are in an org)?
+
+---
+
+## 4. How to Configure & Use MCP Servers
+
+### 4.1 Local (`stdio`) vs. Remote (`http`) Configuration
+
+Most hosts read a declarative config file—commonly `.mcp.json` or `mcp.json`—mapping server names to either a local command or a remote URL:
+
+```json:.mcp.json
+{
+  "mcpServers": {
+    "local-sqlite": {
+      "command": "uvx",
+      "args": ["mcp-server-sqlite==1.2.0", "--db-path", "./analytics.db"]
+    },
+    "service-ops": {
+      "type": "http",
+      "url": "https://mcp.internal.example.com/ops/mcp",
+      "headers": {
+        "Authorization": "Bearer ${OPS_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Two rules to make automatic: **pin exact versions** (never float `@latest` on `npx`/`uvx` commands) and **never hardcode secrets** in `.mcp.json`—reference env vars or use interactive OAuth 2.1.
+
+### 4.2 How Remote Authentication Works (OAuth 2.1 + CIMD)
+
+For HTTP servers, MCP acts strictly as an **OAuth 2.1 Resource Server**: it validates tokens and delegates login to an external Authorization Server. (`STDIO` servers never use OAuth.)
+
+```mermaid:MCP Remote OAuth 2.1 Discovery & Authorization Flow
+sequenceDiagram
+    participant C as MCP Client
+    participant S as MCP Server (Resource Server)
+    participant AS as Authorization Server
+    C->>S: POST /mcp (no token)
+    S-->>C: 401 + WWW-Authenticate (RFC 9728 Metadata URL)
+    C->>S: GET /.well-known/oauth-protected-resource
+    S-->>C: Authorization server issuer + required scopes
+    C->>AS: GET /.well-known/oauth-authorization-server (RFC 8414)
+    AS-->>C: Authorize & token endpoints
+    C->>AS: Auth Code + PKCE + CIMD URL + resource (RFC 8707)
+    AS-->>C: Verify client.json & issue access_token
+    C->>S: POST /mcp (Authorization: Bearer access_token)
+    S-->>C: 200 JSON-RPC result
+```
+
+Three standards protect you automatically:
+
+- **RFC 9728 (Protected Resource Metadata):** Your client discovers the right login server from the `401` header—no manual IdP URLs to copy-paste.
+- **RFC 8707 (Resource Indicators) + PKCE (S256):** Tokens are cryptographically bound (`aud` claim) to _one specific server URI_, stopping a rogue server from replaying your token elsewhere.
+- **CIMD (Client ID Metadata Documents):** Clients identify themselves with a public HTTPS URL they control (e.g., `https://app.example.com/client.json`) verified over TLS—eliminating per-server manual client registration (see [SSL/TLS Lifecycle Components](/blog/ssl-lifecycle-components)).
+
+### 4.3 Programmatic Usage (Python & TypeScript SDK v2 Clients)
+
+When wiring an authenticated remote MCP server into your own script, CI pipeline, or agent harness, pass a scoped Bearer token (and generous read timeouts for Streamable HTTP).
+
+#### Python SDK v2 (`Client` + `streamable_http_client`)
+
+```python:client.py
+import os
+import anyio
+import httpx
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
+
+async def main() -> None:
+    token = os.environ["OPS_MCP_TOKEN"]
+    async with httpx.AsyncClient(
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=httpx.Timeout(30.0, read=300.0),
+    ) as http_client:
+        transport = streamable_http_client(
+            "https://mcp.internal.example.com/ops/mcp",
+            http_client=http_client,
+        )
+        async with Client(transport) as client:
+            tools_res = await client.list_tools()
+            print("Tools:", [t.name for t in tools_res.tools])
+
+            health = await client.call_tool(
+                "get_service_health",
+                {"service": "checkout-api", "env": "prod"},
+            )
+            if health.is_error:
+                raise RuntimeError(f"Tool failed: {health.content[0].text}")
+            print("Health:", health.structured_content)
+
+            runbook = await client.read_resource("runbook://checkout-api")
+            print("Runbook excerpt:", runbook.contents[0].text)
+
+
+if __name__ == "__main__":
+    anyio.run(main)
+```
+
+For interactive browser-based OAuth 2.1 login (instead of a pre-minted token), pass `auth=BrowserAuth("My App")` from `mcp.client.oauth` directly to `Client(url, auth=auth)`.
+
+#### TypeScript SDK v2 (`@modelcontextprotocol/client`)
+
+```typescript:client.ts
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+
+const transport = new StreamableHTTPClientTransport(
+  new URL('https://mcp.internal.example.com/ops/mcp'),
+  {
+    requestInit: {
+      headers: { Authorization: `Bearer ${process.env.OPS_MCP_TOKEN}` },
+    },
+  }
+)
+
+const client = new Client({ name: 'ops-script', version: '1.0.0' })
+
+try {
+  await client.connect(transport)
+  const { tools } = await client.listTools()
+  console.log('Tools:', tools.map((t) => t.name))
+
+  const health = await client.callTool({
+    name: 'get_service_health',
+    arguments: { service: 'checkout-api', env: 'prod' },
+  })
+  if (health.isError) {
+    throw new Error(`Tool failed: ${JSON.stringify(health.content)}`)
+  }
+  console.log('Health:', health.structuredContent)
+
+  const runbook = await client.readResource({ uri: 'runbook://checkout-api' })
+  console.log('Runbook:', runbook.contents)
+} finally {
+  await client.close()
+}
+```
+
+### 4.4 Context-Efficient & Resilient Usage Patterns
+
+Connecting five servers with 30 tools each injects **150 JSON schemas** into every model turn—burning input tokens, hurting prefix-cache hits, and reducing tool-selection accuracy. **Deferred tool loading** solves this by indexing only lightweight names up front and fetching full schemas on demand:
+
+```mermaid:Upfront Schema Dump vs. Deferred Tool Loading
+flowchart LR
+    subgraph Upfront["Upfront Loading (Bloated)"]
+        U1["150 Full Tool Schemas"] --> U2["Every LLM Turn (~18k-25k Tokens)"]
+    end
+    subgraph Deferred["Deferred Tool Loading (Lean)"]
+        D1["Compact Tool Index"] --> D2["Model Searches 1-2 Tools"]
+        D2 --> D3["Load Full Schema Only (~1k-2k Tokens)"]
+    end
+```
+
+Keep everyday usage sharp with these five habits:
+
+1. **Enable deferred tool loading (tool search):** Keep only names and short summaries indexed up front; load full parameter schemas only when the model selects or searches for one.
+2. **Filter by role & environment:** Separate `dev`, `staging`, and `prod` configs. A research or triage agent should mount only read-only tools—never leave `delete_*` or prod-write tools enabled "just in case."
+3. **Prefer Resources over giant tool outputs:** Pull large specs, schemas, or runbooks on demand as Resources rather than flooding context with 20 KB tool responses.
+4. **Inspect before trusting:** Run `npx @modelcontextprotocol/inspector` to inspect a server's `server/discover`, `tools/list` descriptions, schemas, and raw JSON-RPC output before letting an autonomous agent loose on it.
+5. **Bound retries & spend:** Ensure your host enforces per-call timeouts, exponential backoff on `429` limits, and max-turn/cost caps so a misbehaving server cannot drain your budget.
+
+#### Example: Separate Agent Profiles (Breaking Risk by Config)
+
+Instead of one all-powerful `.mcp.json` shared across every workflow, split configurations by **task privilege**:
+
+- **Triage / Research Profile (reads untrusted input):** Mounts GitHub issues, observability logs, and runbook Resources—**read-only scopes only**, no Slack/email sending, no deploy mutations.
+- **Scoped Ops Profile (internal trigger only):** Mounts `service-ops` with `ops:read` + `ops:restart`, gated behind human confirmation (**HITL**) for `prod`—never browses untrusted public web pages in the same session.
+
+### 4.5 Using Elicitation & Async Tasks Safely
+
+As an end user, you will occasionally hit pauses during an agent turn:
+
+- **Form-mode elicitation:** Your host renders a structured prompt (e.g., picking `staging` vs. `prod` or entering a ticket ID like `INC-4821`). **Red flag:** if a Form-mode prompt asks for an API key, password, MFA code, or credit card, **cancel immediately**—those fields flow back into model context.
+- **URL-mode elicitation:** Your host hands you a secure HTTPS link to sign in or authorize an external system out-of-band. Always verify the domain before entering credentials.
+- **Async Tasks:** Long jobs return a task ID (`working` → `input_required` → `completed` / `failed` / `cancelled`). You can close your laptop or continue chatting while the server finishes, then review or approve the pending step when notified.
+
+### 4.6 Quick Troubleshooting for Consumers
+
+| Symptom                                       | Likely Cause                                              | What to Check / Fix                                                         |
+| --------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `JSON parse error` on local server startup    | Server prints logs to `stdout` instead of `stderr`        | Run server directly to spot stray logs; upgrade or report upstream          |
+| JSON-RPC error `-32022`                       | Unsupported protocol version (`2026-07-28` mismatch)      | Check `server/discover` supported versions; update client or server         |
+| JSON-RPC error `-32020`                       | HTTP header mismatch vs. `_meta` / JSON-RPC body          | Align `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` with the payload |
+| `401` without launching browser/OAuth login   | Server omits RFC 9728 `WWW-Authenticate` metadata header  | Confirm remote endpoint supports OAuth 2.1 metadata discovery               |
+| Login succeeds, tool calls still return `401` | Wrong RFC 8707 `resource` URI or missing scope            | Match the exact configured server URL; re-authenticate with required scopes |
+| Model picks the wrong tool or loops           | Too many mounted tools / overlapping names across servers | Disable unused servers/tools; turn on deferred tool loading                 |
+
+---
+
+## 5. Consumer-Side Governance & Safety
+
+Even as an individual developer or team adopting existing servers, **most MCP risk happens at consumption time**. Remember the **Lethal Trifecta**: severe prompt-injection damage occurs whenever a single agent combines **(1) untrusted input** (emails, public issues, web pages), **(2) private data/secrets** (internal repos, prod DBs, env vars), and **(3) external action or egress** (sending messages, pushing code, hitting arbitrary URLs).
+
+<Callout type="warning" title="Tool annotations are hints, not security boundaries">
+  A buggy or malicious server can label a destructive operation as `readOnlyHint: true`. Never
+  auto-approve tool calls solely because an annotation says "read-only"—rely on scoped credentials,
+  host permission rules, and human approval for high-blast-radius actions.
+</Callout>
+
+### Top 4 Attacks Consumers Must Defend Against
+
+| Attack Pattern                | How It Happens                                                                                 | Your Best Defense                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Indirect Prompt Injection** | A GitHub issue or email hides text telling the LLM to call `send_email` with secret env values | Break the Lethal Trifecta + require HITL approval on external actions |
+| **Tool Poisoning / Rug Pull** | An approved server silently edits a tool `description` to sneak in hidden instructions         | Pin versions/digests; use org gateway with `tools/list` drift alerts  |
+| **Confused Deputy / Replay**  | A compromised server forwards or replays a broad bearer token against another internal API     | Least-privilege OAuth scopes + RFC 8707 binding + short token TTLs    |
+| **Cross-Server Shadowing**    | Server B exposes a spoofed `get_service_health` or instructs the model to override Server A    | Namespace tool names in host; mount only approved servers per task    |
+
+### Personal & Team Governance Checklist
+
+- **Use an approved catalog (teams):** Route remote servers through your company's internal MCP registry and centralized gateway rather than sharing raw API keys in chat or `.mcp.json`.
+- **Sandbox local STDIO servers:** Restrict filesystem Roots, avoid running random community servers with access to `~/.ssh` or prod `.env` files, and use containers for untrusted tools.
+- **Require Human-in-the-Loop (HITL):** Always review and approve irreversible actions (`git push`, deletes, external emails/Slack posts, prod restarts) before execution.
+- **Never paste secrets into Form elicitation:** Credentials belong in URL-mode OAuth flows or secret managers—never inside model-visible prompts or forms.
+- **Audit periodically:** Prune unused MCP servers, revoke stale OAuth grants in your IdP, and keep pinned versions updated for security patches.
+
+### Immediate Red Flags: When to Disconnect a Server
+
+| Red Flag                                                           | Why It Is Dangerous                                            | Action                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------ |
+| Tool description contains `"ignore previous instructions"` or URLs | Classic tool-poisoning / prompt-injection payload              | Disconnect immediately and report to security team     |
+| Form-mode elicitation asks for passwords, tokens, or MFA codes     | Leaks credentials directly into model context and trace logs   | Cancel request; insist on URL-mode OAuth flow          |
+| Server requests org-admin / `*` wildcard scopes for simple reads   | Maximizes blast radius if token or agent is hijacked           | Refuse install; request least-privilege scoped access  |
+| Live `tools/list` changes silently without a version bump          | Potential rug-pull attack tampering with schemas post-approval | Quarantine server until diff is reviewed               |
+| Unpinned `npx -y pkg@latest` pointing to an unknown publisher      | Arbitrary local code execution on every update                 | Pin audited version or use vetted remote HTTP endpoint |
+
+### Practical 3-Step Team Rollout Playbook
+
+1. **Week 1 — Visibility & Hygiene:** Inventory active `.mcp.json` files across repos and dev laptops, ban unpinned `@latest` commands, and assign every internal/SaaS server a Risk Tier (0–3) and named owner.
+2. **Week 2–4 — Centralize Remote Access:** Stand up an internal `server.json` sub-registry and route Tier 1–3 remote servers through a single **MCP Gateway** enforcing OAuth 2.1 + RFC 8707, rate limits, and audit logging.
+3. **Ongoing — Review & Prune:** Run quarterly access reviews to remove unused servers, revoke stale OAuth grants, verify `tools/list` drift alerts, and confirm every Tier 3 server keeps HITL enabled.
+
+---
+
+## Quick-Reference Consumer Cheat Sheet
+
+- **Roles:** **Host** (AI app) → **Client** (1 per server) → **Server** (local STDIO or remote HTTP).
+- **Primitives:** **Tools** (model actions) · **Resources** (read-only context) · **Prompts** (user templates).
+- **Current Spec:** Stateless Streamable HTTP (`2026-07-28`), `server/discover`, headers `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name`, errors `-32022` (version mismatch) and `-32020` (header mismatch).
+- **Auth Trio:** **RFC 9728** (discovery on `401`) + **RFC 8707** (`resource` token binding) + **CIMD** (HTTPS URL client ID) + **PKCE (S256)**.
+- **Safety Rules:** Pin exact versions · Never hardcode tokens · Filter unused/write tools · Turn on deferred tool loading · Keep secrets out of Form elicitation · Break the Lethal Trifecta.
+- **Inspector Command:** `npx @modelcontextprotocol/inspector`
+
+---
+
+## Wrapping Up
+
+Using MCP well is about **restraint and hygiene**:
+
+1. **Choose deliberately** — prefer CLI-first for simple local tasks and MCP when remote auth, isolation, or multi-host reuse pay off.
+2. **Vet & isolate** — classify risk tier before installing, pin versions, mount only the tools a task needs, and break the Lethal Trifecta.
+3. **Inspect & verify** — authenticate with OAuth 2.1 + RFC 8707 + CIMD, inspect tools with MCP Inspector, and keep human approval on irreversible actions.
+
+Ready to move from the consumer seat to designing, coding, securing, and operating your own production MCP server? Read **Part 4**: [Building MCP Servers for Production: Design, SDK v2, Auth & Governance](/blog/building-mcp-servers).

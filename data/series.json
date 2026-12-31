@@ -83,15 +83,17 @@
   },
   {
     "slug": "llm-engineering",
-    "title": "LLM Engineering: From Fundamentals to Coding Agents",
+    "title": "LLM Engineering: From Fundamentals to Agents & MCP",
     "shortTitle": "LLM Path",
     "category": "AI & LLMs",
     "level": "Beginner → Advanced",
-    "description": "Build a plain-English mental model of tokens, caching, RAG, and serving metrics, then step into agent harnesses, MCP, context engineering, and agent security.",
+    "description": "Build a plain-English mental model of tokens, caching, RAG, and serving metrics, step into agent harnesses and context engineering, then learn to consume, build, and govern production MCP servers.",
     "tags": ["ai", "llm", "system-design", "security"],
     "postSlugs": [
       "intro-to-llm-concepts-and-terminology",
-      "ai-coding-agents-and-harnesses"
+      "ai-coding-agents-and-harnesses",
+      "mcp-servers-for-users",
+      "building-mcp-servers"
     ],
     "relatedSeriesSlugs": ["system-design-distributed", "web-tls-security"]
   },
@@ -119,10 +121,7 @@
     "level": "Beginner",
     "description": "Learn how Terraform resource blocks and state tracking work, then keep real-world infrastructure aligned by detecting and fixing drift.",
     "tags": ["terraform", "aws"],
-    "postSlugs": [
-      "understanding-terraform-resource-blocks",
-      "managing-terraform-drift"
-    ],
+    "postSlugs": ["understanding-terraform-resource-blocks", "managing-terraform-drift"],
     "relatedSeriesSlugs": ["kubernetes-in-depth", "docker-foundations"]
   },
   {

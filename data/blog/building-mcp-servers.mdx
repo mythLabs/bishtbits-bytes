@@ -1,0 +1,681 @@
+---
+title: 'Building MCP Servers for Production: Design, SDK v2, Auth & Governance'
+date: '2026-12-30'
+lastmod: '2026-12-30'
+tags: ['ai', 'llm', 'system-design', 'security']
+draft: false
+summary: 'A builder and platform engineering guide to MCP servers: the stateless 2026-07-28 wire protocol, agent-ready tool design, Python and TypeScript SDK v2 implementations, OAuth 2.1 enforcement, CI evals, gateway governance, and sunsetting.'
+---
+
+## The 30-Second Mental Model
+
+Building a toy MCP server takes 20 lines of code. Building a **production MCP server** that models use accurately, replicas scale horizontally, security approves, and teams can evolve or sunset cleanly is a **full-lifecycle systems problem**.
+
+```mermaid:The MCP Server Builder Lifecycle
+flowchart LR
+    B1["1. Design Contract"] --> B2["2. Implement (SDK v2 + Auth)"]
+    B2 --> B3["3. Test, Eval & Package"]
+    B3 --> B4["4. Publish & Hash Schema"]
+    B4 --> B5["5. Operate & Govern (Gateway)"]
+    B5 --> B6["6. Evolve & Sunset"]
+    B6 -.->|"SemVer vNext"| B1
+```
+
+> **Part 4 of the LLM Engineering series:** Focused on **designing, building, securing, testing, publishing, operating, and deprecating** MCP servers. New to MCP or evaluating how to consume/vet existing servers? Start with **Part 3**: [MCP Servers Explained: A Consumer Guide](/blog/mcp-servers-for-users).
+
+---
+
+## 1. What an MCP Server Is Under the Hood
+
+At the protocol layer, an MCP server is a **JSON-RPC 2.0 service** exposing three primitives over either **STDIO** (local child process; newline-delimited JSON on `stdin`/`stdout`, logs strictly on `stderr`) or **Streamable HTTP** (remote production transport):
+
+- **Tools:** Model-controlled executable actions (`POST`/RPC) with typed input schemas and optional `ToolAnnotations`.
+- **Resources:** Application-controlled read-only data endpoints (`GET`, e.g., `runbook://checkout-api`) carrying metadata (`audience`, `priority`, `lastModified`).
+- **Prompts:** User-controlled parameterized templates (e.g., `/triage`).
+
+### The Stateless `2026-07-28` Wire Contract
+
+The **`2026-07-28` specification** defines a stateless, cloud-native protocol where MCP servers scale like ordinary HTTP services:
+
+- **Self-contained requests:** Every HTTP request stands alone and routes freely behind any round-robin load balancer without connection setup or server-side sessions.
+- **Per-request `_meta`:** Clients include `io.modelcontextprotocol/protocolVersion`, `io.modelcontextprotocol/clientCapabilities`, and recommended `io.modelcontextprotocol/clientInfo` in `params._meta`. Unsupported protocol versions fail with JSON-RPC error **`-32022`** (`UnsupportedProtocolVersionError`).
+- **Mandatory `server/discover`:** Servers must implement `server/discover` so clients can query supported protocol versions, capabilities, and server identity upfront.
+- **Gateway-friendly HTTP headers:** Mirror key fields into `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` so L7 proxies, WAFs, and gateways can route, authorize, and rate-limit **without parsing JSON bodies** (see [Layer 4 vs. Layer 7 Load Balancers](/blog/layer-4-vs-layer-7-load-balancer)). Header values that disagree with the JSON-RPC body fail with **`-32020`**.
+- **Explicit handles for multi-step state:** Since `tools/list` is deterministic and cacheable, pass opaque server-minted handles (cursors, job IDs) as normal tool arguments.
+
+<DeepDive title="Wire-level stateless Streamable HTTP request (2026-07-28)">
+
+```http:Stateless Streamable HTTP request
+POST /mcp HTTP/1.1
+Host: mcp.internal.example.com
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOi...
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: get_service_health
+
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "method": "tools/call",
+  "params": {
+    "name": "get_service_health",
+    "arguments": { "service": "checkout-api", "env": "prod" },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "ops-agent",
+        "version": "2.4.0"
+      }
+    }
+  }
+}
+```
+
+</DeepDive>
+
+### Brief Context: How MCP Servers Were Built Before (SDK v1 / `2025-11-25`)
+
+If you maintain existing MCP repositories or read older tutorials, you will run into the **earlier stateful design**. Knowing the mapping helps you read old code—and upgrade cleanly—without confusion:
+
+| Area                        | Older Way (SDK v1 / `2025-11-25`)                             | Current Way (SDK v2 / `2026-07-28`)                                       |
+| --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Remote Transport**        | `HTTP+SSE` (paired GET SSE stream + POST endpoint)            | Stateless **Streamable HTTP** (single `/mcp` endpoint)                    |
+| **Connection Lifecycle**    | `initialize` / `notifications/initialized` + `Mcp-Session-Id` | Stateless per-request `_meta` + mandatory `server/discover`               |
+| **Horizontal Scaling**      | Sticky sessions or shared session store required              | Any replica handles any request; header routing (`Mcp-Method`/`Mcp-Name`) |
+| **Python SDK**              | `mcp` v1 with bundled `FastMCP` & manual `ClientSession`      | `mcp` v2 `MCPServer` & unified `Client` (`FastMCP v2+` is standalone)     |
+| **TypeScript SDK**          | Monolithic `@modelcontextprotocol/sdk`                        | Scoped `@modelcontextprotocol/server` & `client` (`createMcpHandler`)     |
+| **OAuth Client Onboarding** | Dynamic Client Registration (RFC 7591)                        | **CIMD** (HTTPS URL metadata document) + RFC 9728 + RFC 8707              |
+
+When modernizing an older server, focus on three moves first: replace stateful session storage with explicit handles / `idempotency_key`s, migrate to SDK v2 (`MCPServer` or `@modelcontextprotocol/server`), and switch remote auth discovery to RFC 9728 + RFC 8707 + CIMD.
+
+---
+
+## 2. Designing Agent-Ready Tool Contracts
+
+The #1 mistake builders make is auto-generating an MCP server directly from an OpenAPI spec—exposing 120 raw CRUD endpoints returning 40 KB JSON blobs. Design for **LLM ergonomics, small context footprint, and safe retries**:
+
+| Dimension       | Weak (REST-Wrapper Anti-Pattern)                           | Strong (Agent-Ready MCP Tool)                                                    |
+| --------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Granularity** | `list_alerts`, `get_deploys`, `get_pod_logs`, `get_events` | `get_incident_summary(incident_id)` returning joined context in 1 call           |
+| **Inputs**      | `env: string` (accepts anything; fails deep in backend)    | `env: enum("dev", "staging", "prod")`, bounded `limit <= 25`, `idempotency_key`  |
+| **Output**      | Raw 40 KB Kubernetes manifest dump                         | Concise JSON summary (~250 bytes) + `truncated: true`, `next_cursor`             |
+| **Errors**      | `"HTTP 422 Unprocessable Entity"` or Python traceback      | `isError: true`: `"Unknown env 'production'. Valid values: dev, staging, prod."` |
+| **Safety**      | No annotations; destructive action runs twice on retry     | Honest `ToolAnnotations` + explicit `idempotency_key` dedupe in Redis/Postgres   |
+
+### Structured Output & Token Budgeting
+
+Beyond concise text summaries, declare explicit **`output_schema`** definitions (returning `structuredContent`) whenever downstream code or harnesses parse tool results deterministically. Treat **2–4 KB** as a practical soft ceiling for typical tool payloads:
+
+- Return **counts, status, and IDs** first—offer a second paginated tool or a `Resource` URI for full logs/diffs.
+- Strip redundant internal metadata (UUID audit fields, raw HTML, empty nulls) before serializing JSON.
+- Remember: in multi-turn agent loops, **every KB returned by a tool is resent on every subsequent turn** until pruned or compacted.
+
+### Setting `ToolAnnotations` Accurately
+
+| Flag              | Default (if omitted) | Set `true` When                                                 | Set `false` When                                    |
+| ----------------- | -------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| `readOnlyHint`    | `false`              | Pure lookup with zero state mutation                            | Creates, updates, deletes, or triggers side effects |
+| `destructiveHint` | `true` (when write)  | Overwrites, deletes, rolls back, or sends irreversible messages | Strictly additive (e.g., appending a draft comment) |
+| `idempotentHint`  | `false`              | Repeating identical call leaves state unchanged (or uses key)   | Repeated calls duplicate records or double-charge   |
+| `openWorldHint`   | `true`               | Interacts with external/unbounded systems (web, email, SaaS)    | Bounded to a closed internal store or local dataset |
+
+### Designing Async Tasks & Elicitation (`input_required`)
+
+For operations taking longer than ~10 seconds (Terraform plans, batch exports, CI runs) or needing mid-flight human confirmation, return a durable handle using **Tasks (`io.modelcontextprotocol/tasks`)** instead of blocking an HTTP connection:
+
+```mermaid:Async Task & Elicitation State Lifecycle
+stateDiagram-v2
+    [*] --> working: tools/call returns task handle
+    working --> input_required: Needs approval / form
+    input_required --> working: Client submits input via tasks/update
+    working --> completed: Job finishes (result fetched)
+    working --> failed: Unrecoverable error
+    working --> cancelled: Client or operator cancels
+    input_required --> cancelled: Timeout or user rejects
+    completed --> [*]
+    failed --> [*]
+    cancelled --> [*]
+```
+
+Keep **Form mode** (non-sensitive JSON-schema prompts; **never** passwords, API keys, or payment details) strictly separate from **URL mode** (out-of-band HTTPS link for secrets and third-party OAuth consent).
+
+<DeepDive title="Example Task transitioning to input_required">
+
+```json:Task input_required payload
+{
+  "jsonrpc": "2.0",
+  "id": 12,
+  "result": {
+    "taskId": "task_9f3c2a1b",
+    "status": "input_required",
+    "inputRequests": {
+      "approval": {
+        "mode": "form",
+        "message": "Confirm rolling restart of checkout-api in prod (6 replicas).",
+        "requestedSchema": {
+          "type": "object",
+          "properties": {
+            "confirm": { "type": "boolean" },
+            "ticket_id": { "type": "string", "pattern": "^INC-[0-9]+$" }
+          },
+          "required": ["confirm", "ticket_id"]
+        }
+      }
+    }
+  }
+}
+```
+
+</DeepDive>
+
+---
+
+## 3. Implementing with SDK v2
+
+### 3.1 Python SDK v2 (`MCPServer`)
+
+```python:server.py
+import logging
+import sys
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+
+# Strictly log to stderr so STDIO JSON-RPC framing stays intact
+logging.basicConfig(stream=sys.stderr, level=logging.INFO)
+logger = logging.getLogger("service-ops-mcp")
+
+mcp = MCPServer("service-ops")
+
+READ_ONLY = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=False,
+)
+
+MUTATING = ToolAnnotations(
+    readOnlyHint=False,
+    destructiveHint=True,
+    idempotentHint=True,
+    openWorldHint=False,
+)
+
+
+@mcp.tool(annotations=READ_ONLY)
+def get_service_health(service: str, env: str = "prod") -> dict:
+    """Return concise health status, error rate, and restart count for a service."""
+    allowed_envs = {"dev", "staging", "prod"}
+    if env not in allowed_envs:
+        raise ToolError(f"Invalid env '{env}'. Valid values: {sorted(allowed_envs)}")
+
+    logger.info("Checking health: service=%s env=%s", service, env)
+    # Replace with real Kubernetes / Prometheus query
+    return {
+        "service": service,
+        "env": env,
+        "status": "degraded",
+        "restarts_1h": 6,
+        "error_rate_pct": 4.2,
+    }
+
+
+@mcp.tool(annotations=MUTATING)
+def restart_deployment(service: str, env: str, idempotency_key: str, reason: str) -> dict:
+    """Trigger a rolling restart. Safe to retry using the same idempotency_key."""
+    if env == "prod" and len(reason.strip()) < 10:
+        raise ToolError("Production restarts require a reason of at least 10 characters.")
+
+    # Dedupe idempotency_key in Redis/Postgres before executing the mutation
+    logger.info("Restart requested: service=%s env=%s key=%s", service, env, idempotency_key)
+    return {
+        "service": service,
+        "env": env,
+        "state": "rollout_started",
+        "idempotency_key": idempotency_key,
+    }
+
+
+@mcp.resource("runbook://{service}")
+def get_runbook(service: str) -> str:
+    """Read-only on-call runbook excerpt for the requested service."""
+    return f"# Runbook: {service}\n1. Inspect recent deploys.\n2. Check CrashLoopBackOff logs."
+
+
+@mcp.prompt()
+def triage_incident(service: str, symptom: str) -> str:
+    """Starter prompt for structured incident triage."""
+    return (
+        f"Investigate {service} for symptom: {symptom}. "
+        f"Call get_service_health and read runbook://{service} before proposing changes."
+    )
+
+
+if __name__ == "__main__":
+    # Or run via CLI: uv run mcp run server.py --transport streamable-http
+    mcp.run(transport="streamable-http", port=8000)
+```
+
+<DeepDive title="Implementing durable idempotency_key deduplication">
+
+Because stateless HTTP clients safely retry after network timeouts, mutating tools must deduplicate requests atomically in durable storage (Redis, Postgres, or DynamoDB—never a local dict in production):
+
+```python:idempotency.py
+import json
+from typing import Any, Callable
+from mcp.server.mcpserver.exceptions import ToolError
+
+
+def run_idempotent(redis_client: Any, key: str, ttl_seconds: int, fn: Callable[[], dict]) -> dict:
+    """Atomically guard execution with Redis SET NX EX; replay cached output on retries."""
+    result_key = f"mcp:idem:result:{key}"
+    lock_key = f"mcp:idem:lock:{key}"
+
+    cached = redis_client.get(result_key)
+    if cached is not None:
+        return {**json.loads(cached), "replayed": True}
+
+    acquired = redis_client.set(lock_key, "1", nx=True, ex=60)
+    if not acquired:
+        raise ToolError(f"Request with idempotency_key '{key}' is already in progress. Retry shortly.")
+
+    try:
+        result = fn()
+        redis_client.setex(result_key, ttl_seconds, json.dumps(result))
+        return {**result, "replayed": False}
+    finally:
+        redis_client.delete(lock_key)
+```
+
+</DeepDive>
+
+### 3.2 TypeScript SDK v2 (`@modelcontextprotocol/server`)
+
+`createMcpHandler` provides a Web-standard `fetch` handler suitable for Node.js, Bun, Deno, or edge runtimes—registering matching tools, annotations, and a resource:
+
+```typescript:server.ts
+import { createMcpHandler, McpServer, ResourceTemplate } from '@modelcontextprotocol/server'
+import { createServer } from 'node:http'
+import * as z from 'zod/v4'
+import { protectedResourceMetadataResponse, requireMcpAuth } from './auth-middleware'
+
+const handler = createMcpHandler(() => {
+  const server = new McpServer({ name: 'service-ops', version: '2.0.0' })
+
+  server.registerTool(
+    'get_service_health',
+    {
+      description: 'Return concise health status, error rate, and restart count for a service.',
+      inputSchema: z.object({
+        service: z.string().min(1).max(64),
+        env: z.enum(['dev', 'staging', 'prod']).default('prod'),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async ({ service, env }) => ({
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({ service, env, status: 'healthy', restarts1h: 0, errorRatePct: 0.1 }),
+        },
+      ],
+    })
+  )
+
+  server.registerTool(
+    'restart_deployment',
+    {
+      description: 'Trigger a rolling restart. Safe to retry with the same idempotency_key.',
+      inputSchema: z.object({
+        service: z.string().min(1).max(64),
+        env: z.enum(['dev', 'staging', 'prod']),
+        idempotencyKey: z.string().min(8).max(128),
+        reason: z.string().min(10).max(240),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async ({ service, env, idempotencyKey }) => ({
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({ service, env, state: 'rollout_started', idempotencyKey }),
+        },
+      ],
+    })
+  )
+
+  server.registerResource(
+    'runbook',
+    new ResourceTemplate('runbook://{service}', { list: undefined }),
+    { mimeType: 'text/markdown' },
+    async (uri, { service }) => ({
+      contents: [
+        {
+          uri: uri.href,
+          text: `# Runbook: ${String(service)}\n1. Check recent deploys.\n2. Inspect pod restarts.`,
+        },
+      ],
+    })
+  )
+
+  return server
+})
+
+const httpServer = createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
+  const writeWebResponse = async (webRes: Response) => {
+    res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()))
+    res.end(await webRes.text())
+  }
+
+  // RFC 9728 Protected Resource Metadata discovery endpoint
+  if (req.method === 'GET' && url.pathname === '/.well-known/oauth-protected-resource') {
+    await writeWebResponse(protectedResourceMetadataResponse())
+    return
+  }
+
+  if (!url.pathname.startsWith('/mcp')) {
+    res.writeHead(404).end('Not Found')
+    return
+  }
+
+  const webReq = new Request(url, {
+    method: req.method,
+    headers: req.headers as Record<string, string>,
+    body: ['GET', 'HEAD'].includes(req.method ?? '') ? undefined : (req as unknown as BodyInit),
+    duplex: 'half',
+  } as RequestInit)
+
+  // Enforce OAuth 2.1 JWT + RFC 8707 aud + scope before touching MCP tools
+  const requiredScope =
+    webReq.headers.get('mcp-name') === 'restart_deployment' ? 'ops:restart' : 'ops:read'
+  const auth = await requireMcpAuth(webReq, requiredScope)
+  if (auth instanceof Response) {
+    await writeWebResponse(auth)
+    return
+  }
+
+  await writeWebResponse(await handler.fetch(webReq))
+})
+
+httpServer.listen(8000, () => {
+  console.error('MCP Streamable HTTP server listening on http://localhost:8000/mcp')
+})
+```
+
+### 3.3 Enforcing OAuth 2.1, RFC 9728 & RFC 8707 on the Server
+
+For remote servers, **never** issue tokens yourself and **never** accept unvalidated bearer strings. Expose `/.well-known/oauth-protected-resource` (RFC 9728), reject missing/invalid tokens with `401` + `WWW-Authenticate`, and strictly verify JWT signature, expiry, **RFC 8707 `aud` claim**, and required scopes:
+
+```typescript:auth-middleware.ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const RESOURCE_URI = 'https://mcp.internal.example.com/ops/mcp'
+const METADATA_URL = 'https://mcp.internal.example.com/.well-known/oauth-protected-resource'
+const ISSUER = 'https://auth.internal.example.com'
+const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`))
+
+export function protectedResourceMetadataResponse(): Response {
+  return Response.json({
+    resource: RESOURCE_URI,
+    authorization_servers: [ISSUER],
+    scopes_supported: ['ops:read', 'ops:restart'],
+  })
+}
+
+function unauthorized(requiredScope: string): Response {
+  return new Response('Unauthorized', {
+    status: 401,
+    headers: { 'WWW-Authenticate': `Bearer resource_metadata="${METADATA_URL}", scope="${requiredScope}"` },
+  })
+}
+
+export async function requireMcpAuth(req: Request, requiredScope: string) {
+  const auth = req.headers.get('authorization') ?? ''
+  if (!auth.startsWith('Bearer ')) {
+    return unauthorized(requiredScope)
+  }
+
+  let payload
+  try {
+    ;({ payload } = await jwtVerify(auth.slice('Bearer '.length), JWKS, {
+      issuer: ISSUER,
+      audience: RESOURCE_URI, // RFC 8707: blocks tokens minted for other MCP servers
+    }))
+  } catch {
+    return unauthorized(requiredScope)
+  }
+
+  const scopes = String(payload.scope ?? '').split(' ')
+  if (!scopes.includes(requiredScope)) {
+    return new Response('Insufficient scope', { status: 403 })
+  }
+  return payload // Contains verified sub, scopes, exp
+}
+```
+
+> In Python (FastAPI / Starlette), implement the exact same boundary with `PyJWT` (`PyJWKClient` + `jwt.decode(..., audience=RESOURCE_URI, issuer=ISSUER)`) and a `GET /.well-known/oauth-protected-resource` route returning the same JSON document. Always treat header-based scope checks (`mcp-name`) as defense-in-depth alongside authorization inside each tool handler—do **not** blindly pass this bearer token through to unrelated downstream APIs (confused-deputy risk). For TLS/certificate fundamentals, see [SSL/TLS Lifecycle Components](/blog/ssl-lifecycle-components).
+
+<DeepDive title="Stateless scaling & container hardening checklist">
+
+- **Zero in-memory session maps:** Assume consecutive requests hit different pods or cold serverless instances.
+- **Externalize durable state:** Back **Tasks** and `idempotency_key` deduplication with Redis, Postgres, or a durable workflow engine.
+- **Re-validate everything server-side:** Never assume the LLM obeyed JSON Schema enums, ranges, or regexes.
+- **Deterministic `tools/list`:** Same server version → identical catalog (safe to cache and hash for drift).
+- **Container hygiene:** Non-root user, read-only root filesystem, pinned base image SHA-256 digest, minimal Kubernetes RBAC, and strict egress rules (see [Kubernetes Networking Concepts](/blog/kubernetes-networking-concepts)).
+
+</DeepDive>
+
+---
+
+## 4. Packaging, Testing & Debugging
+
+### 4.1 Registry Metadata (`server.json`)
+
+Ship a `server.json` manifest matching the official MCP Registry schema so both `registry.modelcontextprotocol.io` and **private internal sub-registries** can index and validate your server:
+
+```json:server.json
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.example/service-ops",
+  "title": "Service Ops MCP",
+  "description": "Read-only health checks, runbooks, and guarded rolling restarts for internal services.",
+  "repository": {
+    "url": "https://github.com/example/service-ops-mcp",
+    "source": "github"
+  },
+  "version": "2.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.internal.example.com/ops/mcp"
+    }
+  ]
+}
+```
+
+_(Note: The registry manifest schema version `2025-12-11` is intentionally distinct from the wire protocol revision `2026-07-28`.)_
+
+### 4.2 3-Layer Testing & CI Promotion Pipeline
+
+Unit tests alone cannot tell you if real models pick the right tool or recover from errors. Gate every release through three layers:
+
+1. **Unit & contract tests:** Handler logic, strict validation, pagination caps, `idempotency_key` deduplication, secret redaction.
+2. **Protocol conformance & security tests:** Verify `server/discover`, valid `tools/list` schemas, `401` + RFC 9728 metadata, `-32022` version mismatch handling, `isError: true` recovery messages, prompt-injection strings treated strictly as data, and clean `stdout` on STDIO.
+3. **Agent trajectory evals:** Run golden task prompts against staging and inspect the _full tool-call sequence_—right tool chosen, minimal retries, read-only rules respected, token budget met.
+
+```mermaid:MCP Server CI/CD Promotion Pipeline
+flowchart LR
+    A["PR / Commit"] --> B["Unit + Contract Tests"]
+    B --> C["Protocol Conformance & Security"]
+    C --> D["Staging + Trajectory Evals"]
+    D --> E["SBOM + Digest Pin + Schema Hash"]
+    E --> F["Publish to Internal Registry"]
+```
+
+### 4.3 Probing & Debugging Playbook
+
+```bash:Verify server/discover directly over Streamable HTTP
+# Interactive debugger for STDIO or Streamable HTTP
+npx @modelcontextprotocol/inspector
+
+# Direct stateless probe via curl
+curl -sS -X POST https://mcp.internal.example.com/ops/mcp \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${OPS_MCP_TOKEN}" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "server/discover",
+    "params": {
+      "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {}
+      }
+    }
+  }' | jq .
+```
+
+| Symptom                                | Root Cause                                                       | Fix                                                                       |
+| -------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `JSON parse error` on STDIO            | Stray `print()` / `console.log()` writing to `stdout`            | Route all logs strictly to `stderr`                                       |
+| Error `-32022`                         | Unsupported protocol version (`UnsupportedProtocolVersionError`) | Check `server/discover` supported versions; align client & server         |
+| Error `-32020`                         | Header mismatch vs. `_meta` / JSON-RPC body                      | Align `MCP-Protocol-Version`, `Mcp-Method`, and `Mcp-Name` with payload   |
+| `401` fails to trigger client OAuth    | Missing `WWW-Authenticate` RFC 9728 metadata link                | Serve `/.well-known/oauth-protected-resource` with issuer + scopes        |
+| Token valid at IdP, rejected by server | Missing RFC 8707 `resource` param or `aud` mismatch              | Enforce exact canonical server URI in `audience` and client token request |
+| Random `504` timeouts on slow jobs     | Blocking HTTP request instead of returning a Task                | Return an `io.modelcontextprotocol/tasks` handle for jobs > ~10 seconds   |
+| Double-execution on retry              | No idempotency check on stateless mutations                      | Dedupe `idempotency_key` in durable storage before mutating               |
+
+---
+
+## 5. Governing Production Servers (Day 0 → Day 2 → EOL)
+
+Enterprise MCP governance spans **five stacked layers** because callers are non-deterministic LLMs exposed to indirect prompt injection, shadow sprawl, and tool poisoning:
+
+```mermaid:Five-Layer Production MCP Governance
+flowchart LR
+    L1["1. Registry & Drift Hash"] --> L2["2. MCP Gateway & Quotas"]
+    L2 --> L3["3. Identity, OPA & HITL"]
+    L3 --> L4["4. Sandbox & Egress"]
+    L4 --> L5["5. OTel Audit & Kill Switch"]
+```
+
+### Layer 1: Supply Chain & Schema-Drift Hashing
+
+Pin OCI images by SHA-256 digest and snapshot every approved release's `tools/list` catalog inside CI to detect silent description tampering (**rug pulls**):
+
+```python:hash_tools_snapshot.py
+import hashlib
+import json
+from typing import Any
+
+
+def tools_digest(tools: list[dict[str, Any]]) -> str:
+    """Deterministic SHA-256 fingerprint of a server's tools/list catalog."""
+    canonical = sorted(
+        (
+            {
+                "name": t["name"],
+                "description": t.get("description", ""),
+                "inputSchema": t.get("inputSchema", {}),
+                "annotations": t.get("annotations", {}),
+            }
+            for t in tools
+        ),
+        key=lambda item: item["name"],
+    )
+    payload = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return f"sha256:{hashlib.sha256(payload).hexdigest()}"
+```
+
+Verify live `tools/list` hashes against the registry snapshot on gateway sync; quarantine and alert SecOps on any unreviewed mismatch.
+
+### Layer 2 & 3: Centralized Gateway, Policy-as-Code & HITL
+
+Route all remote MCP traffic through one **centralized MCP Gateway** enforcing TLS, OAuth 2.1, **header-based routing/RBAC** (`Mcp-Method`, `Mcp-Name`), per-caller + per-tool **rate limiting** (see [Rate Limiting Algorithms Explained](/blog/understanding_rate_limiting_algos)), payload truncation, secret/PII redaction, and egress allowlists.
+
+<Callout type="warning" title="Never authorize using ToolAnnotations">
+  A buggy or compromised server can claim `readOnlyHint: true` on a destructive call. Enforce every
+  permission independently in your gateway policy engine and upstream IAM credentials.
+</Callout>
+
+```json:gateway-policy-example.json
+{
+  "rules": [
+    { "match": { "env": "prod", "toolPrefix": "get_", "role": "oncall-engineer" }, "decision": "allow" },
+    { "match": { "env": "prod", "tool": "restart_deployment", "role": "oncall-engineer" }, "decision": "require_hitl", "approver": "service-owner-or-oncall" },
+    { "match": { "env": "prod", "toolPrefix": "delete_", "callerType": "ai-agent" }, "decision": "deny" }
+  ]
+}
+```
+
+### Layer 4 & 5: Isolation, OTel Audit Logging & Kill Switch
+
+Keep execution sandboxed (non-root containers, microVMs, egress allowlists) and emit an **immutable audit record** correlated with OpenTelemetry `traceparent` on every `tools/call`:
+
+```json:mcp-audit-event.json
+{
+  "timestamp": "2026-12-30T08:42:11Z",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "actor": { "sub": "user:alice@example.com", "client": "ops-agent/2.4.0", "scopes": ["ops:read", "ops:restart"] },
+  "target": { "server": "com.example/service-ops", "version": "2.0.0", "method": "tools/call", "name": "restart_deployment" },
+  "args_redacted": { "service": "checkout-api", "env": "prod", "idempotency_key": "rst-9821", "reason": "[present]" },
+  "policy": { "decision": "require_hitl", "hitl_approved_by": "alice@example.com" },
+  "outcome": { "status": "ok", "isError": false, "latency_ms": 412, "response_bytes": 196 }
+}
+```
+
+Maintain a **3-step kill-switch runbook** for incidents: **(1) Contain** (disable `Mcp-Name`, version, or route at the gateway), **(2) Revoke** (expire OAuth grants and upstream credentials), **(3) Investigate** (query every correlated call by `traceparent`).
+
+### 5.1 Evolving, Versioning & Sunsetting (End-of-Life)
+
+- **4-step canary rollout for description/schema edits:** Even small wording tweaks can alter how LLMs pick tools. Roll changes out carefully:
+  1. **Shadow eval:** Run CI trajectory evals comparing baseline vs. candidate `tools/list` on golden prompts.
+  2. **Canary route:** Deploy `vNext` to a staging/canary gateway route for a small subset of internal users.
+  3. **Watch real signals:** Track `isError` rate, retry loops, latency, and policy-denial spikes for 24–72 hours.
+  4. **Promote or roll back:** Flip the gateway route to `vNext` once healthy—or revert in seconds on regression.
+- **Dual-run breaking changes:** Publish `v2` alongside `v1` at separate routes or registry versions with an explicit deprecation window.
+- **Drain by telemetry, then decommission:** Query audit logs by `server`, `version`, `name`, and `clientInfo` to confirm zero active callers → remove from registry → drop gateway route → **revoke OAuth client registrations and upstream secrets** → archive repo.
+
+---
+
+## Production Readiness Ship Gate
+
+Before promoting any MCP server to production (Tier 1–3):
+
+- [ ] **Owner & tier:** Named team owner, on-call contact, and risk tier (0–3).
+- [ ] **Contract quality:** Outcome-oriented tools, strict schemas, bounded outputs, actionable `isError: true` errors, honest `ToolAnnotations`.
+- [ ] **Stateless & hardened:** Zero in-memory sessions, `idempotency_key` on mutations, non-root read-only container with pinned SHA-256 digest, `stderr`-only logs for STDIO.
+- [ ] **Auth verified:** OAuth 2.1 + RFC 9728 metadata + RFC 8707 `aud` validation (zero static admin keys); no blind token passthrough.
+- [ ] **Eval & drift baseline:** Unit, conformance, and trajectory evals green in CI; signed `tools_digest()` snapshot stored in the internal registry.
+- [ ] **Day-2 controls:** Behind MCP gateway with rate limits, policy-as-code, HITL for Tier 3 writes, `traceparent` audit logs, and a tested per-tool kill switch.
+
+---
+
+## Wrapping Up
+
+Production MCP servers live or die on boring, proven engineering fundamentals:
+
+1. **Design for models & statelessness** — outcome-oriented contracts, bounded outputs, `idempotency_key`s, Tasks for slow jobs, and SDK v2 over stateless `2026-07-28` Streamable HTTP.
+2. **Enforce real security on the wire** — validate OAuth 2.1 JWTs with RFC 8707 `aud` checks, expose RFC 9728 metadata, never trust `ToolAnnotations` as authz, and ship `tools_digest()` drift hashing in CI.
+3. **Run the full lifecycle** — put every server behind a gateway with policy-as-code, HITL gates, OTel audit trails, a tested kill switch, and a clean deprecation path.
+
+> **Continue reading:**
+>
+> - **Part 3:** [MCP Servers Explained: A Consumer Guide](/blog/mcp-servers-for-users) — vetting, `.mcp.json`, OAuth 2.1 + CIMD flow, Python `Client`, and consumer safety.
+> - **Part 2:** [AI Coding Agents & Harnesses Explained](/blog/ai-coding-agents-and-harnesses) — harnesses, deferred tool loading, Lethal Trifecta, and trajectory evals.
+> - [Rate Limiting Algorithms Explained](/blog/understanding_rate_limiting_algos) — protecting downstream APIs behind your MCP gateway.

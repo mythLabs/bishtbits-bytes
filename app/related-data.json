@@ -1,22 +1,116 @@
 {
-  "ai-coding-agents-and-harnesses": [
+  "2026-changed-coding-2027-cybersecurity": [
     {
-      "slug": "intro-to-llm-concepts-and-terminology",
+      "slug": "building-mcp-servers",
       "sharedTags": [
         "ai",
         "llm",
-        "system-design"
+        "system-design",
+        "security"
       ]
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "ai-coding-agents-and-harnesses",
       "sharedTags": [
-        "system-design"
+        "ai",
+        "llm",
+        "system-design",
+        "security"
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "mcp-servers-for-users",
       "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    }
+  ],
+  "building-mcp-servers": [
+    {
+      "slug": "mcp-servers-for-users",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "ai-coding-agents-and-harnesses",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "2026-changed-coding-2027-cybersecurity",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "security",
+        "system-design"
+      ]
+    }
+  ],
+  "mcp-servers-for-users": [
+    {
+      "slug": "building-mcp-servers",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "ai-coding-agents-and-harnesses",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "2026-changed-coding-2027-cybersecurity",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "security",
+        "system-design"
+      ]
+    }
+  ],
+  "ai-coding-agents-and-harnesses": [
+    {
+      "slug": "building-mcp-servers",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "mcp-servers-for-users",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "2026-changed-coding-2027-cybersecurity",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "security",
         "system-design"
       ]
     }
@@ -31,14 +125,18 @@
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "building-mcp-servers",
       "sharedTags": [
+        "ai",
+        "llm",
         "system-design"
       ]
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "mcp-servers-for-users",
       "sharedTags": [
+        "ai",
+        "llm",
         "system-design"
       ]
     }
@@ -59,9 +157,9 @@
       ]
     },
     {
-      "slug": "cors",
+      "slug": "http-caching-headers-explained",
       "sharedTags": [
-        "security",
+        "networking",
         "web"
       ]
     }
@@ -82,7 +180,7 @@
       ]
     },
     {
-      "slug": "what-happens-when-you-type-a-url-in-the-browser",
+      "slug": "building-mcp-servers",
       "sharedTags": [
         "system-design"
       ]
@@ -168,10 +266,10 @@
       ]
     },
     {
-      "slug": "layer-4-vs-layer-7-load-balancer",
+      "slug": "p256-to-p384-cloud-crypto-shift",
       "sharedTags": [
         "networking",
-        "system-design"
+        "web"
       ]
     }
   ],
@@ -417,11 +515,11 @@
       ]
     },
     {
-      "slug": "mastering-linux-services",
+      "slug": "sql-vs-nosql",
       "sharedTags": []
     },
     {
-      "slug": "cors",
+      "slug": "mastering-linux-services",
       "sharedTags": []
     }
   ],
@@ -470,15 +568,15 @@
       ]
     },
     {
-      "slug": "cors",
-      "sharedTags": [
-        "security"
-      ]
-    },
-    {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "networking"
+      ]
+    },
+    {
+      "slug": "cors",
+      "sharedTags": [
+        "security"
       ]
     }
   ],
@@ -592,9 +690,9 @@
       ]
     },
     {
-      "slug": "sql-vs-nosql",
+      "slug": "load-testing-with-locust",
       "sharedTags": [
-        "system-design"
+        "python"
       ]
     }
   ],
