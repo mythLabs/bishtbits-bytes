@@ -191,6 +191,18 @@ Regardless of whether you use Cedar, OPA, or a custom gateway engine, enforce ex
 }
 ```
 
+### Top 5 Gateways & Admin Tools
+
+If you don't want to build your control plane from scratch, start here:
+
+| Tool | Type | Best For |
+| --- | --- | --- |
+| **Amazon Bedrock AgentCore Gateway** | Managed (AWS) | AWS-native orgs wanting Cedar policies, Response Interceptor filtering, and built-in semantic tool search |
+| **Docker MCP Gateway** | Open source | Container-isolated MCP servers with managed secrets and OAuth (strong local/small-team starter) |
+| **Kong AI Gateway** | Apache 2.0 core (+ Enterprise) | Orgs already running Kong that want unified API + AI routing, REST-to-MCP mapping, and tool ACLs |
+| **Bifrost** | Open source (Apache 2.0, Go) | Low-latency, high-throughput native MCP proxying and governance |
+| **Snyk Agent Scan** *(formerly `mcp-scan`)* | Open source (Apache 2.0) | Discovering local/shadow MCP configs and catching poisoned tool descriptions before rollout |
+
 ---
 
 ## 5. Identity, SSO & Token Lifecycle Across the Org
