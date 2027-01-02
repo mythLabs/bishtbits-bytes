@@ -1,7 +1,7 @@
 ---
 title: 'MCP for Consumers: Using, Vetting & Consuming Servers Safely'
 date: '2027-01-02'
-lastmod: '2027-01-02'
+lastmod: '2027-01-03'
 tags: ['ai', 'llm', 'system-design', 'security']
 draft: false
 summary: 'What MCP servers are, when to use (or skip) them, how to vet, configure, and authenticate them with OAuth 2.1, and how to consume them safely without bloating context or exposing secrets.'
@@ -173,11 +173,11 @@ All you need to know as a consumer:
 
 > Want the underlying OAuth discovery and JWT validation flow (RFC 9728, RFC 8707, PKCE, CIMD)? That's covered in **Part 4**: [MCP for Builders](/blog/building-mcp-servers).
 
-### 4.3 Programmatic Usage (Python & TypeScript SDK v2 Clients)
+### 4.3 Programmatic Usage (Optional: Python & TypeScript SDK v2 Clients)
 
-When wiring an authenticated remote MCP server into your own script, CI pipeline, or agent harness, pass a scoped Bearer token (and generous read timeouts for Streamable HTTP).
+Most everyday consumers only need `.mcp.json` above. If you're wiring a remote MCP server into your own script, CI pipeline, or agent harness, expand either SDK v2 example below—pass a scoped Bearer token and generous read timeouts for Streamable HTTP.
 
-#### Python SDK v2 (`Client` + `streamable_http_client`)
+<DeepDive title="Python SDK v2 client (Client + streamable_http_client)">
 
 ```python:client.py
 import os
@@ -219,7 +219,9 @@ if __name__ == "__main__":
 
 For interactive browser-based OAuth 2.1 login (instead of a pre-minted token), pass `auth=BrowserAuth("My App")` from `mcp.client.oauth` directly to `Client(url, auth=auth)`.
 
-#### TypeScript SDK v2 (`@modelcontextprotocol/client`)
+</DeepDive>
+
+<DeepDive title="TypeScript SDK v2 client (@modelcontextprotocol/client)">
 
 ```typescript:client.ts
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
@@ -255,6 +257,8 @@ try {
   await client.close()
 }
 ```
+
+</DeepDive>
 
 ### 4.4 Context-Efficient & Resilient Usage Patterns
 
@@ -353,7 +357,7 @@ Even as an individual developer or team adopting existing servers, **most MCP ri
 - **Never paste secrets into Form elicitation:** Credentials belong in URL-mode OAuth flows or secret managers—never inside model-visible prompts or forms.
 - **Audit your own setup periodically:** Prune unused MCP servers, revoke stale OAuth grants in your account settings, and keep pinned versions updated for security patches.
 
-> Rolling MCP out across a team or organization (internal registries, centralized gateways, SSO, per-user tool scoping, and offboarding)? See **Part 5**: [MCP for Admins](/blog/mcp-for-admins).
+> Rolling MCP out across a team or organization (internal registries, centralized gateways, SSO, and per-user tool scoping)? See **Part 5**: [MCP for Admins](/blog/mcp-for-admins).
 
 ### Immediate Red Flags: When to Disconnect a Server
 
@@ -371,7 +375,7 @@ Even as an individual developer or team adopting existing servers, **most MCP ri
 
 - **Roles:** **Host** (AI app) → **Client** (1 per server) → **Server** (local STDIO or remote HTTP).
 - **Primitives:** **Tools** (model actions) · **Resources** (read-only context) · **Prompts** (user templates).
-- **Current Spec:** Stateless Streamable HTTP (`2026-07-28`), `server/discover`, headers `MCP-Protocol-Version` / `Mcp-Method` / `Mcp-Name`, errors `-32022` (version mismatch) and `-32020` (header mismatch).
+- **Transports:** Local **STDIO** (child process) or remote **Streamable HTTP** (`2026-07-28` stateless spec; see [Part 4](/blog/building-mcp-servers) for wire headers & error codes).
 - **Remote Auth:** **OAuth 2.1** (scoped per server; see [Part 4](/blog/building-mcp-servers) for server-side RFC 9728 / RFC 8707 / CIMD details).
 - **Safety Rules:** Pin exact versions · Never hardcode tokens · Filter unused/write tools · Turn on deferred tool loading · Keep secrets out of Form elicitation · Break the Lethal Trifecta.
 - **Inspector Command:** `npx @modelcontextprotocol/inspector`

@@ -1,27 +1,26 @@
 ---
 title: 'MCP for Builders: Design, SDK v2, OAuth 2.1 & Schema Drift'
 date: '2027-01-02'
-lastmod: '2027-01-02'
+lastmod: '2027-01-03'
 tags: ['ai', 'llm', 'system-design', 'security']
 draft: false
-summary: 'A builder guide to MCP servers: the stateless 2026-07-28 wire protocol, agent-ready tool design, Python and TypeScript SDK v2 implementations, OAuth 2.1 enforcement, CI evals, schema-drift hashing, and sunsetting.'
+summary: 'A builder guide to MCP servers: the stateless 2026-07-28 wire protocol, agent-ready tool design, Python and TypeScript SDK v2 implementations, OAuth 2.1 enforcement, CI evals, publishing with mcp-publisher, and schema-drift hashing.'
 ---
 
 ## The 30-Second Mental Model
 
-Building a toy MCP server takes 20 lines of code. Building a **production MCP server** that models use accurately, replicas scale horizontally, security approves, and teams can evolve or sunset cleanly is a **full-lifecycle systems problem**.
+Building a toy MCP server takes 20 lines of code. Building a **production MCP server** that models use accurately, replicas scale horizontally, security approves, and registries can verify cleanly is a **systems engineering problem**.
 
 ```mermaid:The MCP Server Builder Lifecycle
 flowchart LR
     B1["1. Design Contract"] --> B2["2. Implement (SDK v2 + Auth)"]
     B2 --> B3["3. Test, Eval & Package"]
-    B3 --> B4["4. Publish & Hash Schema"]
-    B4 --> B5["5. Operate & Govern (Gateway)"]
-    B5 --> B6["6. Evolve & Sunset"]
-    B6 -.->|"SemVer vNext"| B1
+    B3 --> B4["4. Publish (mcp-publisher)"]
+    B4 --> B5["5. Hash Schema (Drift)"]
+    B5 --> B6["6. Hand Off to Gateway (Part 5)"]
 ```
 
-> **Part 4 of the LLM Engineering series:** Focused on **designing, building, securing, testing, publishing, and deprecating** MCP servers. Evaluating how to consume existing servers? Start with **Part 3**: [MCP for Consumers](/blog/mcp-servers-for-users). Operating gateways, SSO, and per-user tool scoping across teams? Continue with **Part 5**: [MCP for Admins](/blog/mcp-for-admins).
+> **Part 4 of the LLM Engineering series:** Focused on **designing, building, securing, testing, publishing, and hashing** MCP servers. Evaluating how to consume existing servers? Start with **Part 3**: [MCP for Consumers](/blog/mcp-servers-for-users). Operating gateways, SSO, and per-user tool scoping across teams? Continue with **Part 5**: [MCP for Admins](/blog/mcp-for-admins).
 
 ---
 
@@ -343,7 +342,9 @@ def run_idempotent(redis_client: Any, key: str, ttl_seconds: int, fn: Callable[[
 
 ### 3.2 TypeScript SDK v2 (`@modelcontextprotocol/server`)
 
-`createMcpHandler` provides a Web-standard `fetch` handler suitable for Node.js, Bun, Deno, or edge runtimes—registering matching tools, annotations, and a resource:
+`createMcpHandler` provides a Web-standard `fetch` handler suitable for Node.js, Bun, Deno, or edge runtimes—registering the same `service-ops` tools, annotations, and resource:
+
+<DeepDive title="Full TypeScript server.ts implementation (expand if using Node/Bun/Deno)">
 
 ```typescript:server.ts
 import { createMcpHandler, McpServer, ResourceTemplate } from '@modelcontextprotocol/server'
@@ -465,6 +466,8 @@ httpServer.listen(8000, () => {
 })
 ```
 
+</DeepDive>
+
 ### 3.3 Enforcing OAuth 2.1, RFC 9728 & RFC 8707 on the Server
 
 For remote servers, **never** issue tokens yourself and **never** accept unvalidated bearer strings. Expose `/.well-known/oauth-protected-resource` (RFC 9728), reject missing/invalid tokens with `401` + `WWW-Authenticate`, and strictly verify JWT signature, expiry, **RFC 8707 `aud` claim**, and required scopes:
@@ -516,7 +519,49 @@ export async function requireMcpAuth(req: Request, requiredScope: string) {
 }
 ```
 
-> In Python (FastAPI / Starlette), implement the exact same boundary with `PyJWT` (`PyJWKClient` + `jwt.decode(..., audience=RESOURCE_URI, issuer=ISSUER)`) and a `GET /.well-known/oauth-protected-resource` route returning the same JSON document. Always treat header-based scope checks (`mcp-name`) as defense-in-depth alongside authorization inside each tool handler—do **not** blindly pass this bearer token through to unrelated downstream APIs (confused-deputy risk). For TLS/certificate fundamentals, see [SSL/TLS Lifecycle Components](/blog/ssl-lifecycle-components).
+> Always treat header-based scope checks (`mcp-name`) as defense-in-depth alongside authorization inside each tool handler—do **not** blindly pass this bearer token through to unrelated downstream APIs (confused-deputy risk). For TLS/certificate fundamentals, see [SSL/TLS Lifecycle Components](/blog/ssl-lifecycle-components).
+
+<DeepDive title="Python equivalent (PyJWT + FastAPI / Starlette)">
+
+```python:auth_middleware.py
+import jwt
+from jwt import PyJWKClient
+
+RESOURCE_URI = "https://mcp.internal.example.com/ops/mcp"
+METADATA_URL = "https://mcp.internal.example.com/.well-known/oauth-protected-resource"
+ISSUER = "https://auth.internal.example.com"
+JWKS_CLIENT = PyJWKClient(f"{ISSUER}/.well-known/jwks.json")
+
+
+def protected_resource_metadata() -> dict:
+    return {
+        "resource": RESOURCE_URI,
+        "authorization_servers": [ISSUER],
+        "scopes_supported": ["ops:read", "ops:restart"],
+    }
+
+
+def verify_mcp_token(auth_header: str, required_scope: str) -> dict:
+    """Raise ValueError (map to 401 + WWW-Authenticate) or PermissionError (map to 403)."""
+    if not auth_header.startswith("Bearer "):
+        raise ValueError(f'Bearer resource_metadata="{METADATA_URL}", scope="{required_scope}"')
+
+    token = auth_header.removeprefix("Bearer ")
+    signing_key = JWKS_CLIENT.get_signing_key_from_jwt(token)
+    payload = jwt.decode(
+        token,
+        signing_key.key,
+        algorithms=["RS256", "ES256"],
+        audience=RESOURCE_URI,  # RFC 8707: blocks tokens minted for other MCP servers
+        issuer=ISSUER,
+    )
+    scopes = set(str(payload.get("scope", "")).split())
+    if required_scope not in scopes:
+        raise PermissionError(f"Missing required scope: {required_scope}")
+    return payload
+```
+
+</DeepDive>
 
 <DeepDive title="Stateless scaling & container hardening checklist">
 
@@ -610,15 +655,40 @@ curl -sS -X POST https://mcp.internal.example.com/ops/mcp \
 | Random `504` timeouts on slow jobs     | Blocking HTTP request instead of returning a Task                | Return an `io.modelcontextprotocol/tasks` handle for jobs > ~10 seconds   |
 | Double-execution on retry              | No idempotency check on stateless mutations                      | Dedupe `idempotency_key` in durable storage before mutating               |
 
+### 4.4 Publishing to the MCP Registry (`mcp-publisher`)
+
+The official MCP Registry (`registry.modelcontextprotocol.io`) hosts **metadata only**, not your code or containers. Publish your package or remote endpoint first, then register the `server.json` manifest from Section 4.1:
+
+- **Package-based servers (npm, PyPI, OCI):** Push the versioned artifact to its package registry first (e.g., for npm, include a matching `mcpName` field referencing your `server.json` `name` so the registry can verify ownership).
+- **Remote-only servers:** Host your Streamable HTTP endpoint over HTTPS and reference it in `remotes` (no `packages` entry required).
+
+**Publish in 4 commands:**
+
+```bash:Validate, authenticate, and publish with mcp-publisher
+# 1. Install (macOS; or download binaries from github.com/modelcontextprotocol/registry)
+brew install mcp-publisher
+
+# 2. Validate server.json against the registry schema
+mcp-publisher validate server.json
+
+# 3. Authenticate to prove namespace ownership
+#    - io.github.<user>/... -> GitHub OAuth (or OIDC in CI)
+#    - com.example/...      -> DNS/HTTP domain verification
+mcp-publisher login
+
+# 4. Publish metadata to registry.modelcontextprotocol.io
+mcp-publisher publish server.json
+```
+
+> **Private internal servers:** Don't publish internal company endpoints to the public registry. Push the same `server.json` (alongside your CI `tools_digest()` snapshot from Section 5) to your org's **private internal sub-registry**—covered in **Part 5**: [MCP for Admins](/blog/mcp-for-admins).
+
 ---
 
-## 5. Schema Drift, Versioning & Sunsetting (Builder Lifecycle)
+## 5. Supply Chain & Schema-Drift Hashing
 
-Once your server ships, the builder owns **release integrity, safe evolution, and clean decommissioning**. *(Gateway routing, per-user tool filtering, policy-as-code, quotas, OTel audit logging, kill switches, and offboarding live in **Part 5**: [MCP for Admins](/blog/mcp-for-admins).)*
+Once your server ships, publish a deterministic fingerprint alongside your release so admins and gateways can detect silent description tampering (**rug pulls**). *(Gateway routing, per-user tool filtering, policy-as-code, quotas, OTel audit logging, and kill switches live in **Part 5**: [MCP for Admins](/blog/mcp-for-admins).)*
 
-### 5.1 Supply Chain & Schema-Drift Hashing
-
-Pin OCI images by SHA-256 digest and snapshot every approved release's `tools/list` catalog inside CI so admins and gateways can detect silent description tampering (**rug pulls**):
+Pin OCI images by SHA-256 digest and snapshot every approved release's `tools/list` catalog inside CI:
 
 ```python:hash_tools_snapshot.py
 import hashlib
@@ -646,29 +716,6 @@ def tools_digest(tools: list[dict[str, Any]]) -> str:
 
 Publish that digest alongside your `server.json` release artifact so your org's gateway can verify live `tools/list` responses against the approved build.
 
-### 5.2 Evolving, Versioning & Sunsetting (End-of-Life)
-
-- **4-step canary rollout for description/schema edits:** Even small wording tweaks can alter how LLMs pick tools. Roll changes out carefully:
-  1. **Shadow eval:** Run CI trajectory evals comparing baseline vs. candidate `tools/list` on golden prompts.
-  2. **Canary route:** Deploy `vNext` to a staging/canary gateway route for a small subset of internal users.
-  3. **Watch real signals:** Track `isError` rate, retry loops, latency, and policy-denial spikes for 24–72 hours.
-  4. **Promote or roll back:** Flip the gateway route to `vNext` once healthy—or revert in seconds on regression.
-- **Dual-run breaking changes:** Publish `v2` alongside `v1` at separate routes or registry versions with an explicit deprecation window.
-- **Drain by telemetry, then decommission:** Query audit logs by `server`, `version`, `name`, and `clientInfo` to confirm zero active callers → remove from registry → drop gateway route → **revoke OAuth client registrations and upstream secrets** → archive repo.
-
----
-
-## Production Readiness Ship Gate
-
-Before promoting any MCP server to production (Tier 1–3):
-
-- [ ] **Owner & tier:** Named team owner, on-call contact, and risk tier (0–3).
-- [ ] **Contract quality:** Outcome-oriented tools, search-friendly names/descriptions (deferred-loading ready), strict schemas, bounded outputs, actionable `isError: true` errors, honest `ToolAnnotations`.
-- [ ] **Stateless & hardened:** Zero in-memory sessions, `idempotency_key` on mutations, non-root read-only container with pinned SHA-256 digest, `stderr`-only logs for STDIO.
-- [ ] **Auth verified:** OAuth 2.1 + RFC 9728 metadata + RFC 8707 `aud` validation (zero static admin keys); no blind token passthrough.
-- [ ] **Eval & drift baseline:** Unit, conformance, and trajectory evals green in CI; signed `tools_digest()` snapshot stored in the internal registry.
-- [ ] **Handoff to platform admin:** Server onboarded to the org gateway and controls in [Part 5: MCP for Admins](/blog/mcp-for-admins).
-
 ---
 
 ## Wrapping Up
@@ -677,7 +724,7 @@ Production MCP servers live or die on boring, proven engineering fundamentals:
 
 1. **Design for models & statelessness** — outcome-oriented contracts, bounded outputs, `idempotency_key`s, Tasks for slow jobs, and SDK v2 over stateless `2026-07-28` Streamable HTTP.
 2. **Enforce real security on the wire** — validate OAuth 2.1 JWTs with RFC 8707 `aud` checks, expose RFC 9728 metadata, never trust `ToolAnnotations` as authz, and ship `tools_digest()` drift hashing in CI.
-3. **Ship a clean lifecycle** — publish `tools_digest()` snapshots in CI, canary schema/description edits, and hand off gateway policy, quotas, audit, and kill-switch ops to [Part 5: MCP for Admins](/blog/mcp-for-admins).
+3. **Publish cleanly & hand off** — register `server.json` via `mcp-publisher` (or your private sub-registry), include `tools_digest()`, and hand off gateway policy, quotas, audit, and kill-switch ops to [Part 5: MCP for Admins](/blog/mcp-for-admins).
 
 > **Continue reading:**
 >
