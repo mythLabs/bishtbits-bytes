@@ -93,7 +93,8 @@
       "intro-to-llm-concepts-and-terminology",
       "ai-coding-agents-and-harnesses",
       "mcp-servers-for-users",
-      "building-mcp-servers"
+      "building-mcp-servers",
+      "mcp-for-admins"
     ],
     "relatedSeriesSlugs": ["system-design-distributed", "web-tls-security"]
   },

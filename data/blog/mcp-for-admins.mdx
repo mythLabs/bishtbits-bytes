@@ -1,0 +1,300 @@
+---
+title: 'MCP for Admins: Gateways, Per-User Tool Scoping, Auth & Org Governance'
+date: '2027-01-02'
+lastmod: '2027-01-02'
+tags: ['ai', 'llm', 'system-design', 'security']
+draft: false
+summary: 'A platform and security admin guide to operating MCP at org scale: avoiding the naive gateway context trap, per-user tools/list filtering, SSO and token lifecycle, AWS Bedrock AgentCore Gateway patterns, shadow MCP control, auditing, and kill switches.'
+---
+
+## The 30-Second Mental Model
+
+Consumers care about **using MCP safely**. Builders care about **shipping a reliable MCP server**. **Admins and platform engineers** own everything in between: connecting dozens of users and heterogeneous AI apps (IDEs, Claude Code, Claude Desktop, custom agents) to a mix of internal, open-source, and SaaS MCP servers **without leaking tools, blowing up context windows, drowning users in logins, or losing an audit trail**.
+
+```mermaid:Enterprise MCP Control Plane (Admin View)
+flowchart LR
+    subgraph Clients["Users & AI Apps"]
+        U1["IDE / Claude Code"]
+        U2["Desktop Chat App"]
+        U3["Custom Agent / CI"]
+    end
+    subgraph CP["Admin Control Plane"]
+        IDP["Central IdP / SSO"]
+        GW["MCP Gateway\n(Filter · Policy · Quotas · Audit)"]
+        REG["Internal Registry\n(server.json + Drift Hash)"]
+    end
+    subgraph Backends["MCP Targets"]
+        S1["Internal MCP Servers"]
+        S2["Open-Source MCP Servers"]
+        S3["SaaS / Vendor MCPs"]
+    end
+    U1 & U2 & U3 <-->|"Auth"| IDP
+    U1 & U2 & U3 <-->|"Filtered tools/list\n& Authorized tools/call"| GW
+    GW --> REG
+    GW <--> S1 & S2 & S3
+```
+
+> **Part 5 of the LLM Engineering series:** The **platform, gateway, identity, and governance guide** for running MCP across teams.
+> - **Part 3 (Consumers):** [MCP for Consumers](/blog/mcp-servers-for-users) — vetting, `.mcp.json`, tool loading, and safe everyday usage.
+> - **Part 4 (Builders):** [MCP for Builders](/blog/building-mcp-servers) — `2026-07-28` wire protocol, SDK v2, OAuth 2.1 server validation, evals, and schema hashing.
+
+---
+
+## 1. What Admins Actually Own
+
+MCP breaks cleanly into three personas. If you don't assign the admin column explicitly, every developer becomes their own security team:
+
+| Concern | Consumer (Part 3) | Builder (Part 4) | Admin / Platform (This Post) |
+| --- | --- | --- | --- |
+| **Server Discovery** | Picks from approved list | Publishes `server.json` | Runs private registry, Risk Tiers, blocks shadow servers |
+| **Tool Visibility** | Enables/disables servers locally | Writes lean, deterministic `tools/list` | Filters `tools/list` per user/role so contexts stay clean |
+| **Authentication** | Signs in once via browser / token | Validates JWT, `aud`, scopes | Manages SSO, IdP policies, token TTLs, offboarding revocation |
+| **Authorization** | Approves HITL prompts | Enforces tool-level checks | Central policy-as-code (Cedar/OPA), RBAC, HITL rules |
+| **Operations** | Reports broken tools | Monitors latency, errors, evals | Quotas, gateway routing, OTel audit logs, kill switches |
+
+---
+
+## 2. The Gateway Aggregation Trap
+
+The first instinct when centralizing MCP is to put every server behind **one gateway URL** and point all users at it. That solves networking and logging—but creates a **context and visibility trap** if the gateway simply merges every upstream `tools/list` together:
+
+```mermaid:Naive Aggregating Gateway vs. Scoped Gateway
+flowchart LR
+    subgraph Naive["Naive Gateway (Broken at Scale)"]
+        NA["User A (Support)"] --> NG["Single /mcp\nMerges ALL 10 Servers"]
+        NB["User B (DevOps)"] --> NG
+        NG -->|"Returns ALL 150 tools\nto BOTH users"| NM["Token bloat · Tool confusion\nMetadata leak"]
+    end
+    subgraph Scoped["Scoped Gateway (Production Pattern)"]
+        SA["User A (Support)"] --> SG["MCP Gateway\n(Checks JWT / Route)"]
+        SB["User B (DevOps)"] --> SG
+        SG -->|"Support tools only (12)"| S1["Tickets + KB"]
+        SG -->|"DevOps tools only (18)"| S2["K8s + Observability"]
+    end
+```
+
+When two users share a naive gateway:
+
+1. **Context bloat:** Both User A and User B pay the input-token cost of *each other's* tool schemas on **every conversation turn**—even if neither uses them.
+2. **Worse tool selection:** Models pick the wrong tool or hallucinate arguments more often when unrelated domains crowd the same prompt.
+3. **Metadata leakage:** Even if RBAC blocks User A from *executing* `delete_prod_cluster`, exposing its schema tells both the user and an attacker (via prompt injection) that the capability exists.
+
+### Two Non-Negotiable Rules for Any Aggregating Gateway
+
+- **Namespace tool names:** Prefix tools by upstream server (`github__create_issue`, `jira__create_issue`) so two servers can never collide or shadow each other.
+- **Keep filtered `tools/list` order deterministic:** For the same user/role and catalog version, return tools in the exact same sorted order every time—otherwise LLM prompt/prefix caches thrash on every session.
+
+---
+
+## 3. Three Patterns for Scoping Tools to Users
+
+Choose the simplest pattern (or combine them) based on your team structure and which AI clients your users actually run:
+
+| Pattern | How It Works | Best For | Trade-Off |
+| --- | --- | --- | --- |
+| **1. Per-user filtered `tools/list`** | One gateway URL; gateway checks JWT groups/scopes and returns only permitted tools | Mixed orgs using any MCP client (IDE, Claude Code, Desktop) | Requires authz mapping/interceptor logic |
+| **2. Scoped routes / separate gateways** | Logical endpoints (`/mcp/devops`, `/mcp/support`) or separate gateways per role/team | Clear team boundaries with zero custom filtering code | Slightly more config to manage as roles grow |
+| **3. Tool search / deferred loading** | Client or gateway exposes 1 search tool and loads matching schemas only on demand | Single user/agent legitimately needing 50–200+ tools | Client-dependent (see matrix below) |
+
+### Client Compatibility Reality Check: Gateway Search vs. Host Search
+
+A common misconception is that **gateway-side semantic search** automatically works for every AI app. It doesn't—the constraint is the **frontend AI app**, *not* the backend MCP server (open-source, SaaS, and custom MCP servers all index fine behind a gateway):
+
+| AI App / Client | Gateway Semantic Search (e.g., returning schemas in `tools/call`) | Host-Side Deferred Loading | What Admins Should Do |
+| --- | --- | --- | --- |
+| **Custom Agent (Strands, LangGraph, custom SDK)** | **Yes** — code calls search tool and binds returned schemas for the next turn | Optional (if you build it) | Enable gateway semantic search + enforce authz on both search & `tools/call` |
+| **Claude Code** | Not natively for auto-binding proprietary search payloads | **Yes** — built-in MCP Tool Search kicks in automatically (~10% context threshold; `ENABLE_TOOL_SEARCH`) | Filter `tools/list` per user at the gateway; let Claude Code handle deferred loading |
+| **Desktop / IDE apps without tool search** | Not natively for auto-binding search payloads | Depends on vendor | Keep returned `tools/list` small using per-user filtering or role-scoped gateways |
+
+---
+
+## 4. Real-World Example: AWS Bedrock AgentCore Gateway
+
+Managed MCP gateways follow this exact separation between **discovery**, **search**, and **execution enforcement**. Taking **Amazon Bedrock AgentCore Gateway** as a concrete example:
+
+1. **Default behavior:** Aggregates tools from all attached targets (open-source MCP servers, custom MCPs, Lambdas, OpenAPI specs) and returns all of them on `tools/list`.
+2. **Execution authz (Cedar / AgentCore Policy):** Evaluates declarative rules at **`tools/call`** time (who can invoke which tool, under what input conditions)—*not* as an automatic `tools/list` filter by itself.
+3. **Per-user `tools/list` filtering (Response Interceptor Lambda):** Intercepts the outbound `tools/list` response, inspects the caller's JWT claims from `gatewayRequest.headers`, and strips unauthorized tools before returning them to the client.
+4. **Built-in semantic search (`x_amz_bedrock_agentcore_search`):** Indexes registered target tools in a vector store so **custom agents** (e.g., AWS Strands using `AgentCoreToolSearchPlugin`, or your own MCP loop) can query relevant tools by natural language and bind only the top matches from `result.structuredContent.tools`.
+
+<Callout type="warning" title="Filtering tools/list is NOT authorization — and search is NOT access control">
+  Never rely on hiding a tool from `tools/list` (or relying on semantic search relevance) as your
+  only security boundary. A caller can still attempt a direct `tools/call` by name. Always enforce
+  hard allow/deny rules on **`tools/call`** (via Cedar, OPA, or gateway RBAC) and keep **Response
+  Interceptors** in sync to keep unauthorized tools out of context.
+</Callout>
+
+<DeepDive title="Minimal Response Interceptor Lambda for Per-User tools/list Filtering">
+
+```python:filter_tools_interceptor.py
+import base64
+import json
+
+# Map IdP groups -> allowed tool prefixes (replace with Policy Store / DB lookup in prod)
+GROUP_PREFIXES = {
+    "devops": ("k8s__", "obs__", "service_ops__"),
+    "support": ("zendesk__", "kb__"),
+}
+
+
+def extract_groups_from_jwt(auth_header: str) -> set[str]:
+    """Decode JWT claims ONLY after gateway inbound auth has already verified the signature."""
+    if not auth_header.startswith("Bearer "):
+        return set()
+    parts = auth_header.split(" ", 1)[1].split(".")
+    if len(parts) != 3:
+        return set()
+    padded = parts[1] + "=" * (-len(parts[1]) % 4)
+    claims = json.loads(base64.urlsafe_b64decode(padded))
+    return set(claims.get("cognito:groups", claims.get("groups", [])))
+
+
+def lambda_handler(event, context):
+    mcp = event.get("mcp", {})
+    req = mcp.get("gatewayRequest", {})
+    resp = mcp.get("gatewayResponse", {})
+    body = resp.get("body", {})
+
+    if req.get("method") != "tools/list":
+        return event
+
+    groups = extract_groups_from_jwt(req.get("headers", {}).get("Authorization", ""))
+    allowed_prefixes = tuple(
+        prefix for g in groups for prefix in GROUP_PREFIXES.get(g, ())
+    )
+
+    # Fail closed: unknown/no groups -> return empty tool list
+    tools = body.get("result", {}).get("tools", [])
+    filtered = [
+        t for t in tools if allowed_prefixes and t["name"].startswith(allowed_prefixes)
+    ]
+    # Keep deterministic ordering for LLM prefix-cache stability
+    filtered.sort(key=lambda t: t["name"])
+
+    body.setdefault("result", {})["tools"] = filtered
+    return event
+```
+
+</DeepDive>
+
+### Example Gateway Policy-as-Code Rule
+
+Regardless of whether you use Cedar, OPA, or a custom gateway engine, enforce execution rules independently of `ToolAnnotations` (see [Part 3](/blog/mcp-servers-for-users) on why annotations are UI hints only):
+
+```json:gateway-policy-example.json
+{
+  "rules": [
+    { "match": { "env": "prod", "toolPrefix": "get_", "role": "oncall-engineer" }, "decision": "allow" },
+    { "match": { "env": "prod", "tool": "restart_deployment", "role": "oncall-engineer" }, "decision": "require_hitl", "approver": "service-owner-or-oncall" },
+    { "match": { "env": "prod", "toolPrefix": "delete_", "callerType": "ai-agent" }, "decision": "deny" }
+  ]
+}
+```
+
+---
+
+## 5. Identity, SSO & Token Lifecycle Across the Org
+
+Admins frequently ask: *"If a user connects to 10 remote MCP servers, will they get 10 login popups at the start of every session?"*
+
+**No.** Under normal OAuth 2.1 usage:
+- **Separate third-party vendors (GitHub, Linear, Slack, Figma):** Users consent **once per vendor**, and the host caches and silently refreshes tokens locally until expiry or revocation.
+- **Internal servers behind SSO / a gateway:** If all internal targets trust one corporate IdP (Okta, Entra ID, Cognito, Google Workspace), users authenticate **once** via SSO rather than per server (see [AWS SSO + EKS Terminal Setup Guide](/blog/aws-sso-eks-terminal-setup-guide) for similar short-lived SSO ergonomics).
+- **CI and headless agents:** Never use browser OAuth—issue **short-lived, narrowly scoped service tokens** or workload identities (IAM/OIDC).
+
+### Admin Identity Guardrails
+
+- **Enforce least-privilege scopes & short TTLs:** Ban wildcard (`*`) and org-admin scopes for routine read/triage agents.
+- **Bind tokens to the target server (RFC 8707 `aud`):** Prevents a compromised MCP server from replaying a user's token against another internal API.
+- **No blind token passthrough:** Gateways should exchange or mint narrow upstream credentials rather than forwarding the user's raw gateway bearer token to unrelated third-party APIs (confused-deputy prevention).
+- **Audit third-party OAuth grants:** Periodically review which external SaaS apps hold active user-consented MCP grants—and tie revocation into offboarding.
+
+---
+
+## 6. Controlling Shadow MCP & Supply Chain Risk
+
+The biggest real-world gap in most organizations isn't your production gateway—it's **unmanaged local `STDIO` servers** running on developer laptops with full OS permissions, `~/.ssh`, and `.env` access.
+
+### Admin Controls for Shadow Sprawl
+
+- **Inventory `.mcp.json` across repos and endpoints:** Scan Git repos and developer machines (MDM/endpoint telemetry) to discover active MCP servers before writing bans.
+- **Stand up a private internal registry (`server.json`):** Publish vetted internal and approved third-party servers with a **Risk Tier (0–3)** (see [Part 3](/blog/mcp-servers-for-users) for tier definitions), named owner, allowed OAuth scopes, and approved version/container digest.
+- **Ban unpinned floating execution:** Block `npx -y pkg@latest` and unpinned `uvx` installs on managed machines; require exact versions or approved remote `streamable-http` endpoints via the gateway.
+- **Automate schema-drift alerts (`tools/list` hashing):** Snapshot every approved server's `tools_digest()` ([Part 4](/blog/building-mcp-servers) has the Python helper) on gateway sync. Alert and quarantine automatically if a vendor silently alters a tool `description` (**rug pull**) without a reviewed version bump.
+- **Sandbox unavoidable local servers:** Restrict filesystem Roots, run untrusted tools in isolated containers/VMs, and keep prod credentials out of local `.env` files.
+
+---
+
+## 7. Day-2 Operations: Quotas, Audit, Kill Switch & Offboarding
+
+### Rate Limits & Cost Guardrails
+An agent stuck in a retry loop can hammer downstream APIs in seconds. Enforce layered limits at the gateway (see [Rate Limiting Algorithms Explained](/blog/understanding_rate_limiting_algos)):
+- **Per-user / per-agent** requests per minute and concurrent calls
+- **Per-tool** stricter budgets on expensive or mutating actions (e.g., `restart_deployment`, SQL queries, external sends)
+- **Payload truncation & PII/secret redaction** on responses so one careless tool call doesn't dump 5 MB or secrets into LLM context
+
+### Immutable Audit Logging
+Correlate every gateway event with OpenTelemetry **`traceparent`** and log to append-only storage (SIEM / log lake):
+- **Who:** `sub`, groups/roles, client app (`clientInfo`), OAuth scopes
+- **What:** target server + version, `Mcp-Method` (`tools/list` vs `tools/call`), `Mcp-Name`, **redacted** arguments
+- **Decision:** policy verdict (`allow`, `deny`, `require_hitl`), approver identity for HITL actions
+- **Outcome:** `isError`, latency, response byte count (tracks context-bloat regressions too)
+
+```json:mcp-audit-event.json
+{
+  "timestamp": "2027-01-02T08:42:11Z",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "actor": { "sub": "user:alice@example.com", "client": "ops-agent/2.4.0", "scopes": ["ops:read", "ops:restart"] },
+  "target": { "server": "com.example/service-ops", "version": "2.0.0", "method": "tools/call", "name": "restart_deployment" },
+  "args_redacted": { "service": "checkout-api", "env": "prod", "idempotency_key": "rst-9821", "reason": "[present]" },
+  "policy": { "decision": "require_hitl", "hitl_approved_by": "alice@example.com" },
+  "outcome": { "status": "ok", "isError": false, "latency_ms": 412, "response_bytes": 196 }
+}
+```
+
+### 3-Step Incident Kill-Switch Runbook
+When a tool misbehaves, drifts, or gets exploited, admins need seconds—not a redeploy:
+1. **Contain:** Disable the specific tool (`Mcp-Name`), server version, or gateway route immediately.
+2. **Revoke:** Expire affected OAuth grants, refresh tokens, and upstream service credentials.
+3. **Investigate:** Query audit logs by `traceparent`, `server`, and `name` to trace every call and affected record.
+
+### Employee Offboarding Checklist
+- [ ] Disable user in central IdP / SSO (blocks new token issuance and refreshes).
+- [ ] Revoke active **gateway sessions and refresh tokens**.
+- [ ] Revoke **third-party vendor OAuth grants** authorized via MCP (GitHub, Slack, Linear, Jira, etc.).
+- [ ] Rotate any static tokens the user had access to (if any legacy servers still use them) and reassign **server ownership** if they owned a Tier 1–3 MCP server.
+
+---
+
+## 8. Phased Org Rollout Playbook
+
+Don't try to boil the ocean on day one. Roll out in three practical phases:
+
+1. **Week 1 — Visibility & Hygiene:** Inventory `.mcp.json` files and OAuth grants, ban unpinned `@latest` local commands, assign Risk Tiers (0–3) and named owners, and publish your approved starter list.
+2. **Weeks 2–4 — Centralize Through the Gateway:** Stand up an internal `server.json` registry and route Tier 1–3 remote servers through your MCP Gateway with SSO, **per-user `tools/list` filtering** (or role-scoped routes), `tools/call` policy-as-code, rate limits, and `traceparent` audit logs.
+3. **Ongoing — Drift, Review & Prune:** Alert on `tools/list` hash drift, run quarterly access/OAuth grant reviews, deprecate unused servers via audit telemetry, and drill the kill-switch and offboarding runbooks.
+
+### Admin Readiness Checklist
+
+- [ ] **Single control plane:** Tier 1–3 remote MCP traffic flows through a gateway with TLS and header-based policy/routing (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`; see [Layer 4 vs. Layer 7 Load Balancers](/blog/layer-4-vs-layer-7-load-balancer)).
+- [ ] **Scoped visibility:** Users receive only their authorized, namespaced, deterministically ordered tools on `tools/list` (no naive org-wide merge).
+- [ ] **Hard execution authz:** `tools/call` enforced independently via Cedar/OPA/RBAC, with HITL required for Tier 3 mutations (never trusting `ToolAnnotations`).
+- [ ] **Identity & lifecycle:** SSO enabled for internal targets, RFC 8707 audience binding verified, short TTLs, and offboarding revocation tested.
+- [ ] **Supply chain:** Private `server.json` registry, pinned versions/SHA-256 digests, and automated `tools_digest()` drift detection active.
+- [ ] **Day-2 safety:** Layered rate limits, PII/secret redaction, immutable `traceparent` audit logs, and a tested per-tool kill switch.
+
+---
+
+## Wrapping Up
+
+Running MCP for an organization comes down to **three admin invariants**:
+
+1. **Never merge everything into one global `tools/list`** — filter per user/role (or split routes/gateways), namespace tool names, and match your tool-search strategy to the *frontend AI apps* your users actually run.
+2. **Separate visibility from enforcement** — hiding a tool (or running semantic search) keeps context clean; hard `tools/call` policy (Cedar/OPA/RBAC) and short-lived, audience-bound OAuth tokens keep the org safe.
+3. **Govern the full lifecycle** — curb shadow local servers with a private registry and pinned versions, watch for `tools/list` drift, log every call with `traceparent`, and keep kill-switch and offboarding procedures ready before you need them.
+
+> **Complete MCP Trilogy (LLM Engineering Series):**
+> - **Part 3:** [MCP for Consumers](/blog/mcp-servers-for-users)
+> - **Part 4:** [MCP for Builders](/blog/building-mcp-servers)
+> - **Part 5:** MCP for Admins (you are here)
+> - **Related:** [AI Coding Agents & Harnesses](/blog/ai-coding-agents-and-harnesses) · [Rate Limiting Algorithms Explained](/blog/understanding_rate_limiting_algos) · [SSL/TLS Lifecycle Components](/blog/ssl-lifecycle-components)

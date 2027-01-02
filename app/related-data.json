@@ -1,5 +1,23 @@
 {
-  "2026-changed-coding-2027-cybersecurity": [
+  "building-mcp-servers": [
+    {
+      "slug": "mcp-servers-for-users",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "mcp-for-admins",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
     {
       "slug": "ai-coding-agents-and-harnesses",
       "sharedTags": [
@@ -8,7 +26,9 @@
         "system-design",
         "security"
       ]
-    },
+    }
+  ],
+  "mcp-for-admins": [
     {
       "slug": "mcp-servers-for-users",
       "sharedTags": [
@@ -26,17 +46,6 @@
         "system-design",
         "security"
       ]
-    }
-  ],
-  "building-mcp-servers": [
-    {
-      "slug": "mcp-servers-for-users",
-      "sharedTags": [
-        "ai",
-        "llm",
-        "system-design",
-        "security"
-      ]
     },
     {
       "slug": "ai-coding-agents-and-harnesses",
@@ -45,15 +54,6 @@
         "llm",
         "system-design",
         "security"
-      ]
-    },
-    {
-      "slug": "2026-changed-coding-2027-cybersecurity",
-      "sharedTags": [
-        "ai",
-        "llm",
-        "security",
-        "system-design"
       ]
     }
   ],
@@ -68,7 +68,7 @@
       ]
     },
     {
-      "slug": "ai-coding-agents-and-harnesses",
+      "slug": "mcp-for-admins",
       "sharedTags": [
         "ai",
         "llm",
@@ -77,16 +77,25 @@
       ]
     },
     {
-      "slug": "2026-changed-coding-2027-cybersecurity",
+      "slug": "ai-coding-agents-and-harnesses",
       "sharedTags": [
         "ai",
         "llm",
-        "security",
-        "system-design"
+        "system-design",
+        "security"
       ]
     }
   ],
-  "ai-coding-agents-and-harnesses": [
+  "2026-changed-coding-2027-cybersecurity": [
+    {
+      "slug": "ai-coding-agents-and-harnesses",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
     {
       "slug": "building-mcp-servers",
       "sharedTags": [
@@ -104,14 +113,34 @@
         "system-design",
         "security"
       ]
-    },
+    }
+  ],
+  "ai-coding-agents-and-harnesses": [
     {
-      "slug": "2026-changed-coding-2027-cybersecurity",
+      "slug": "mcp-for-admins",
       "sharedTags": [
         "ai",
         "llm",
-        "security",
-        "system-design"
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "mcp-servers-for-users",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
+      ]
+    },
+    {
+      "slug": "building-mcp-servers",
+      "sharedTags": [
+        "ai",
+        "llm",
+        "system-design",
+        "security"
       ]
     }
   ],
@@ -143,17 +172,17 @@
   ],
   "p256-to-p384-cloud-crypto-shift": [
     {
-      "slug": "aws-sso-eks-terminal-setup-guide",
-      "sharedTags": [
-        "aws",
-        "security"
-      ]
-    },
-    {
       "slug": "what-happens-when-you-type-a-url-in-the-browser",
       "sharedTags": [
         "networking",
         "web"
+      ]
+    },
+    {
+      "slug": "aws-sso-eks-terminal-setup-guide",
+      "sharedTags": [
+        "aws",
+        "security"
       ]
     },
     {
@@ -180,7 +209,7 @@
       ]
     },
     {
-      "slug": "building-mcp-servers",
+      "slug": "mcp-for-admins",
       "sharedTags": [
         "system-design"
       ]
@@ -574,9 +603,9 @@
       ]
     },
     {
-      "slug": "cors",
+      "slug": "configuring-nginx",
       "sharedTags": [
-        "security"
+        "networking"
       ]
     }
   ],

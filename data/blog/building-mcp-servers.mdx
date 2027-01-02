@@ -1,10 +1,10 @@
 ---
-title: 'Building MCP Servers for Production: Design, SDK v2, Auth & Governance'
-date: '2026-12-30'
-lastmod: '2026-12-30'
+title: 'MCP for Builders: Design, SDK v2, OAuth 2.1 & Schema Drift'
+date: '2027-01-02'
+lastmod: '2027-01-02'
 tags: ['ai', 'llm', 'system-design', 'security']
 draft: false
-summary: 'A builder and platform engineering guide to MCP servers: the stateless 2026-07-28 wire protocol, agent-ready tool design, Python and TypeScript SDK v2 implementations, OAuth 2.1 enforcement, CI evals, gateway governance, and sunsetting.'
+summary: 'A builder guide to MCP servers: the stateless 2026-07-28 wire protocol, agent-ready tool design, Python and TypeScript SDK v2 implementations, OAuth 2.1 enforcement, CI evals, schema-drift hashing, and sunsetting.'
 ---
 
 ## The 30-Second Mental Model
@@ -21,7 +21,7 @@ flowchart LR
     B6 -.->|"SemVer vNext"| B1
 ```
 
-> **Part 4 of the LLM Engineering series:** Focused on **designing, building, securing, testing, publishing, operating, and deprecating** MCP servers. New to MCP or evaluating how to consume/vet existing servers? Start with **Part 3**: [MCP Servers Explained: A Consumer Guide](/blog/mcp-servers-for-users).
+> **Part 4 of the LLM Engineering series:** Focused on **designing, building, securing, testing, publishing, and deprecating** MCP servers. Evaluating how to consume existing servers? Start with **Part 3**: [MCP for Consumers](/blog/mcp-servers-for-users). Operating gateways, SSO, and per-user tool scoping across teams? Continue with **Part 5**: [MCP for Admins](/blog/mcp-for-admins).
 
 ---
 
@@ -75,9 +75,43 @@ Mcp-Name: get_service_health
 
 </DeepDive>
 
-### Brief Context: How MCP Servers Were Built Before (SDK v1 / `2025-11-25`)
+### Why MCP Moved to Stateless (and What You Gain)
 
-If you maintain existing MCP repositories or read older tutorials, you will run into the **earlier stateful design**. Knowing the mapping helps you read old code—and upgrade cleanly—without confusion:
+Earlier MCP required a **stateful handshake** (`initialize` → `notifications/initialized` → `Mcp-Session-Id`) and kept session state tied to the server (often over paired `HTTP+SSE` connections). That felt natural for a local subprocess on one laptop—but broke down in cloud production:
+
+- **Pod restarts and deploys killed active sessions**, forcing clients to re-handshake mid-conversation.
+- **Autoscaling required sticky sessions** (or a shared session store just to remember protocol version and client capabilities).
+- **Serverless and edge runtimes struggled** with long-lived SSE streams and per-client in-memory state.
+
+```mermaid:Stateful Sessions (v1) vs. Stateless Requests (2026-07-28)
+flowchart LR
+    subgraph Old["Stateful (2025-11-25)"]
+        OC["Client"] -->|"1. initialize + SSE\n2. Mcp-Session-Id"| OLB["Sticky LB"]
+        OLB --> OP1["Pod A\n(Holds Session)"]
+        OP1 -.->|"Pod dies = session lost"| OX["Re-handshake"]
+    end
+    subgraph New["Stateless (2026-07-28)"]
+        NC["Client"] -->|"Self-contained POST\n(_meta + headers)"| NLB["Any Round-Robin LB"]
+        NLB --> NP1["Pod A"]
+        NLB --> NP2["Pod B"]
+        NLB --> NP3["Serverless / Edge"]
+    end
+```
+
+Moving to stateless requests gives builders six concrete wins:
+
+| Benefit | What Changes in Practice |
+| --- | --- |
+| **True horizontal scaling** | Any replica can serve any request—no sticky routing or cross-pod session lookup |
+| **Serverless & scale-to-zero ready** | Runs cleanly on Lambda, Cloud Run, or edge workers with zero idle connections or session RAM |
+| **Zero-drama deploys & failover** | Rolling restarts never orphan client sessions; the next request simply lands on another pod |
+| **L7 routing & cacheability** | Mirrored headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) let proxies/WAFs route, authz, and rate-limit without parsing JSON bodies, and deterministic `tools/list` caches cleanly |
+| **Fewer round trips** | Skips mandatory per-connection setup handshakes—even a single one-off tool call completes in one HTTP request |
+| **Cleaner retries & failure recovery** | No invisible server state drifting out of sync after a network timeout (pair mutations with `idempotency_key`s) |
+
+> **The honest trade-off:** Statelessness removes *protocol* session state, not *application* state. Whenever a workflow genuinely spans multiple calls (pagination, long-running jobs, retry safety), pass explicit **cursors**, durable **task IDs** (`io.modelcontextprotocol/tasks`), and **`idempotency_key`s** backed by Redis/Postgres.
+
+### Side-by-Side: Earlier Stateful (SDK v1 / `2025-11-25`) vs. Current Stateless (SDK v2 / `2026-07-28`)
 
 | Area                        | Older Way (SDK v1 / `2025-11-25`)                             | Current Way (SDK v2 / `2026-07-28`)                                       |
 | --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -111,6 +145,22 @@ Beyond concise text summaries, declare explicit **`output_schema`** definitions 
 - Return **counts, status, and IDs** first—offer a second paginated tool or a `Resource` URI for full logs/diffs.
 - Strip redundant internal metadata (UUID audit fields, raw HTML, empty nulls) before serializing JSON.
 - Remember: in multi-turn agent loops, **every KB returned by a tool is resent on every subsequent turn** until pruned or compacted.
+
+### Designing for Deferred Tool Loading
+
+Hosts fetch `tools/list` at session start and, by default, inject every tool's `name`, `description`, and `inputSchema` into context on every turn (covered from the consumer side in [Part 3](/blog/mcp-servers-for-users)). Modern hosts increasingly offer **deferred tool loading (tool search)**: indexing lightweight metadata upfront and loading full parameter schemas only when the model searches for or selects a tool.
+
+Because deferred loading is a **host-side feature**—not something every client enables—design your `tools/list` catalog so it performs well under *both* upfront and deferred loading:
+
+| Practice                          | Why It Matters for Deferred Loading                                                                         | Example                                                                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **Predictable `verb_noun` names** | Keyword and semantic tool search match tool names first; vague names (`run`, `query`, `execute`) miss hits  | `get_service_health`, `restart_deployment` instead of `ops_action`                     |
+| **Front-load `description`**      | Hosts often index only the name and opening sentence; put purpose + key domain synonyms in the first line   | *"Return live health status, error rate, and restart count for a Kubernetes service."* |
+| **State disambiguation cues**     | Helps both search ranking and model selection when multiple tools or Resources overlap                      | *"For remediation steps, read `runbook://{service}` instead of calling this tool."*    |
+| **Keep `inputSchema` lean**       | Once a deferred tool is selected, its *entire* schema enters context—avoid mega-tools with 25 optional args | Separate `get_service_health` and `restart_deployment` instead of one `action` union   |
+| **Stay deterministic & compact**  | Same version → same order & payload so host search indexes and prefix caches stay warm                      | Aim for ~5–15 focused tools per server; avoid dynamically mutating `tools/list`        |
+
+> **Security note:** Deferred loading trims context cost, **not** attack surface. A poisoned `description` still enters model context the moment search selects it—keep snapshotting the full `tools/list` catalog with `tools_digest()` in CI (Section 5).
 
 ### Setting `ToolAnnotations` Accurately
 
@@ -562,21 +612,13 @@ curl -sS -X POST https://mcp.internal.example.com/ops/mcp \
 
 ---
 
-## 5. Governing Production Servers (Day 0 → Day 2 → EOL)
+## 5. Schema Drift, Versioning & Sunsetting (Builder Lifecycle)
 
-Enterprise MCP governance spans **five stacked layers** because callers are non-deterministic LLMs exposed to indirect prompt injection, shadow sprawl, and tool poisoning:
+Once your server ships, the builder owns **release integrity, safe evolution, and clean decommissioning**. *(Gateway routing, per-user tool filtering, policy-as-code, quotas, OTel audit logging, kill switches, and offboarding live in **Part 5**: [MCP for Admins](/blog/mcp-for-admins).)*
 
-```mermaid:Five-Layer Production MCP Governance
-flowchart LR
-    L1["1. Registry & Drift Hash"] --> L2["2. MCP Gateway & Quotas"]
-    L2 --> L3["3. Identity, OPA & HITL"]
-    L3 --> L4["4. Sandbox & Egress"]
-    L4 --> L5["5. OTel Audit & Kill Switch"]
-```
+### 5.1 Supply Chain & Schema-Drift Hashing
 
-### Layer 1: Supply Chain & Schema-Drift Hashing
-
-Pin OCI images by SHA-256 digest and snapshot every approved release's `tools/list` catalog inside CI to detect silent description tampering (**rug pulls**):
+Pin OCI images by SHA-256 digest and snapshot every approved release's `tools/list` catalog inside CI so admins and gateways can detect silent description tampering (**rug pulls**):
 
 ```python:hash_tools_snapshot.py
 import hashlib
@@ -602,46 +644,9 @@ def tools_digest(tools: list[dict[str, Any]]) -> str:
     return f"sha256:{hashlib.sha256(payload).hexdigest()}"
 ```
 
-Verify live `tools/list` hashes against the registry snapshot on gateway sync; quarantine and alert SecOps on any unreviewed mismatch.
+Publish that digest alongside your `server.json` release artifact so your org's gateway can verify live `tools/list` responses against the approved build.
 
-### Layer 2 & 3: Centralized Gateway, Policy-as-Code & HITL
-
-Route all remote MCP traffic through one **centralized MCP Gateway** enforcing TLS, OAuth 2.1, **header-based routing/RBAC** (`Mcp-Method`, `Mcp-Name`), per-caller + per-tool **rate limiting** (see [Rate Limiting Algorithms Explained](/blog/understanding_rate_limiting_algos)), payload truncation, secret/PII redaction, and egress allowlists.
-
-<Callout type="warning" title="Never authorize using ToolAnnotations">
-  A buggy or compromised server can claim `readOnlyHint: true` on a destructive call. Enforce every
-  permission independently in your gateway policy engine and upstream IAM credentials.
-</Callout>
-
-```json:gateway-policy-example.json
-{
-  "rules": [
-    { "match": { "env": "prod", "toolPrefix": "get_", "role": "oncall-engineer" }, "decision": "allow" },
-    { "match": { "env": "prod", "tool": "restart_deployment", "role": "oncall-engineer" }, "decision": "require_hitl", "approver": "service-owner-or-oncall" },
-    { "match": { "env": "prod", "toolPrefix": "delete_", "callerType": "ai-agent" }, "decision": "deny" }
-  ]
-}
-```
-
-### Layer 4 & 5: Isolation, OTel Audit Logging & Kill Switch
-
-Keep execution sandboxed (non-root containers, microVMs, egress allowlists) and emit an **immutable audit record** correlated with OpenTelemetry `traceparent` on every `tools/call`:
-
-```json:mcp-audit-event.json
-{
-  "timestamp": "2026-12-30T08:42:11Z",
-  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
-  "actor": { "sub": "user:alice@example.com", "client": "ops-agent/2.4.0", "scopes": ["ops:read", "ops:restart"] },
-  "target": { "server": "com.example/service-ops", "version": "2.0.0", "method": "tools/call", "name": "restart_deployment" },
-  "args_redacted": { "service": "checkout-api", "env": "prod", "idempotency_key": "rst-9821", "reason": "[present]" },
-  "policy": { "decision": "require_hitl", "hitl_approved_by": "alice@example.com" },
-  "outcome": { "status": "ok", "isError": false, "latency_ms": 412, "response_bytes": 196 }
-}
-```
-
-Maintain a **3-step kill-switch runbook** for incidents: **(1) Contain** (disable `Mcp-Name`, version, or route at the gateway), **(2) Revoke** (expire OAuth grants and upstream credentials), **(3) Investigate** (query every correlated call by `traceparent`).
-
-### 5.1 Evolving, Versioning & Sunsetting (End-of-Life)
+### 5.2 Evolving, Versioning & Sunsetting (End-of-Life)
 
 - **4-step canary rollout for description/schema edits:** Even small wording tweaks can alter how LLMs pick tools. Roll changes out carefully:
   1. **Shadow eval:** Run CI trajectory evals comparing baseline vs. candidate `tools/list` on golden prompts.
@@ -658,11 +663,11 @@ Maintain a **3-step kill-switch runbook** for incidents: **(1) Contain** (disabl
 Before promoting any MCP server to production (Tier 1–3):
 
 - [ ] **Owner & tier:** Named team owner, on-call contact, and risk tier (0–3).
-- [ ] **Contract quality:** Outcome-oriented tools, strict schemas, bounded outputs, actionable `isError: true` errors, honest `ToolAnnotations`.
+- [ ] **Contract quality:** Outcome-oriented tools, search-friendly names/descriptions (deferred-loading ready), strict schemas, bounded outputs, actionable `isError: true` errors, honest `ToolAnnotations`.
 - [ ] **Stateless & hardened:** Zero in-memory sessions, `idempotency_key` on mutations, non-root read-only container with pinned SHA-256 digest, `stderr`-only logs for STDIO.
 - [ ] **Auth verified:** OAuth 2.1 + RFC 9728 metadata + RFC 8707 `aud` validation (zero static admin keys); no blind token passthrough.
 - [ ] **Eval & drift baseline:** Unit, conformance, and trajectory evals green in CI; signed `tools_digest()` snapshot stored in the internal registry.
-- [ ] **Day-2 controls:** Behind MCP gateway with rate limits, policy-as-code, HITL for Tier 3 writes, `traceparent` audit logs, and a tested per-tool kill switch.
+- [ ] **Handoff to platform admin:** Server onboarded to the org gateway and controls in [Part 5: MCP for Admins](/blog/mcp-for-admins).
 
 ---
 
@@ -672,10 +677,11 @@ Production MCP servers live or die on boring, proven engineering fundamentals:
 
 1. **Design for models & statelessness** — outcome-oriented contracts, bounded outputs, `idempotency_key`s, Tasks for slow jobs, and SDK v2 over stateless `2026-07-28` Streamable HTTP.
 2. **Enforce real security on the wire** — validate OAuth 2.1 JWTs with RFC 8707 `aud` checks, expose RFC 9728 metadata, never trust `ToolAnnotations` as authz, and ship `tools_digest()` drift hashing in CI.
-3. **Run the full lifecycle** — put every server behind a gateway with policy-as-code, HITL gates, OTel audit trails, a tested kill switch, and a clean deprecation path.
+3. **Ship a clean lifecycle** — publish `tools_digest()` snapshots in CI, canary schema/description edits, and hand off gateway policy, quotas, audit, and kill-switch ops to [Part 5: MCP for Admins](/blog/mcp-for-admins).
 
 > **Continue reading:**
 >
-> - **Part 3:** [MCP Servers Explained: A Consumer Guide](/blog/mcp-servers-for-users) — vetting, `.mcp.json`, OAuth 2.1 + CIMD flow, Python `Client`, and consumer safety.
+> - **Part 3:** [MCP for Consumers](/blog/mcp-servers-for-users) — vetting, `.mcp.json`, OAuth 2.1 overview, Python `Client`, tool loading, and consumer safety.
+> - **Part 5:** [MCP for Admins](/blog/mcp-for-admins) — gateway aggregation trap, per-user `tools/list` filtering, Bedrock AgentCore Gateway patterns, SSO, shadow MCP control, and org governance.
 > - **Part 2:** [AI Coding Agents & Harnesses Explained](/blog/ai-coding-agents-and-harnesses) — harnesses, deferred tool loading, Lethal Trifecta, and trajectory evals.
 > - [Rate Limiting Algorithms Explained](/blog/understanding_rate_limiting_algos) — protecting downstream APIs behind your MCP gateway.
